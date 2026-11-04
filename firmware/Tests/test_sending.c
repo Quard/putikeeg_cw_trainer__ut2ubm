@@ -2634,6 +2634,7 @@ static void test_v213_marker_edit_next_entry(void) {
   TEST_ASSERT_EQUAL(1U, menu_cursor());
   harness_event(R_TAP);
   harness_event(R_TAP);
+  harness_event(R_TAP);
   harness_event(ENTER_EVENT);
   harness_event(R_TAP);
   harness_event(ENTER_EVENT);
@@ -2648,7 +2649,8 @@ static void test_v213_marker_edit_next_entry(void) {
   harness_event(L_TAP);
   harness_event(L_TAP);
   TEST_ASSERT_EQUAL(MENU_NODE_MAIN, menu_node());
-  TEST_ASSERT_EQUAL(3U, menu_cursor());
+  TEST_ASSERT_EQUAL(4U, menu_cursor());
+  harness_event(M_TAP);
   harness_event(M_TAP);
   harness_event(M_TAP);
   harness_event(ENTER_EVENT);
