@@ -18,7 +18,7 @@
 #define CALLSIGN_SCAN_DIGITS 0x00U
 #define CALLSIGN_SCAN_LETTERS 0x80U
 #define CALLSIGN_KOCH_INDEX_MASK 0x7FU
-/* After the first suffix letter: a pick of 5 and then a pick of 2 give the lengths 1:2:2 (D-T68). */
+/* After the first suffix letter: a pick of 5 and then a pick of 2 give the lengths 1:2:2 (D-T78). */
 #define CALLSIGN_SECOND_LETTER_PICK 5U
 #define CALLSIGN_THIRD_LETTER_PICK 2U
 #define CALLSIGN_DIGIT_COUNT 10U
@@ -26,7 +26,7 @@
 
 /*
  * The prefix list of training_spec.md section 23.2, in table order. A 3-character prefix holds its own area digit
- * (D-T71) and has no NUL; a shorter prefix gets NUL bytes. Single characters, because a string literal of 3
+ * (D-T81) and has no NUL; a shorter prefix gets NUL bytes. Single characters, because a string literal of 3
  * characters raises a compiler warning for a 3-byte array.
  */
 static const MEM_CODE char callsign_prefixes[][CALLSIGN_PREFIX_SIZE] = {
@@ -67,7 +67,7 @@ static void callsign_set_count(uint8_t char_count) {
 }
 
 /*
- * Fair pick (D-T84): replaces n in callsign_work with 0..n-1, each with the same chance. The limit is a multiple of
+ * Fair pick (D-T94): replaces n in callsign_work with 0..n-1, each with the same chance. The limit is a multiple of
  * n, so each result gets 255 / n of the accepted high bytes. n = 0 stays 0 and reads no RNG.
  */
 static void callsign_pick(void) {

@@ -61,13 +61,13 @@ static const MEM_CODE char ft_text_full[] = "Full";
 static const MEM_CODE char ft_text_start[] = "Start";
 /*
  * Centered rows of 25 cells: column (25 - n) / 2 (ui-ux.md 5.21.2, 5.21.3). Every cell is written, so a redraw
- * changes no byte. UX-83: L25 is the first shown level whose learned characters hold the digit 0 (D-T67).
+ * changes no byte. UX-87: L25 is the first shown level whose learned characters hold the digit 0 (D-T77).
  */
 static const MEM_CODE char ft_row_start[] = "          Start          ";
 static const MEM_CODE char ft_row_no_digit[] = "  No digit learned yet   ";
 static const MEM_CODE char ft_row_way_out[] = "  Use Full or reach L25  ";
 
-/* Mode and Chars stay until a power-off (D-T65). The start-up value 0 gives RX and Learned. */
+/* Mode and Chars stay until a power-off (D-T75). The start-up value 0 gives RX and Learned. */
 _Static_assert((TRAINING_MODE_RECEIVING == 0U) && (TRAINING_MODE_SENDING == 1U), "the Mode value is its value index");
 static MEM_XDATA uint8_t free_training_mode;
 static MEM_XDATA bool free_training_is_full;
@@ -87,7 +87,7 @@ static uint8_t ft_value(void) {
   return (ft_focus == FT_FOCUS_MODE) ? free_training_mode : (uint8_t)free_training_is_full;
 }
 
-/* The earned level of the Mode at the speed of that mode, from the progress image in RAM (UX-82). */
+/* The earned level of the Mode at the speed of that mode, from the progress image in RAM (UX-86). */
 static uint16_t ft_level(void) {
   return progress_level(free_training_mode, (uint8_t)settings_get(FT_SPEED_ID(free_training_mode)));
 }
@@ -161,7 +161,7 @@ static void ft_fill_band(uint8_t color) {
 }
 
 /*
- * D-T92: the row ft_row (Mode or Chars) as a list row of ui-ux.md 5.2, or with a value in edit mode of 5.4. A row
+ * D-T102: the row ft_row (Mode or Chars) as a list row of ui-ux.md 5.2, or with a value in edit mode of 5.4. A row
  * without the focus writes each cell once with its final pixels, so its redraw changes no byte; ft_move_focus()
  * clears the margins of a row that loses the focus. A row with the focus gets the band: x 0-127 in browse mode,
  * from the cell before '<' in edit mode.
@@ -212,7 +212,7 @@ static void ft_draw_message(void) {
   training_screen_draw_text(FT_MESSAGE_LAST_ROW, 0U, ft_row_way_out);
 }
 
-/* The Start band of the training start screen with the focus (D-T91), else plain text. */
+/* The Start band of the training start screen with the focus (D-T101), else plain text. */
 static void ft_draw_start(void) {
   if (ft_focus == FT_FOCUS_START) {
     training_screen_draw_band(ft_text_start);
@@ -222,7 +222,7 @@ static void ft_draw_start(void) {
 }
 
 /*
- * UX-87: rows 1-7 of the configuration screen. Only the pages whose bytes change get dirty: every part without the
+ * UX-91: rows 1-7 of the configuration screen. Only the pages whose bytes change get dirty: every part without the
  * focus writes its final pixels once, and the part with the focus changes at each step that redraws it.
  */
 static void ft_draw_screen(void) {
@@ -250,7 +250,7 @@ static void ft_draw_opening(void) {
   ft_draw_screen();
 }
 
-/* FT-4: a session starts, or the message of UX-83 shows. A blocked start with the message shown redraws nothing. */
+/* FT-4: a session starts, or the message of UX-87 shows. A blocked start with the message shown redraws nothing. */
 static void ft_start(void) {
   ft_work = ft_char_count();
   if (!callsign_is_possible(ft_work)) {
@@ -271,7 +271,7 @@ static void ft_start(void) {
 }
 
 /*
- * A press wraps; a repeat stops at Mode or Start (UX-80, UX-13). The row that loses the focus changes anyway, so its
+ * A press wraps; a repeat stops at Mode or Start (UX-84, UX-13). The row that loses the focus changes anyway, so its
  * clear takes the band and its margins away with no extra dirty page.
  */
 static void ft_move_focus(button_event_t event) {
@@ -289,7 +289,7 @@ static void ft_move_focus(button_event_t event) {
   ft_draw_screen();
 }
 
-/* Edit mode (UX-81): prev gives the first value, next the second; a step at a limit does nothing. */
+/* Edit mode (UX-85): prev gives the first value, next the second; a step at a limit does nothing. */
 static void ft_step_value(uint8_t code) {
   ft_work = (code == BUTTON_EVENT_NEXT) ? 1U : 0U;
   if (ft_value() == ft_work) {
@@ -300,12 +300,12 @@ static void ft_step_value(uint8_t code) {
   } else {
     free_training_is_full = (bool)ft_work;
   }
-  /* The reason of the message can change with the value (UX-83). */
+  /* The reason of the message can change with the value (UX-87). */
   ft_flags &= (uint8_t)~FT_FLAG_MESSAGE;
   ft_draw_screen();
 }
 
-/* The configuration screen (UX-80, UX-81). Every event acts at the press; long events do nothing. */
+/* The configuration screen (UX-84, UX-85). Every event acts at the press; long events do nothing. */
 static bool ft_handle_config(button_event_t event) {
   const uint8_t code = BUTTON_EVENT_CODE(event);
 

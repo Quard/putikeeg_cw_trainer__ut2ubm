@@ -34,7 +34,7 @@
 #define PREV BUTTON_EVENT_PREV
 #define ENTER BUTTON_EVENT_ENTER
 #define MENU BUTTON_EVENT_MENU
-#define MAIN_SETTINGS_ROW 4U /* training_spec.md D-T64 */
+#define MAIN_SETTINGS_ROW 4U /* training_spec.md D-T74 */
 #define SETTINGS_TRAINING_ROW 1U
 #define TRAINING_ITEM_COUNT 5U
 #define MARKER_ITEM 4U

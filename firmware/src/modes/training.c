@@ -22,7 +22,7 @@ static MEM_XDATA uint8_t training_wpm_value;
 static MEM_XDATA uint8_t training_max_word_len;
 static MEM_XDATA uint16_t training_level_value;
 static MEM_XDATA bool training_is_unlimited;
-/* Free session (D-T83): callsigns of the first training_free_count Koch characters, no level change. */
+/* Free session (D-T93): callsigns of the first training_free_count Koch characters, no level change. */
 static MEM_XDATA bool training_is_free_session;
 static MEM_XDATA uint8_t training_free_count;
 /* Selection (D-T36). The earned level has no copy, so it is never stale. */
@@ -133,7 +133,7 @@ bool training_reopen_select(void) {
 
 /*
  * Section 11.4. Only a pass at the earned level changes the store (D-T36). A fail keeps the selection: no step acts
- * during a session, so it still equals the session level. A free session never changes the progress (D-T80).
+ * during a session, so it still equals the session level. A free session never changes the progress (D-T90).
  */
 static void training_finish(void) {
   training_outcome_t outcome = TRAINING_OUTCOME_FAIL;

@@ -5,7 +5,7 @@
 
 /*
  * Free Training and the Callsigns program at the menu seam (references/internal/training_spec.md sections 23.5,
- * 23.6 and 23.8, AC-T57 to AC-T60; ui-ux.md sections 5.21 and 9.8, V-207 to V-225). The real menu, buttons, modes,
+ * 23.6 and 23.8, AC-T62 to AC-T65; ui-ux.md sections 5.21 and 9.9, V-216 to V-234). The real menu, buttons, modes,
  * engine, progress and callsign generator run with a fake keyer, a fake player and fake Koch items.
  */
 
@@ -86,7 +86,7 @@ static void open_config(void) {
   step(BUTTON_EVENT_ENTER);
 }
 
-/* MODE TX and CHARS FULL of ui-ux.md 9.8, from the focus on Start. Both end with the focus on Start. */
+/* MODE TX and CHARS FULL of ui-ux.md 9.9, from the focus on Start. Both end with the focus on Start. */
 static void select_tx(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -270,8 +270,8 @@ static void tx_answer(void) {
 
 /* ---------- Scenarios ---------- */
 
-/* V-207, AC-T59 (1): the list, its no-op events, and the way back to the main menu. */
-static void test_v207_list(void) {
+/* V-216, AC-T64 (1): the list, its no-op events, and the way back to the main menu. */
+static void test_v216_list(void) {
   power_on_with(0U, 0U);
   TEST_ASSERT(menu_row_is(1, "Receiving", "L1", true));
   TEST_ASSERT(menu_row_is(2, "Sending", "L1", false));
@@ -289,7 +289,7 @@ static void test_v207_list(void) {
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
 }
 
-/* AC-T59 (2), D-T65: the C start-up values give RX and Learned. It runs before any test changes them. */
+/* AC-T64 (2), D-T75: the C start-up values give RX and Learned. It runs before any test changes them. */
 static void test_startup_values(void) {
   fake_iap_reset();
   harness_power_on();
@@ -297,8 +297,8 @@ static void test_startup_values(void) {
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_START, false));
 }
 
-/* V-208, AC-T59 (2): the first opening, with the defaults RX and Learned. */
-static void test_v208_open(void) {
+/* V-217, AC-T64 (2): the first opening, with the defaults RX and Learned. */
+static void test_v217_open(void) {
   power_on_with(0U, 0U);
   open_list();
   step_dirty(BUTTON_EVENT_ENTER, (uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(7)));
@@ -310,8 +310,8 @@ static void test_v208_open(void) {
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
 }
 
-/* V-209: the focus steps wrap at a press, with the pages of UX-87. */
-static void test_v209_focus(void) {
+/* V-218: the focus steps wrap at a press, with the pages of UX-91. */
+static void test_v218_focus(void) {
   power_on_with(0U, 0U);
   open_config();
   step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(7)));
@@ -329,8 +329,8 @@ static void test_v209_focus(void) {
   TEST_ASSERT(margins_off());
 }
 
-/* V-210: a repeat stops at Mode and at Start; the long event changes nothing. */
-static void test_v210_repeat(void) {
+/* V-219: a repeat stops at Mode and at Start; the long event changes nothing. */
+static void test_v219_repeat(void) {
   power_on_with(0U, 0U);
   open_config();
   step(BUTTON_EVENT_NEXT);
@@ -347,8 +347,8 @@ static void test_v210_repeat(void) {
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_MODE, false));
 }
 
-/* V-211: edit mode of Mode with the markers; a step at a limit changes nothing. */
-static void test_v211_mode_edit(void) {
+/* V-220: edit mode of Mode with the markers; a step at a limit changes nothing. */
+static void test_v220_mode_edit(void) {
   power_on_with(0U, 0U);
   open_config();
   step(BUTTON_EVENT_NEXT);
@@ -363,8 +363,8 @@ static void test_v211_mode_edit(void) {
   TEST_ASSERT(is_config("TX", "Learned L1", FOCUS_MODE, false));
 }
 
-/* V-212, UX-82: Learned shows the level of the mode at its own speed and follows a Mode step. */
-static void test_v212_learned_follows_mode(void) {
+/* V-221, UX-86: Learned shows the level of the mode at its own speed and follows a Mode step. */
+static void test_v221_learned_follows_mode(void) {
   power_on_with(30U, 0U);
   open_config();
   TEST_ASSERT(is_config("RX", "Learned L31", FOCUS_START, false));
@@ -380,8 +380,8 @@ static void test_v212_learned_follows_mode(void) {
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
 }
 
-/* V-213: edit mode of Chars (fw 14); a Mode step keeps Full. */
-static void test_v213_chars_edit(void) {
+/* V-222: edit mode of Chars (fw 14); a Mode step keeps Full. */
+static void test_v222_chars_edit(void) {
   power_on_with(0U, 0U);
   open_config();
   step(BUTTON_EVENT_PREV);
@@ -403,10 +403,10 @@ static void test_v213_chars_edit(void) {
 }
 
 /*
- * V-214, AC-T59 (2), D-T65: Mode and Chars stay in RAM across a leave and a long menu/back. A host power-on keeps
- * the RAM, so test_v208_open() checks the start-up values, before any test changes them.
+ * V-223, AC-T64 (2), D-T75: Mode and Chars stay in RAM across a leave and a long menu/back. A host power-on keeps
+ * the RAM, so test_v217_open() checks the start-up values, before any test changes them.
  */
-static void test_v214_values_kept(void) {
+static void test_v223_values_kept(void) {
   power_on_with(0U, 0U);
   open_config();
   select_tx();
@@ -422,8 +422,8 @@ static void test_v214_values_kept(void) {
   TEST_ASSERT_EQUAL(0U, fake_iap_command_count(CMD_PROGRAM) + fake_iap_command_count(CMD_ERASE));
 }
 
-/* V-215, UX-83: the message, its redraw rules and its clear by a value step. */
-static void test_v215_no_digit(void) {
+/* V-224, UX-87: the message, its redraw rules and its clear by a value step. */
+static void test_v224_no_digit(void) {
   power_on_with(0U, 0U);
   open_config();
   step_dirty(BUTTON_EVENT_ENTER, (uint8_t)(PAGE(4) | PAGE(5)));
@@ -445,8 +445,8 @@ static void test_v215_no_digit(void) {
   TEST_ASSERT_EQUAL(TRAINING_PHASE_IDLE, training_phase());
 }
 
-/* V-216, AC-T57 (1): an RX session with Full: the header, the keyboard of 40 characters, the first item. */
-static void test_v216_rx_start(void) {
+/* V-225, AC-T62 (1): an RX session with Full: the header, the keyboard of 40 characters, the first item. */
+static void test_v225_rx_start(void) {
   power_on_with(0U, 0U);
   open_config();
   select_full();
@@ -468,7 +468,7 @@ static void test_v216_rx_start(void) {
   TEST_ASSERT_EQUAL(0U, fake_koch_item_count());
 }
 
-/* V-217, V-225, AC-T59 (3): Learned starts from level index 24 (L25) and blocks at 23, at the speed of each mode. */
+/* V-226, V-234, AC-T64 (3): Learned starts from level index 24 (L25) and blocks at 23, at the speed of each mode. */
 static void check_learned_edge(bool is_tx, uint16_t level, bool is_started) {
   char text[16];
 
@@ -489,7 +489,7 @@ static void check_learned_edge(bool is_tx, uint16_t level, bool is_started) {
   }
 }
 
-static void test_v217_v225_learned_edge(void) {
+static void test_v226_v234_learned_edge(void) {
   check_learned_edge(false, 24U, true);
   check_learned_edge(false, 23U, false);
   check_learned_edge(true, 24U, true);
@@ -527,8 +527,8 @@ static void test_learned_cap(void) {
   TEST_ASSERT_EQUAL(KOCH_WORD_ALPHABET_MAX, keyboard_count());
 }
 
-/* V-218, AC-T58 (1): a TX session starts the keyer once with the TX settings and shows the TX header. */
-static void test_v218_tx_start(void) {
+/* V-227, AC-T63 (1): a TX session starts the keyer once with the TX settings and shows the TX header. */
+static void test_v227_tx_start(void) {
   power_on_with(0U, 0U);
   open_config();
   select_tx();
@@ -543,8 +543,8 @@ static void test_v218_tx_start(void) {
   TEST_ASSERT(body_off(7, 7));
 }
 
-/* V-219, V-220, AC-T57 (2) to (4), AC-T60: an RX session to the free end screen, then enter. */
-static void test_v219_v220_rx_session(void) {
+/* V-228, V-229, AC-T62 (2) to (4), AC-T65: an RX session to the free end screen, then enter. */
+static void test_v228_v229_rx_session(void) {
   unsigned item;
 
   power_on_with(0U, 0U);
@@ -564,7 +564,7 @@ static void test_v219_v220_rx_session(void) {
   TEST_ASSERT_EQUAL(TRAINING_OUTCOME_FREE, training_outcome());
   TEST_ASSERT(has_no_iap_write());
   TEST_ASSERT_EQUAL(0U, fake_koch_item_count());
-  /* V-220 run 1: the other events change nothing. */
+  /* V-229 run 1: the other events change nothing. */
   step_dirty(BUTTON_EVENT_PREV, 0U);
   step_dirty(REPEAT_EVENT(BUTTON_EVENT_NEXT), 0U);
   step_dirty(LONG_EVENT(BUTTON_EVENT_PREV), 0U);
@@ -578,8 +578,8 @@ static void test_v219_v220_rx_session(void) {
   TEST_ASSERT_EQUAL(TRAINING_PHASE_GAP, training_phase());
 }
 
-/* V-220 runs 2 and 3, UX-86: menu/back on the end screen opens the list; its long event does nothing more. */
-static void test_v220_end_menu(void) {
+/* V-229 runs 2 and 3, UX-90: menu/back on the end screen opens the list; its long event does nothing more. */
+static void test_v229_end_menu(void) {
   unsigned item;
 
   power_on_with(0U, 0U);
@@ -603,8 +603,8 @@ static void test_v220_end_menu(void) {
   TEST_ASSERT(is_config("TX", "Full", FOCUS_START, false));
 }
 
-/* V-222, FT-9, F9: a contact held across the session end opens nothing; each new press acts once. */
-static void test_v222_held_contact(void) {
+/* V-231, FT-9, F9: a contact held across the session end opens nothing; each new press acts once. */
+static void test_v231_held_contact(void) {
   char item[TRAINING_TEXT_SIZE];
   unsigned number;
   uint8_t index;
@@ -638,7 +638,7 @@ static void test_v222_held_contact(void) {
   TEST_ASSERT(hdr("TX 20/20 Callsigns   1/20"));
 }
 
-/* V-221, AC-T59 (5), D-T87: a long menu/back in each session state opens the list and stops the session. */
+/* V-230, AC-T64 (5), D-T97: a long menu/back in each session state opens the list and stops the session. */
 static void check_long_back(bool is_tx, training_phase_t phase) {
   power_on_with(0U, 0U);
   open_config();
@@ -675,7 +675,7 @@ static void check_long_back(bool is_tx, training_phase_t phase) {
   TEST_ASSERT(is_config(is_tx ? "TX" : "RX", "Full", FOCUS_START, false));
 }
 
-static void test_v221_long_back(void) {
+static void test_v230_long_back(void) {
   check_long_back(false, TRAINING_PHASE_GAP);
   check_long_back(false, TRAINING_PHASE_ITEM);
   check_long_back(false, TRAINING_PHASE_RESULT);
@@ -696,8 +696,8 @@ static void test_v221_long_back(void) {
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_START, false));
 }
 
-/* V-223, AC-T60: free sessions never change the levels; Reset Statistics keeps Mode and Chars. */
-static void test_v223_no_progress_change(void) {
+/* V-232, AC-T65: free sessions never change the levels; Reset Statistics keeps Mode and Chars. */
+static void test_v232_no_progress_change(void) {
   unsigned item;
   uint8_t record[PROGRESS_RECORD_SIZE];
 
@@ -738,7 +738,7 @@ static void test_v223_no_progress_change(void) {
   TEST_ASSERT(is_config("TX", "Full", FOCUS_START, false));
 }
 
-/* D-T86, M10: only Receiving and Sending show a level; Callsigns shows none in its list. */
+/* D-T96, M10: only Receiving and Sending show a level; Callsigns shows none in its list. */
 static void test_tree(void) {
   const menu_node_t MEM_CODE* main_node = &menu_nodes[MENU_NODE_MAIN];
   const menu_node_t MEM_CODE* free_node = &menu_nodes[MENU_NODE_FREE_TRAINING];
@@ -760,7 +760,7 @@ static void test_tree(void) {
 }
 
 /*
- * UX-87, C-1: a random walk on the configuration screen. After each event, exactly the pages whose bytes changed are
+ * UX-91, C-1: a random walk on the configuration screen. After each event, exactly the pages whose bytes changed are
  * dirty, and the frame equals a full render of the same state.
  */
 static void test_config_walk(void) {
@@ -828,24 +828,24 @@ static void test_koch_after_free(void) {
 int main(void) {
   TEST_RUN(test_startup_values);
   TEST_RUN(test_tree);
-  TEST_RUN(test_v207_list);
-  TEST_RUN(test_v208_open);
-  TEST_RUN(test_v209_focus);
-  TEST_RUN(test_v210_repeat);
-  TEST_RUN(test_v211_mode_edit);
-  TEST_RUN(test_v212_learned_follows_mode);
-  TEST_RUN(test_v213_chars_edit);
-  TEST_RUN(test_v214_values_kept);
-  TEST_RUN(test_v215_no_digit);
-  TEST_RUN(test_v216_rx_start);
-  TEST_RUN(test_v217_v225_learned_edge);
+  TEST_RUN(test_v216_list);
+  TEST_RUN(test_v217_open);
+  TEST_RUN(test_v218_focus);
+  TEST_RUN(test_v219_repeat);
+  TEST_RUN(test_v220_mode_edit);
+  TEST_RUN(test_v221_learned_follows_mode);
+  TEST_RUN(test_v222_chars_edit);
+  TEST_RUN(test_v223_values_kept);
+  TEST_RUN(test_v224_no_digit);
+  TEST_RUN(test_v225_rx_start);
+  TEST_RUN(test_v226_v234_learned_edge);
   TEST_RUN(test_learned_cap);
-  TEST_RUN(test_v218_tx_start);
-  TEST_RUN(test_v219_v220_rx_session);
-  TEST_RUN(test_v220_end_menu);
-  TEST_RUN(test_v222_held_contact);
-  TEST_RUN(test_v221_long_back);
-  TEST_RUN(test_v223_no_progress_change);
+  TEST_RUN(test_v227_tx_start);
+  TEST_RUN(test_v228_v229_rx_session);
+  TEST_RUN(test_v229_end_menu);
+  TEST_RUN(test_v231_held_contact);
+  TEST_RUN(test_v230_long_back);
+  TEST_RUN(test_v232_no_progress_change);
   TEST_RUN(test_config_walk);
   TEST_RUN(test_koch_after_free);
   return TEST_FINISH();

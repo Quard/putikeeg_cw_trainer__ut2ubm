@@ -86,7 +86,7 @@ static void send_times(button_event_t event, unsigned count) {
 
 static size_t eeprom_writes(void) { return fake_iap_command_count(CMD_PROGRAM) + fake_iap_command_count(CMD_ERASE); }
 
-/* From the main menu with the cursor at or before Settings, item 4 (training_spec.md D-T64). */
+/* From the main menu with the cursor at or before Settings, item 4 (training_spec.md D-T74). */
 static void open_settings(void) {
   TEST_ASSERT_EQUAL(MENU_NODE_MAIN, menu_node());
   send_times(NEXT, 4U - menu_cursor());

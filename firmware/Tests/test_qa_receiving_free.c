@@ -5,8 +5,8 @@
 
 /*
  * QA scenarios of a Receiving free session of the Callsigns program (references/internal/training_spec.md sections
- * 23.4, 23.5 and 23.10, AC-T57, Q-C5, faults F2, F3, F4, F9 and mutant M15; ui-ux.md sections 5.21 and 9.8, V-216,
- * V-219 to V-221). The real menu, buttons, modes, engine, keyboard and callsign generator run with a fake player and
+ * 23.4, 23.5 and 23.10, AC-T62, Q-C5, faults F2, F3, F4, F9 and mutant M15; ui-ux.md sections 5.21 and 9.9, V-225,
+ * V-228 to V-230). The real menu, buttons, modes, engine, keyboard and callsign generator run with a fake player and
  * a fake Koch item source that fails the program at any call: a free session must never call koch_make_item().
  * Oracles: the screen texts, cells and pixel probes of ui-ux.md section 9, and the Koch order of section 5.6.
  */
@@ -46,7 +46,7 @@ static void power_on(uint16_t level) {
   fake_koch_item_reset();
 }
 
-/* CFG of ui-ux.md 9.8: main menu row 3, enter, enter. */
+/* CFG of ui-ux.md 9.9: main menu row 3, enter, enter. */
 static void open_config(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
@@ -55,7 +55,7 @@ static void open_config(void) {
   TEST_ASSERT_EQUAL(MENU_SCREEN_FREE_TRAINING, menu_screen());
 }
 
-/* From the focus on Start: sets a value with the edit mode of UX-81, then the focus is on Start again. */
+/* From the focus on Start: sets a value with the edit mode of UX-85, then the focus is on Start again. */
 static void set_mode_rx(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -84,7 +84,7 @@ static void open_rx(uint16_t level, bool is_full) {
   set_chars(is_full);
 }
 
-/* CFGV(m, c, START) of ui-ux.md 9.8. */
+/* CFGV(m, c, START) of ui-ux.md 9.9. */
 static bool is_config(const char* mode, const char* chars) {
   const row_text_t title = {0, "Callsigns", true};
   return (menu_screen() == MENU_SCREEN_FREE_TRAINING) && (training_phase() == TRAINING_PHASE_IDLE) &&
@@ -92,7 +92,7 @@ static bool is_config(const char* mode, const char* chars) {
          menu_row_is(2, "Chars", chars, false) && body_off(3, 6) && start_button();
 }
 
-/* FTLIST of ui-ux.md 9.8. */
+/* FTLIST of ui-ux.md 9.9. */
 static bool is_list(void) {
   const row_text_t title = {0, "Free Training", true};
   return (menu_screen() == MENU_SCREEN_LIST) && (menu_node() == MENU_NODE_FREE_TRAINING) && (menu_cursor() == 0U) &&
@@ -229,7 +229,7 @@ static bool is_leave_clean(void) {
 
 /* ---------- Scenarios ---------- */
 
-/* AC-T57 (1), V-216, Q-C5: the start, the keyboard of the whole set, tap mode, the first item and its slots. */
+/* AC-T62 (1), V-225, Q-C5: the start, the keyboard of the whole set, tap mode, the first item and its slots. */
 static void test_start_and_first_item(void) {
   uint8_t index;
   uint8_t length;
@@ -277,7 +277,7 @@ static void test_start_and_first_item(void) {
   TEST_ASSERT_EQUAL(0U, fake_koch_item_count());
 }
 
-/* Runs a whole session with the answers of @p kinds and checks the free end screen of V-219 for @p score. */
+/* Runs a whole session with the answers of @p kinds and checks the free end screen of V-228 for @p score. */
 static void run_session_to_end(const uint8_t* kinds, unsigned score) {
   char text[16];
   unsigned item;
@@ -302,7 +302,7 @@ static void run_session_to_end(const uint8_t* kinds, unsigned score) {
   TEST_ASSERT_EQUAL(0U, fake_koch_item_count());
 }
 
-/* AC-T57 (2) and (3), V-219: the scores 17, 0 and 20, and F3: a skip of item 20 does not count. */
+/* AC-T62 (2) and (3), V-228: the scores 17, 0 and 20, and F3: a skip of item 20 does not count. */
 static void test_end_screen_scores(void) {
   uint8_t kinds[TRAINING_FREE_ITEMS];
   unsigned item;
@@ -326,7 +326,7 @@ static void test_end_screen_scores(void) {
   run_session_to_end(kinds, 19U);
 }
 
-/* AC-T57 (2): unlimited RX Attempts give Try 4 after three wrong answers; a long enter replays the answer. */
+/* AC-T62 (2): unlimited RX Attempts give Try 4 after three wrong answers; a long enter replays the answer. */
 static void test_attempts_and_replay(void) {
   char item[TRAINING_TEXT_SIZE];
   unsigned attempt;
@@ -375,7 +375,7 @@ static void test_attempts_and_replay(void) {
   TEST_ASSERT(hdr("RX 32/32 Callsigns   2/20"));
 }
 
-/* AC-T57 (4), V-220: on the end screen only enter and menu/back act; enter reopens the configuration screen. */
+/* AC-T62 (4), V-229: on the end screen only enter and menu/back act; enter reopens the configuration screen. */
 static void test_end_screen_controls(void) {
   uint8_t kinds[TRAINING_FREE_ITEMS];
   size_t calls;
@@ -502,7 +502,7 @@ static void enter_state(uint8_t state) {
   }
 }
 
-/* F4 RX, V-221: a long menu/back in every state opens the list, stops the player and gives the buttons back. */
+/* F4 RX, V-230: a long menu/back in every state opens the list, stops the player and gives the buttons back. */
 static void test_long_back_every_state(void) {
   uint8_t state;
 

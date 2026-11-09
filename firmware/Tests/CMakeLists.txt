@@ -207,7 +207,7 @@ target_compile_definitions(free_input_group PUBLIC ${TARGET_DEFINITIONS})
 
 # The menu group also links the buttons, so the start-up tests run the real recovery window. The mode tests of
 # Receiving and Sending use the same group: their scenarios start from the menu (ui-ux.md section 9.4). Items come
-# from fake_koch_item.c (training_spec.md D-T18), free items from the real callsign.c (D-T88), the player and the
+# from fake_koch_item.c (training_spec.md D-T18), free items from the real callsign.c (D-T98), the player and the
 # keyer are fakes.
 set(MENU_TEST_PATTERN "^test_(qa_)?menu")
 set(MODES_TEST_PATTERN "^test_(qa_)?(receiving|sending)")

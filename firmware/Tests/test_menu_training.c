@@ -206,7 +206,7 @@ static void test_random_walk_keyer_and_player_exclusive(void) {
         ++sending_visits;
         TEST_ASSERT(!fake_player_is_running());
       }
-      /* A Callsigns session in RX plays on the Free Training screen (training_spec.md D-T85). */
+      /* A Callsigns session in RX plays on the Free Training screen (training_spec.md D-T95). */
       if ((menu_screen() != MENU_SCREEN_RECEIVING) && (menu_screen() != MENU_SCREEN_SENDING) &&
           (menu_screen() != MENU_SCREEN_FREE_TRAINING)) {
         TEST_ASSERT(!fake_player_is_running());
@@ -225,7 +225,7 @@ static void test_random_walk_keyer_and_player_exclusive(void) {
 
 /* ---------- Main menu level (ui-ux.md 5.16.6, D-T41, AC-T34) ---------- */
 
-/* The Free Training, Free Input and Settings rows have no level (V-01, D-T86). */
+/* The Free Training, Free Input and Settings rows have no level (V-01, D-T96). */
 static bool other_rows_unchanged(void) {
   const row_text_t free_training_row[2] = {{0, "Free Training", false}, {24, ">", false}};
   const row_text_t settings_row[2] = {{0, "Settings", false}, {24, ">", false}};

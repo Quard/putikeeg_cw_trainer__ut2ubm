@@ -5,8 +5,8 @@
 
 /*
  * QA scenarios of a Sending free session of the Callsigns program (references/internal/training_spec.md sections
- * 23.4, 23.5 and 23.10, AC-T58, Q-C5, Q-C8, faults F3, F4 and F9; ui-ux.md sections 5.21 and 9.8, V-218, V-221,
- * V-222). The real menu, buttons, modes, engine and callsign generator run with a fake keyer, a fake player and a
+ * 23.4, 23.5 and 23.10, AC-T63, Q-C5, Q-C8, faults F3, F4 and F9; ui-ux.md sections 5.21 and 9.9, V-227, V-230,
+ * V-231). The real menu, buttons, modes, engine and callsign generator run with a fake keyer, a fake player and a
  * fake Koch item source. Oracles: the screen texts, cells and pixel probes of ui-ux.md section 9.
  */
 
@@ -52,7 +52,7 @@ static void open_config(void) {
   TEST_ASSERT_EQUAL(MENU_SCREEN_FREE_TRAINING, menu_screen());
 }
 
-/* From the focus on Start: Mode TX and Chars Full with the edit mode of UX-81; the focus ends on Start. */
+/* From the focus on Start: Mode TX and Chars Full with the edit mode of UX-85; the focus ends on Start. */
 static void set_tx_full(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -85,7 +85,7 @@ static void open_tx(void) {
   set_tx_full();
 }
 
-/* CFGV(m, c, START) of ui-ux.md 9.8. */
+/* CFGV(m, c, START) of ui-ux.md 9.9. */
 static bool is_config(const char* mode, const char* chars) {
   const row_text_t title = {0, "Callsigns", true};
   return (menu_screen() == MENU_SCREEN_FREE_TRAINING) && (training_phase() == TRAINING_PHASE_IDLE) &&
@@ -214,7 +214,7 @@ static bool is_leave_clean(void) {
 
 /* ---------- Scenarios ---------- */
 
-/* AC-T58 (1), V-218: the keyer starts once with the TX settings, enter is disabled, the header shows the item. */
+/* AC-T63 (1), V-227: the keyer starts once with the TX settings, enter is disabled, the header shows the item. */
 static void test_start_header_and_keyer(void) {
   unsigned item;
 
@@ -259,7 +259,7 @@ static void test_start_header_and_keyer(void) {
   TEST_ASSERT_EQUAL(5U, fake_keyer_last_wpm());
 }
 
-/* AC-T58 (2): normal character gaps give CORRECT; a WORD_GAP after a PARTIAL CHAR_GAP is the word-space error. */
+/* AC-T63 (2): normal character gaps give CORRECT; a WORD_GAP after a PARTIAL CHAR_GAP is the word-space error. */
 static void test_word_space_inside_a_callsign(void) {
   char item[TRAINING_TEXT_SIZE];
 
@@ -278,7 +278,7 @@ static void test_word_space_inside_a_callsign(void) {
   TEST_ASSERT_EQUAL(0U, training_score());
 }
 
-/* AC-T58 (3): three attempts, unlimited attempts, the skip and Show CW Code Off. */
+/* AC-T63 (3): three attempts, unlimited attempts, the skip and Show CW Code Off. */
 static void test_attempts_skip_and_code(void) {
   char item[TRAINING_TEXT_SIZE];
   unsigned attempt;
@@ -364,7 +364,7 @@ static void run_tx_session(bool is_last_skipped) {
   run_to_phase(TRAINING_PHASE_END);
 }
 
-/* AC-T58 (4), F3 TX: the end screen, the keyer stops, enter is enabled and opens the configuration screen. */
+/* AC-T63 (4), F3 TX: the end screen, the keyer stops, enter is enabled and opens the configuration screen. */
 static void test_end_screen(void) {
   size_t stops;
 
@@ -398,7 +398,7 @@ static void test_end_screen(void) {
   TEST_ASSERT_EQUAL(0U, fake_koch_item_count());
 }
 
-/* V-222, F9 TX: P3.2 held across the end opens nothing; each new press acts once. */
+/* V-231, F9 TX: P3.2 held across the end opens nothing; each new press acts once. */
 static void test_contact_held_across_end(void) {
   char item[TRAINING_TEXT_SIZE];
   unsigned number;
@@ -478,7 +478,7 @@ static void enter_state(uint8_t state) {
   }
 }
 
-/* F4 TX, V-221: a long menu/back in every state opens the list, stops the keyer once and enables enter. */
+/* F4 TX, V-230: a long menu/back in every state opens the list, stops the keyer once and enables enter. */
 static void test_long_back_every_state(void) {
   uint8_t state;
 

@@ -72,7 +72,7 @@ static const MEM_CODE char screen_answer_is_text[] = ". The answer is:";
 /* Unlimited attempts: the status shows the attempt number up to this value, then "Try 99+" (UX-76). */
 #define SCREEN_TRY_SHOWN_MAX 99U
 static const MEM_CODE char screen_try_cap_text[] = "99+";
-/* The program name of a free session takes the place of the level in the header (UX-84). */
+/* The program name of a free session takes the place of the level in the header (UX-88). */
 static const MEM_CODE char screen_program_text[] = "Callsigns";
 
 void training_screen_compose(void) {
@@ -407,7 +407,7 @@ void training_screen_draw_end(void) {
   training_screen_append_u16(training_item_count());
   training_screen_draw_centered(SCREEN_END_SCORE_ROW);
 
-  /* A free session has no pass and no fail, so row 3 stays blank (UX-85). */
+  /* A free session has no pass and no fail, so row 3 stays blank (UX-89). */
   if (outcome != TRAINING_OUTCOME_FREE) {
     training_screen_compose();
     if (outcome == TRAINING_OUTCOME_FAIL) {

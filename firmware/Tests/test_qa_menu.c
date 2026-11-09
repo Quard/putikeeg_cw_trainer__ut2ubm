@@ -34,7 +34,7 @@
 
 #define CMD_PROGRAM 2U
 #define CMD_ERASE 3U
-#define MAIN_SETTINGS_ROW 4U /* training_spec.md D-T64 */
+#define MAIN_SETTINGS_ROW 4U /* training_spec.md D-T74 */
 #define PROBE_PRESS_MS 40U   /* longer than BUTTONS_DEBOUNCE_MS, shorter than the repeat delay */
 #define FB_SIZE (LCD_PAGE_COUNT * LCD_WIDTH)
 #define REPEAT(code) ((button_event_t)((code) | BUTTON_EVENT_REPEAT_FLAG))
@@ -256,7 +256,7 @@ static void test_random_walk_invariants(void) {
           /*
            * A start from the start screen, and the start screen that enter opens on the end screen, draw straight
            * into the framebuffer. So does each step of the Callsigns configuration screen, and its frame must equal
-           * a whole-screen draw of the new state (ui-ux.md UX-87).
+           * a whole-screen draw of the new state (ui-ux.md UX-91).
            */
           snapshot(before);
         }
@@ -307,7 +307,7 @@ static void test_random_walk_invariants(void) {
       }
       /*
        * Sending starts the keyer with a session, only from its start screen (D-T40, D-T46 (6)). A TX Callsigns
-       * session starts it from the configuration screen (AC-T58 (1)).
+       * session starts it from the configuration screen (AC-T63 (1)).
        */
       if (((screen != menu_screen()) && (menu_screen() == MENU_SCREEN_FREE_INPUT)) ||
           ((screen == MENU_SCREEN_SENDING) && (phase == TRAINING_PHASE_SELECT) && (event == BUTTON_EVENT_ENTER)) ||

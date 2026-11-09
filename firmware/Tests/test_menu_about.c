@@ -135,7 +135,7 @@ static bool has_no_side_effect(void) {
          (fake_lcd_contrast_count() == contrast_calls) && (fake_backlight_count() == backlight_calls);
 }
 
-/* 17.8 item 1: About is the sixth main menu item (training_spec.md D-T64). */
+/* 17.8 item 1: About is the sixth main menu item (training_spec.md D-T74). */
 static void test_about_item(void) {
   const menu_node_t MEM_CODE* main_node = &menu_nodes[MENU_NODE_MAIN];
   const menu_item_t MEM_CODE* item = &main_node->items[ABOUT_INDEX];

@@ -328,7 +328,7 @@ static bool centered_row_is(int r, const char* text) {
 
 /*
  * Main menu with no stored progress: Receiving and Sending show L1 (ui-ux.md UX-57, V-01). Free Training and
- * Settings have the submenu marker, About has none (UX-61, UX-79).
+ * Settings have the submenu marker, About has none (UX-61, UX-83).
  */
 static bool main_menu_is(int selected) {
   bool is_ok = title_is("CW Trainer");

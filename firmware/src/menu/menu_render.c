@@ -199,7 +199,7 @@ static void draw_item_row(const menu_item_t MEM_CODE* item) {
   } else if ((item->kind == MENU_KIND_VALUE) || (item->kind == MENU_KIND_CHOICE)) {
     draw_value(item, is_edit);
   } else if ((item->kind == MENU_KIND_MODE) && (item->target <= MENU_MODE_SENDING)) {
-    /* Only Receiving and Sending have a level (D-T86). */
+    /* Only Receiving and Sending have a level (D-T96). */
     draw_mode_level(item->target);
   }
   if (is_selected) {

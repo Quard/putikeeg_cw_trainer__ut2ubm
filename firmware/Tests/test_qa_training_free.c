@@ -5,10 +5,10 @@
 
 /*
  * QA tests of the callsign generator at the session seam (references/internal/training_spec.md sections 23.2, 23.3
- * and 23.8, AC-T55, Q-C4, mutants M1 to M4, M12 and M14). The oracle is a reference model typed from the document:
- * the prefix table of 23.2 in table order, the fair pick of D-T84, the step order of 23.3 and the xorshift of
- * util/rng.h. The model predicts every item of real free sessions from the seed. The engine part covers AC-T56 and
- * AC-T60 at the session seam: mutants M6 to M9 and the faults F3, F6, F7 and F8.
+ * and 23.8, AC-T60, Q-C4, mutants M1 to M4, M12 and M14). The oracle is a reference model typed from the document:
+ * the prefix table of 23.2 in table order, the fair pick of D-T94, the step order of 23.3 and the xorshift of
+ * util/rng.h. The model predicts every item of real free sessions from the seed. The engine part covers AC-T61 and
+ * AC-T65 at the session seam: mutants M6 to M9 and the faults F3, F6, F7 and F8.
  */
 
 #include <stdbool.h>
@@ -74,7 +74,7 @@ static uint16_t ref_next(void) {
   return ref_state;
 }
 
-/* D-T84: 0..n-1 from the high byte below n * (255 / n); n = 0 gives 0 with no RNG step. */
+/* D-T94: 0..n-1 from the high byte below n * (255 / n); n = 0 gives 0 with no RNG step. */
 static unsigned ref_fair(unsigned n) {
   unsigned limit;
   unsigned value;
@@ -222,7 +222,7 @@ typedef struct {
   unsigned shape_errors;
 } stats_t;
 
-/* AC-T55 (1): an independent shape check from the table, with no use of the model's pick. */
+/* AC-T60 (1): an independent shape check from the table, with no use of the model's pick. */
 static bool shape_is_valid(const char* text, unsigned length, unsigned* prefix_out, unsigned* suffix_out) {
   unsigned index;
   for (index = 0U; index < REF_PREFIX_COUNT; ++index) {
@@ -372,7 +372,7 @@ static void test_reference_table_facts(void) {
 }
 
 /*
- * AC-T55 (1), (2) and (4): 5 seeds x 10 000 callsigns with Full through free sessions. Every item equals the model,
+ * AC-T60 (1), (2) and (4): 5 seeds x 10 000 callsigns with Full through free sessions. Every item equals the model,
  * so the code table equals the 23.2 table and the RNG order is that of 23.3 (M1, M2, M3). The spread bounds of (2),
  * plus a class-ratio bound that catches the 3:2 bias of rng_below() (M1), which the 0.75-1.25 % bound can miss.
  */
@@ -432,7 +432,7 @@ static void test_full_model_and_statistics(void) {
   }
   /*
    * M1: rng_below(100) maps 3 high-byte values to 56 prefixes and 2 to 44, a 3:2 ratio. Each share stays inside the
-   * 0.75-1.25 % bound of AC-T55 (2) (1.17 % and 0.78 %), so that bound alone does not catch it. The ratio of the class
+   * 0.75-1.25 % bound of AC-T60 (2) (1.17 % and 0.78 %), so that bound alone does not catch it. The ratio of the class
    * means does: about 1.0 for the fair pick, 1.5 for rng_below().
    */
   {
@@ -454,8 +454,8 @@ static void test_full_model_and_statistics(void) {
 }
 
 /*
- * AC-T55 (3): counts 18 to 40, 2000 callsigns each. No character outside the set (M4, M14), each allowed prefix
- * comes at least once, every item equals the model. Counts above 40 give the items of 40 (D-T66 cap).
+ * AC-T60 (3): counts 18 to 40, 2000 callsigns each. No character outside the set (M4, M14), each allowed prefix
+ * comes at least once, every item equals the model. Counts above 40 give the items of 40 (D-T76 cap).
  */
 static void test_each_count(void) {
   static stats_t stats;
@@ -506,7 +506,7 @@ static void test_each_count(void) {
   }
 }
 
-/* AC-T55 (5), M12: no digit up to count 17; from 18 on there is a digit, a letter and a prefix. */
+/* AC-T60 (5), M12: no digit up to count 17; from 18 on there is a digit, a letter and a prefix. */
 static void test_is_possible(void) {
   unsigned count;
   char digits[DIGITS];
@@ -556,7 +556,7 @@ static void test_out_of_contract_counts_stay_in_bounds(void) {
   }
 }
 
-/* ---------- Engine: free sessions (AC-T56, AC-T60) ---------- */
+/* ---------- Engine: free sessions (AC-T61, AC-T65) ---------- */
 
 /* RX level 30 at 20 WPM and TX level 5 at 25 WPM, loaded; the IAP counters are cleared. */
 static void load_levels(void) {
@@ -716,7 +716,7 @@ static void test_free_flag_and_count(void) {
 }
 
 /*
- * M6, AC-T56 (4), AC-T60 at the engine: all correct (a score that passes every Koch threshold), all wrong, skips
+ * M6, AC-T61 (4), AC-T65 at the engine: all correct (a score that passes every Koch threshold), all wrong, skips
  * and mixed answers give TRAINING_OUTCOME_FREE, no IAP erase or write, the same record bytes, the same levels at every
  * speed and the same selected level. Both modes, 3 attempts and unlimited attempts.
  */

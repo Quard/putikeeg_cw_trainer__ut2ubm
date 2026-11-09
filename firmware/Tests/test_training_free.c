@@ -5,7 +5,7 @@
 
 /*
  * Host tests of free sessions at the session seam (references/internal/training_spec.md sections 23.3, 23.4 and
- * 23.8, AC-T55 (5) and AC-T56). The items come from the real callsign.c and the real RNG.
+ * 23.8, AC-T60 (5) and AC-T61). The items come from the real callsign.c and the real RNG.
  */
 
 #include <stdbool.h>
@@ -68,7 +68,7 @@ static bool is_digit(char character) { return (character >= '0') && (character <
 static bool is_letter(char character) { return (character >= 'A') && (character <= 'Z'); }
 
 /*
- * D-T68 to D-T72: 3 to 6 characters, a NUL after them, only letters and digits of the first @p count Koch characters,
+ * D-T78 to D-T82: 3 to 6 characters, a NUL after them, only letters and digits of the first @p count Koch characters,
  * a prefix part of 2 or 3 characters that ends with a digit, then 1 to 3 letters.
  */
 static bool is_callsign(const char* text, uint8_t length, uint8_t count) {
@@ -150,7 +150,7 @@ static uint8_t run_free_session(uint8_t first_correct, uint8_t count) {
   return number;
 }
 
-/* AC-T55 (5): the set holds a digit only from count 18 on. */
+/* AC-T60 (5): the set holds a digit only from count 18 on. */
 static void test_is_possible(void) {
   unsigned count;
 
@@ -181,7 +181,7 @@ static void test_is_possible_keeps_rng(void) {
   TEST_ASSERT_EQUAL(expected, rng_next());
 }
 
-/* AC-T56 (1): the free state from training_set_free() to the next training_prepare(). */
+/* AC-T61 (1): the free state from training_set_free() to the next training_prepare(). */
 static void test_free_state(void) {
   uint8_t mode;
 
@@ -207,7 +207,7 @@ static void test_free_state(void) {
   }
 }
 
-/* AC-T56 (2): 20 items, 20 ITEM events, then END; each item is a callsign of the count. */
+/* AC-T61 (2): 20 items, 20 ITEM events, then END; each item is a callsign of the count. */
 static void test_twenty_callsigns(void) {
   static const uint8_t counts[] = {18U, 25U, 33U, FULL, KOCH_CHAR_COUNT, 255U};
   uint8_t mode;
@@ -230,7 +230,7 @@ static void test_twenty_callsigns(void) {
   }
 }
 
-/* AC-T56 (2): Max Word Length does not apply (D-T73). The same seed gives the same items. */
+/* AC-T61 (2): Max Word Length does not apply (D-T83). The same seed gives the same items. */
 static void test_word_length_ignored(void) {
   char first[TRAINING_FREE_ITEMS][TRAINING_TEXT_SIZE];
   uint8_t mode;
@@ -317,7 +317,7 @@ static void start_to_first_item(uint8_t mode, bool has_unlimited_attempts) {
   TEST_ASSERT_EQUAL(TRAINING_EVENT_ITEM, poll_at((uint16_t)(now + TRAINING_START_MS)));
 }
 
-/* AC-T56 (3): three attempts, unlimited attempts and the skip act as in a Koch word session. */
+/* AC-T61 (3): three attempts, unlimited attempts and the skip act as in a Koch word session. */
 static void test_checks_attempts_and_skip(void) {
   uint8_t mode;
   uint16_t answer;
@@ -354,7 +354,7 @@ static void test_checks_attempts_and_skip(void) {
   }
 }
 
-/* AC-T56 (4): every score gives the free outcome; no IAP access and no level change. */
+/* AC-T61 (4): every score gives the free outcome; no IAP access and no level change. */
 static void test_free_outcome_keeps_progress(void) {
   static const uint8_t scores[] = {0U, 10U, TRAINING_FREE_ITEMS};
   uint8_t record[PROGRESS_RECORD_SIZE];
@@ -401,7 +401,7 @@ static void test_free_outcome_keeps_progress(void) {
   }
 }
 
-/* AC-T56 (5): a Koch session after a free session gets Koch items and the Koch item count. */
+/* AC-T61 (5): a Koch session after a free session gets Koch items and the Koch item count. */
 static void test_koch_after_free(void) {
   uint8_t mode;
 

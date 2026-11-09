@@ -21,7 +21,7 @@
  * nothing. */
 void receiving_enter(void);
 /**
- * Free session entry (D-T85). As receiving_enter(), then training_set_free(@p char_count) and the session start: tap
+ * Free session entry (D-T95). As receiving_enter(), then training_set_free(@p char_count) and the session start: tap
  * mode on, training_start(), keyboard_reset(training_alphabet_count()). Phase GAP. Draws nothing.
  */
 void receiving_start_free(uint8_t char_count);

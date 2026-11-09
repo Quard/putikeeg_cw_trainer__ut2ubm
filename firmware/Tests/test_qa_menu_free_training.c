@@ -5,8 +5,8 @@
 
 /*
  * QA tests of Free Training and the Callsigns configuration screen at the menu seam (training_spec.md sections
- * 23.5, 23.6 and 23.10 Q9: AC-T59, AC-T60, Q-C1 to Q-C3, Q-C6, F1, F4 to F6, M5, M10, M11, M13, M16, M17;
- * ui-ux.md 5.21 and 9.8: V-207 to V-215, V-217, V-223 to V-225). The expected frames are drawn here from the
+ * 23.5, 23.6 and 23.10 Q11: AC-T64, AC-T65, Q-C1 to Q-C3, Q-C6, F1, F4 to F6, M5, M10, M11, M13, M16, M17;
+ * ui-ux.md 5.21 and 9.9: V-216 to V-224, V-226, V-232 to V-234). The expected frames are drawn here from the
  * layout of ui-ux.md 5.21.2 with the golden font, and every pixel of the framebuffer is compared.
  */
 
@@ -30,7 +30,7 @@
 #define OPEN_PAGES ((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(7)))
 #define MESSAGE_PAGES ((uint8_t)(PAGE(4) | PAGE(5)))
 
-/* ---------- Expected frames (ui-ux.md 5.21.2, 5.21.3, 9.8) ---------- */
+/* ---------- Expected frames (ui-ux.md 5.21.2, 5.21.3, 9.9) ---------- */
 
 typedef struct {
   const char* mode;  /* "RX" or "TX" */
@@ -65,7 +65,7 @@ static void expect_start(bool is_focused) {
   }
 }
 
-/* CFGV(m, c, f) with the edit field and NODIGIT of ui-ux.md 9.8. */
+/* CFGV(m, c, f) with the edit field and NODIGIT of ui-ux.md 9.9. */
 static void expect_config(const config_t* config) {
   frame_clear();
   frame_title("Callsigns");
@@ -122,7 +122,7 @@ static void step(button_event_t event) {
   harness_event(event);
 }
 
-/* A step that must dirty exactly @p mask, and @p mask must be the pages whose bytes changed (UX-70, UX-87). */
+/* A step that must dirty exactly @p mask, and @p mask must be the pages whose bytes changed (UX-70, UX-91). */
 static bool step_dirty(button_event_t event, uint8_t mask) {
   bool is_ok;
   harness_mark_frame();
@@ -256,7 +256,7 @@ static void rx_session_to_end(void) {
 /* ---------- Tests ---------- */
 
 /*
- * Q-C6, V-208: the first entry of the test process is the power-on case: RX and Learned. The step from the list
+ * Q-C6, V-217: the first entry of the test process is the power-on case: RX and Learned. The step from the list
  * dirties exactly pages 0, 1, 2 and 7. Nothing runs: no player, keyer, sidetone or EEPROM access; tap mode is off.
  * It must run before any test changes Mode or Chars.
  */
@@ -280,7 +280,7 @@ static void test_first_entry_has_defaults(void) {
 }
 
 /*
- * V-207, M10, UX-79: the main menu with levels, the Free Training list with no level on Callsigns, the list ignores
+ * V-216, M10, UX-83: the main menu with levels, the Free Training list with no level on Callsigns, the list ignores
  * prev, next and a held next, menu/back goes to the main menu on Free Training with no EEPROM access.
  */
 static void test_menu_and_list(void) {
@@ -304,7 +304,7 @@ static void test_menu_and_list(void) {
 }
 
 /*
- * V-209, Q-C1, Q-C2, Q-C3: every focus step, the wrap from Start to Mode both ways, the exact frame (rows with x 0,
+ * V-218, Q-C1, Q-C2, Q-C3: every focus step, the wrap from Start to Mode both ways, the exact frame (rows with x 0,
  * x 1, x 127 and the gap line) and the exact dirty pages. No band pixel stays after the focus leaves a row or Start.
  */
 static void test_focus_steps(void) {
@@ -338,7 +338,7 @@ static void test_focus_steps(void) {
   TEST_ASSERT(config_is("TX", "Full", FOCUS_START, false, false));
 }
 
-/* V-210: a held next walks Mode -> Chars -> Start and stops; a held prev walks back to Mode and stops. */
+/* V-219: a held next walks Mode -> Chars -> Start and stops; a held prev walks back to Mode and stops. */
 static void test_repeat_stops_at_the_ends(void) {
   uint16_t start;
   power_on(0U, 0U, false, false);
@@ -372,7 +372,7 @@ static void test_repeat_stops_at_the_ends(void) {
 }
 
 /*
- * V-211, V-212, V-213, Q-C1, Q-C2: the edit fields of Mode (fw 2) and Chars (fw 14), the markers, the steps that stop
+ * V-220, V-221, V-222, Q-C1, Q-C2: the edit fields of Mode (fw 2) and Chars (fw 14), the markers, the steps that stop
  * at the limits, the Mode step with two equal levels (page 1 only) and with two different levels (pages 1 and 2),
  * and menu/back that ends edit mode and stays on the screen.
  */
@@ -393,7 +393,7 @@ static void test_edit_fields(void) {
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_MODE, false, false));
   TEST_ASSERT(step_dirty(LONG_EVENT(BUTTON_EVENT_NEXT), 0U));
 
-  /* V-213: the Chars field. */
+  /* V-222: the Chars field. */
   step(BUTTON_EVENT_NEXT);
   TEST_ASSERT(step_dirty(BUTTON_EVENT_ENTER, PAGE(2)));
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_CHARS, true, false));
@@ -412,7 +412,7 @@ static void test_edit_fields(void) {
   TEST_ASSERT(config_is("RX", "Full", FOCUS_MODE, true, false));
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
 
-  /* V-212: RX index 30 and TX index 0 show different levels in the same redraw. */
+  /* V-221: RX index 30 and TX index 0 show different levels in the same redraw. */
   power_on(30U, 0U, false, false);
   open_config();
   TEST_ASSERT(config_is("RX", "Learned L31", FOCUS_START, false, false));
@@ -428,7 +428,7 @@ static void test_edit_fields(void) {
 }
 
 /*
- * V-215, V-225 text, Q-C1: the blocked start shows the message on pages 4 and 5; a second blocked start changes
+ * V-224, V-234 text, Q-C1: the blocked start shows the message on pages 4 and 5; a second blocked start changes
  * nothing; a focus step and the start of edit mode keep it; a value step clears it (Mode with equal levels: pages 1,
  * 4, 5; Mode with different levels: pages 1, 2, 4, 5; Chars: pages 2, 4, 5).
  */
@@ -459,7 +459,7 @@ static void test_no_digit_message(void) {
   TEST_ASSERT(config_is("TX", "Full", FOCUS_CHARS, true, false));
   TEST_ASSERT_EQUAL(TRAINING_PHASE_IDLE, training_phase());
 
-  /* The largest step: Mode with Learned, different levels and the message (4 pages, UX-87). */
+  /* The largest step: Mode with Learned, different levels and the message (4 pages, UX-91). */
   power_on(30U, 0U, true, false);
   open_config();
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_START, false, false));
@@ -472,7 +472,7 @@ static void test_no_digit_message(void) {
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
 }
 
-/* V-224: the longest texts. Learned L65535 fills columns 9-22; in edit mode the band starts at x 36. */
+/* V-233: the longest texts. Learned L65535 fills columns 9-22; in edit mode the band starts at x 36. */
 static void test_longest_texts(void) {
   int x;
   int y;
@@ -490,7 +490,7 @@ static void test_longest_texts(void) {
 }
 
 /*
- * F1, V-217, V-225, M5, AC-T59 (3): Learned uses the level of the mode at the speed of that mode. RX Speed 25 and TX
+ * F1, V-226, V-234, M5, AC-T64 (3): Learned uses the level of the mode at the speed of that mode. RX Speed 25 and TX
  * Speed 15 differ from the defaults; the records at the default speeds hold other levels that must not count.
  */
 static void test_learned_edge_at_each_speed(void) {
@@ -572,7 +572,7 @@ static void test_learned_cap(void) {
 }
 
 /*
- * M11, M16, M17, C-7, AC-T59 (2) (4) (7), V-214, F4 (configuration states): every opening has the focus on Start,
+ * M11, M16, M17, C-7, AC-T64 (2) (4) (7), V-223, F4 (configuration states): every opening has the focus on Start,
  * no edit mode and no message, keeps Mode and Chars, and dirties exactly pages 0, 1, 2 and 7. The openings: the list
  * after menu/back, after a long menu/back in browse and in edit mode, and the enter press on the free end screen
  * (not the Koch start screen: M13).
@@ -625,7 +625,7 @@ static void test_openings_reset_the_screen_state(void) {
   TEST_ASSERT(config_is("RX", "Full", FOCUS_START, false, false));
   TEST_ASSERT_EQUAL(0U, fake_koch_item_count());
   TEST_ASSERT(has_no_iap_write());
-  /* menu/back on the configuration screen: the list with the cursor on Callsigns (AC-T59 (4)). */
+  /* menu/back on the configuration screen: the list with the cursor on Callsigns (AC-T64 (4)). */
   step(BUTTON_EVENT_MENU);
   TEST_ASSERT(list_is());
   step(BUTTON_EVENT_MENU);
@@ -633,7 +633,7 @@ static void test_openings_reset_the_screen_state(void) {
 }
 
 /*
- * F6, F5, AC-T60, V-223: a Koch Receiving session that passes saves L31 -> L32; free sessions in both modes after it
+ * F6, F5, AC-T65, V-232: a Koch Receiving session that passes saves L31 -> L32; free sessions in both modes after it
  * keep every level and write nothing; Receiving from the main menu then shows its Koch start screen and takes Koch
  * items. Reset Statistics keeps Mode and Chars.
  */
@@ -709,7 +709,7 @@ static void test_free_sessions_keep_progress(void) {
   TEST_ASSERT_EQUAL(koch_item_count(31U), training_item_count());
   step(LONG_EVENT(BUTTON_EVENT_MENU));
 
-  /* Reset Statistics: Settings > Reset Statistics > Yes, then OK. Mode and Chars stay (D-T81). */
+  /* Reset Statistics: Settings > Reset Statistics > Yes, then OK. Mode and Chars stay (D-T91). */
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_PREV);
   TEST_ASSERT_EQUAL(4U, menu_cursor());

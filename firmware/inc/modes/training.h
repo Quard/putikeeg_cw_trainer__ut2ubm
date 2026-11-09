@@ -25,7 +25,7 @@
 #define TRAINING_TEXT_SIZE (KOCH_WORD_LEN_MAX + 1U)
 /* Sending answer character for a word space inside a word (D-T31). No item or decoded character is ' '. */
 #define TRAINING_CHAR_WORD_SPACE ' '
-#define TRAINING_FREE_ITEMS 20U /* items of a free session (D-T74) */
+#define TRAINING_FREE_ITEMS 20U /* items of a free session (D-T84) */
 
 /* Delays in ms, ui-ux.md sections 5.14 and 6.10 (UX-46). -D can set each one for host tests. */
 #ifndef TRAINING_START_MS
@@ -87,7 +87,7 @@ typedef uint8_t training_outcome_t;
 void training_prepare(uint8_t mode, MEM_XDATA uint8_t wpm, MEM_XDATA uint8_t max_word_len,
                       MEM_XDATA bool has_unlimited_attempts);
 /**
- * Right after training_prepare(): the next sessions are free sessions (D-T83). Each item is
+ * Right after training_prepare(): the next sessions are free sessions (D-T93). Each item is
  * callsign_make(@p char_count, ...). training_prepare() ends the free state. No phase check.
  */
 void training_set_free(uint8_t char_count);

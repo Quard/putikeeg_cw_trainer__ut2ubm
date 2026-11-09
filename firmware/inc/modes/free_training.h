@@ -16,7 +16,7 @@
 
 #include "buttons/buttons.h"
 
-/** Opens the configuration screen of Callsigns with Mode and Chars from RAM (D-T65). training_stop(). Draws nothing. */
+/** Opens the configuration screen of Callsigns with Mode and Chars from RAM (D-T75). training_stop(). Draws nothing. */
 void free_training_enter(void);
 /** Draws the whole screen for the current state. menu_render() calls it after the clear. */
 void free_training_render(void);

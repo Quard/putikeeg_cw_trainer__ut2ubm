@@ -19,11 +19,11 @@
 #define CALLSIGN_PREFIX_SIZE 3U /* characters of the longest prefix; a 3-character prefix holds its own area digit */
 #define CALLSIGN_SUFFIX_MAX 3U
 #define CALLSIGN_LENGTH_MIN 3U
-#define CALLSIGN_LENGTH_MAX (CALLSIGN_PREFIX_SIZE + CALLSIGN_SUFFIX_MAX) /* D-T72 */
+#define CALLSIGN_LENGTH_MAX (CALLSIGN_PREFIX_SIZE + CALLSIGN_SUFFIX_MAX) /* D-T82 */
 
 /**
  * True when the first @p char_count Koch characters hold at least one digit, at least one letter and every character
- * of at least one prefix of the list (D-T67). Uses no RNG.
+ * of at least one prefix of the list (D-T77). Uses no RNG.
  */
 bool callsign_is_possible(uint8_t char_count);
 /**
