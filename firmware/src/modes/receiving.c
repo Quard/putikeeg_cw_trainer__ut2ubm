@@ -68,7 +68,10 @@ static MEM_XDATA uint8_t rx_code;
 static MEM_XDATA bool rx_is_long;
 static MEM_XDATA bool rx_is_block;
 
-static void rx_play_item(void) { (void)player_start(training_item_text(), training_item_length(), rx_wpm, rx_eff_wpm); }
+/* Every play of an item, its replays and its retries included, uses the speed of the item (D-T114, D-T115). */
+static void rx_play_item(void) {
+  (void)player_start(training_item_text(), training_item_length(), training_item_wpm(), rx_eff_wpm);
+}
 
 /* The answer state of D-T44: the answer after the third wrong attempt shows until an enter tap. */
 static bool rx_is_answer_shown(void) {
@@ -203,10 +206,11 @@ void receiving_enter(void) {
   training_prepare(TRAINING_MODE_RECEIVING, rx_wpm, rx_max_word_len, rx_is_unlimited);
 }
 
-void receiving_start_free(uint8_t char_count) {
+void receiving_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape) {
   rx_count = char_count;
   receiving_enter();
   training_set_free(rx_count);
+  training_set_vary_speed(vary_shape);
   rx_start_session();
 }
 

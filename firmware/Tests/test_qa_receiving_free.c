@@ -92,11 +92,12 @@ static bool is_config(const char* mode, const char* chars) {
          menu_row_is(2, "Chars", chars, false) && body_off(3, 6) && start_button();
 }
 
-/* FTLIST of ui-ux.md 9.9. */
+/* FTLIST of ui-ux.md 9.9, with the second item of UX-92 (AC-T75 (3)). */
 static bool is_list(void) {
   const row_text_t title = {0, "Free Training", true};
   return (menu_screen() == MENU_SCREEN_LIST) && (menu_node() == MENU_NODE_FREE_TRAINING) && (menu_cursor() == 0U) &&
-         row_matches(0, 0, 127, &title, 1U) && menu_row_is(1, "Callsigns", NULL, true) && body_off(2, 7);
+         row_matches(0, 0, 127, &title, 1U) && menu_row_is(1, "Callsigns", NULL, true) &&
+         menu_row_is(2, "Vary Speed", NULL, false) && body_off(3, 7);
 }
 
 static bool has_no_iap_write(void) {

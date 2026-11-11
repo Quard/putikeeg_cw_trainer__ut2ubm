@@ -104,12 +104,15 @@ static void select_full(void) {
   step(BUTTON_EVENT_NEXT);
 }
 
-/* FTLIST */
-static bool is_list(void) {
+/* FTLIST, or FTLIST2 with the cursor on Vary Speed (ui-ux.md 9.10). */
+static bool is_list_at(unsigned cursor) {
   const row_text_t title = {0, "Free Training", true};
-  return row_matches(0, 0, 127, &title, 1U) && menu_row_is(1, "Callsigns", NULL, true) && body_off(2, 7) &&
-         (menu_screen() == MENU_SCREEN_LIST) && (menu_node() == MENU_NODE_FREE_TRAINING) && (menu_cursor() == 0U);
+  return row_matches(0, 0, 127, &title, 1U) && menu_row_is(1, "Callsigns", NULL, cursor == 0U) &&
+         menu_row_is(2, "Vary Speed", NULL, cursor == 1U) && body_off(3, 7) && (menu_screen() == MENU_SCREEN_LIST) &&
+         (menu_node() == MENU_NODE_FREE_TRAINING) && (menu_cursor() == cursor);
 }
+
+static bool is_list(void) { return is_list_at(0U); }
 
 /* The main menu row 3 with the cursor on Free Training: the label and '>' inverted in the band. */
 static bool is_main_on_free_training(void) {
@@ -270,20 +273,24 @@ static void tx_answer(void) {
 
 /* ---------- Scenarios ---------- */
 
-/* V-216, AC-T64 (1): the list, its no-op events, and the way back to the main menu. */
+/* V-216, AC-T64 (1), UX-92: the list with two items, its wrap and repeat stop, and the way back to the main menu. */
 static void test_v216_list(void) {
   power_on_with(0U, 0U);
   TEST_ASSERT(menu_row_is(1, "Receiving", "L1", true));
   TEST_ASSERT(menu_row_is(2, "Sending", "L1", false));
   open_list();
   TEST_ASSERT(is_list());
-  step_dirty(BUTTON_EVENT_PREV, 0U);
-  step_dirty(BUTTON_EVENT_NEXT, 0U);
+  step(BUTTON_EVENT_PREV);
+  TEST_ASSERT(is_list_at(1U));
+  step(BUTTON_EVENT_NEXT);
+  TEST_ASSERT(is_list());
+  harness_pins_for(BUTTON_BIT_NEXT, 100U);
+  TEST_ASSERT(is_list_at(1U));
   harness_mark_frame();
-  harness_pins_for(BUTTON_BIT_NEXT, 1000U);
+  harness_pins_for(BUTTON_BIT_NEXT, 900U);
   harness_pins_for(0U, 100U);
   TEST_ASSERT(dirty_is(0U));
-  TEST_ASSERT(is_list());
+  TEST_ASSERT(is_list_at(1U));
   step(BUTTON_EVENT_MENU);
   TEST_ASSERT(is_main_on_free_training());
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
@@ -752,11 +759,14 @@ static void test_tree(void) {
   TEST_ASSERT_EQUAL(0, strcmp(main_node->items[4].label, "Settings"));
   TEST_ASSERT_EQUAL(0, strcmp(main_node->items[5].label, "About"));
   TEST_ASSERT_EQUAL(0, strcmp(free_node->title, "Free Training"));
-  TEST_ASSERT_EQUAL(1U, free_node->item_count);
+  TEST_ASSERT_EQUAL(2U, free_node->item_count);
   TEST_ASSERT(!free_node->is_save_on_exit);
   TEST_ASSERT_EQUAL(0, strcmp(free_node->items[0].label, "Callsigns"));
   TEST_ASSERT_EQUAL(MENU_KIND_MODE, free_node->items[0].kind);
   TEST_ASSERT_EQUAL(MENU_MODE_CALLSIGNS, free_node->items[0].target);
+  TEST_ASSERT_EQUAL(0, strcmp(free_node->items[1].label, "Vary Speed"));
+  TEST_ASSERT_EQUAL(MENU_KIND_MODE, free_node->items[1].kind);
+  TEST_ASSERT_EQUAL(MENU_MODE_VARY_SPEED, free_node->items[1].target);
 }
 
 /*

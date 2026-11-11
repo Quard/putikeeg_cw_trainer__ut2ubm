@@ -50,13 +50,19 @@ static MEM_XDATA uint8_t tx_mark_count;
 static MEM_XDATA uint8_t tx_code_x;
 static MEM_XDATA bool tx_is_dah;
 
-static void tx_start_session(void) {
-  buttons_set_enter_enabled(false);
-  keyer_start(tx_key_type, tx_is_swapped, tx_wpm, tx_eff_wpm);
+/* The keyer start resets the keyer queue, so the character state of the mode starts empty too (D-T116). */
+static void tx_start_keyer(void) {
+  keyer_start(tx_key_type, tx_is_swapped, training_item_wpm(), tx_eff_wpm);
   sending_is_dropping = false;
   tx_is_word_gap_armed = false;
   tx_pattern = MORSE_PATTERN_EMPTY;
+}
+
+/* training_start() draws the speed of item 1, so the keyer starts after it. */
+static void tx_start_session(void) {
+  buttons_set_enter_enabled(false);
   training_start();
+  tx_start_keyer();
 }
 
 /* The slot of the expected character in RESULT. A skip already removed the rejected character (D-T54 (6)). */
@@ -205,10 +211,11 @@ void sending_enter(void) {
   training_prepare(TRAINING_MODE_SENDING, tx_wpm, tx_max_word_len, tx_is_unlimited);
 }
 
-void sending_start_free(uint8_t char_count) {
+void sending_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape) {
   tx_mark_count = char_count;
   sending_enter();
   training_set_free(tx_mark_count);
+  training_set_vary_speed(vary_shape);
   tx_start_session();
 }
 
@@ -243,6 +250,10 @@ void sending_poll(void) {
     training_screen_clear_rows(TX_ANSWER_ROW, TX_CODE_ROW);
     tx_draw_input();
   } else if (event == TRAINING_EVENT_GAP) {
+    /* The GAP drew the speed of the next item, so the keyer runs at it before the user can key the item. */
+    if (training_is_vary_speed()) {
+      tx_start_keyer();
+    }
     training_screen_clear_rows(TRAINING_SCREEN_STATUS_ROW, TRAINING_SCREEN_LAST_ROW);
     training_screen_draw_header();
   } else if (event == TRAINING_EVENT_END) {

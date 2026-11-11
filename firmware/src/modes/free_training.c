@@ -6,6 +6,7 @@
 #include "modes/free_training.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "buttons/buttons.h"
@@ -29,36 +30,58 @@
 _Static_assert((FT_SPEED_ID(TRAINING_MODE_RECEIVING) == SETTINGS_ID_RX_WPM) &&
                    (FT_SPEED_ID(TRAINING_MODE_SENDING) == SETTINGS_ID_TX_WPM),
                "each mode must read its own speed");
+/* PROGRESS_WPM_MIN is the settings minimum of RX Speed and TX Speed, so every top speed has an item speed (24.2). */
+_Static_assert(TRAINING_VARY_WPM_MIN == PROGRESS_WPM_MIN, "the lowest item speed must be the lowest speed setting");
 
-/* Configuration screen of ui-ux.md section 5.21.2. Row r of Mode or Chars is focus place r - 1. */
-#define FT_FOCUS_MODE 0U
-#define FT_FOCUS_CHARS 1U
-#define FT_FOCUS_START 2U
+/*
+ * Configuration screens of ui-ux.md sections 5.21.2 and 5.22.2. The focus is the row number of a value row, or
+ * FT_FOCUS_START. Callsigns has the rows Mode and Chars, Vary Speed all five.
+ */
+#define FT_MODE_ROW 1U
+#define FT_CHARS_ROW 2U
+#define FT_TYPE_ROW 3U
+#define FT_LENGTH_ROW 4U
+#define FT_VARY_ROW 5U
+#define FT_FOCUS_START TRAINING_SCREEN_LAST_ROW
 #define FT_FLAG_EDIT 0x01U
 #define FT_FLAG_MESSAGE 0x02U
 #define FT_TITLE_ROW 0U
-#define FT_MODE_ROW 1U
-#define FT_CHARS_ROW 2U
 #define FT_MESSAGE_ROW 4U
 #define FT_MESSAGE_LAST_ROW 5U
-#define FT_MODE_FIELD_WIDTH 2U
-#define FT_CHARS_FIELD_WIDTH 14U
-/* Section 4.3: a value ends in column 22, '<' is in column 21 - fw, and '>' is in column 24. */
+/* Section 4.3: a value ends in column 22, and '>' is in column 24. */
 #define FT_VALUE_END_COLUMN 23U
-#define FT_MARKER_COLUMN 21U
 #define FT_LAST_COLUMN 24U
 #define FT_GRID_X 2U
 #define FT_ROW_HEIGHT GFX_FONT_5X8_HEIGHT
 #define FT_BAND_HEIGHT 7
 
-static const MEM_CODE char ft_text_title[] = "Callsigns";
+static const MEM_CODE char ft_text_callsigns[] = "Callsigns";
+static const MEM_CODE char ft_text_vary_speed[] = "Vary Speed";
 static const MEM_CODE char ft_text_mode[] = "Mode";
 static const MEM_CODE char ft_text_chars[] = "Chars";
+static const MEM_CODE char ft_text_type[] = "Content Type";
+static const MEM_CODE char ft_text_length[] = "Length";
+static const MEM_CODE char ft_text_vary[] = "Vary Length";
 static const MEM_CODE char ft_text_rx[] = "RX";
 static const MEM_CODE char ft_text_tx[] = "TX";
 static const MEM_CODE char ft_text_learned[] = "Learned L";
 static const MEM_CODE char ft_text_full[] = "Full";
+static const MEM_CODE char ft_text_random[] = "Random";
+static const MEM_CODE char ft_text_on[] = "On";
+static const MEM_CODE char ft_text_off[] = "Off";
+/* A row that the content type does not use (UX-94). */
+static const MEM_CODE char ft_text_dash[] = "-";
 static const MEM_CODE char ft_text_start[] = "Start";
+
+/* Per value row, from Mode: the label, and the column of '<'. That is 21 - fw, and 13 for Content Type (UX-95). */
+static const char MEM_CODE* const MEM_CODE ft_labels[] = {ft_text_mode, ft_text_chars, ft_text_type, ft_text_length,
+                                                          ft_text_vary};
+static const MEM_CODE uint8_t ft_marker_columns[] = {19U, 7U, 13U, 20U, 18U};
+/* The texts of the values 0 and 1 of each row. Learned gets its level, and Length is a number. */
+static const char MEM_CODE* const MEM_CODE ft_value_texts[] = {
+    ft_text_rx, ft_text_tx, ft_text_learned, ft_text_full, ft_text_random, ft_text_callsigns,
+    NULL,       NULL,       ft_text_on,      ft_text_off,
+};
 /*
  * Centered rows of 25 cells: column (25 - n) / 2 (ui-ux.md 5.21.2, 5.21.3). Every cell is written, so a redraw
  * changes no byte. UX-87: L25 is the first shown level whose learned characters hold the digit 0 (D-T77).
@@ -67,36 +90,71 @@ static const MEM_CODE char ft_row_start[] = "          Start          ";
 static const MEM_CODE char ft_row_no_digit[] = "  No digit learned yet   ";
 static const MEM_CODE char ft_row_way_out[] = "  Use Full or reach L25  ";
 
-/* Mode and Chars stay until a power-off (D-T75). The start-up value 0 gives RX and Learned. */
+/*
+ * The values of both programs stay until a power-off (D-T75, FT-13). Callsigns uses the slots 0-1, Vary Speed the
+ * slots 2-6, one per row from Mode. The start-up value 0 gives RX, Learned, Random, Length not set and Vary Length
+ * On. Length holds 3..8 once set.
+ */
 _Static_assert((TRAINING_MODE_RECEIVING == 0U) && (TRAINING_MODE_SENDING == 1U), "the Mode value is its value index");
-static MEM_XDATA uint8_t free_training_mode;
-static MEM_XDATA bool free_training_is_full;
-/* Screen state (FT-1): the focus place and the FT_FLAG_* bits. */
+_Static_assert((FREE_TRAINING_PROGRAM_CALLSIGNS == 0U) && (FREE_TRAINING_PROGRAM_VARY_SPEED == 1U),
+               "the program picks its first value slot");
+#define FT_VARY_FIRST_SLOT 2U
+#define FT_SLOT(row) ((uint8_t)((uint8_t)(ft_program * FT_VARY_FIRST_SLOT) + (uint8_t)((row) - 1U)))
+#define FT_VARY_SLOT(row) ((uint8_t)(FT_VARY_FIRST_SLOT + (row) - 1U))
+#define FT_VALUE_SLOTS (FT_VARY_FIRST_SLOT + FT_VARY_ROW)
+#define FT_LENGTH_MIN TRAINING_VARY_LENGTH_MIN
+#define FT_LENGTH_MAX KOCH_WORD_LEN_MAX
+_Static_assert(FT_LENGTH_MAX <= TRAINING_VARY_LENGTH_MASK, "Length goes to the shape as it is");
+static MEM_XDATA uint8_t ft_values[FT_VALUE_SLOTS];
+/* The program of the last free_training_enter() (FT-12). */
+static MEM_XDATA uint8_t ft_program;
+/* Screen state (FT-1, FT-15): the focus and the FT_FLAG_* bits. */
 static MEM_XDATA uint8_t ft_focus;
 static MEM_XDATA uint8_t ft_flags;
 /* Work values in xdata, so the calls below need no internal RAM to keep them. */
-static MEM_XDATA uint8_t ft_row; /* the row that a draw helper draws */
-/* The character count of a start action, the new focus of a focus step, or the band column of ft_draw_row(). */
+/* The row that a draw helper draws, the new focus of a focus step, or the character count of a start action. */
+static MEM_XDATA uint8_t ft_row;
+/* The shape of a start action, a value, the last focus row, or the band column of ft_draw_row(). */
 static MEM_XDATA uint8_t ft_work;
 #define FT_NO_BAND 0xFFU
 
-static bool ft_is_receiving(void) { return free_training_mode == TRAINING_MODE_RECEIVING; }
+static bool ft_is_receiving(void) { return ft_values[FT_SLOT(FT_MODE_ROW)] == TRAINING_MODE_RECEIVING; }
 
-/* The value index of the focus place: 0 for the first value (RX, Learned), 1 for the second (TX, Full). */
-static uint8_t ft_value(void) {
-  return (ft_focus == FT_FOCUS_MODE) ? free_training_mode : (uint8_t)free_training_is_full;
+/* With Content Type Callsigns, Length and Vary Length show '-' and are not focus places (D-T109). */
+static bool ft_has_callsign_content(void) {
+  if (ft_values[FT_VARY_SLOT(FT_TYPE_ROW)] == 0U) {
+    return false;
+  }
+  return true;
 }
+
+/* The value of the row ft_row: a value index, or the Length. */
+static uint8_t ft_value(void) { return ft_values[FT_SLOT(ft_row)]; }
+
+static uint8_t ft_value_min(void) { return (ft_row == FT_LENGTH_ROW) ? FT_LENGTH_MIN : 0U; }
+
+static uint8_t ft_value_max(void) { return (ft_row == FT_LENGTH_ROW) ? FT_LENGTH_MAX : 1U; }
 
 /* The earned level of the Mode at the speed of that mode, from the progress image in RAM (UX-86). */
 static uint16_t ft_level(void) {
-  return progress_level(free_training_mode, (uint8_t)settings_get(FT_SPEED_ID(free_training_mode)));
+  return progress_level(ft_values[FT_SLOT(FT_MODE_ROW)],
+                        (uint8_t)settings_get(FT_SPEED_ID(ft_values[FT_SLOT(FT_MODE_ROW)])));
+}
+
+/* FT-14: the Koch word length of the Mode at its speed; a character level gives 0, so the floor of 3 applies. */
+static void ft_set_default_length(void) {
+  ft_work = koch_word_length(ft_level(), (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN));
+  if (ft_work < FT_LENGTH_MIN) {
+    ft_work = FT_LENGTH_MIN;
+  }
+  ft_values[FT_VARY_SLOT(FT_LENGTH_ROW)] = ft_work;
 }
 
 /* FT-3: Learned is capped at the 40 word characters, so no prosign is in the set. */
 static uint8_t ft_char_count(void) {
   uint8_t count = KOCH_WORD_ALPHABET_MAX;
 
-  if (!free_training_is_full) {
+  if (ft_values[FT_SLOT(FT_CHARS_ROW)] == 0U) {
     count = koch_learned_count(ft_level());
     if (count > KOCH_WORD_ALPHABET_MAX) {
       count = KOCH_WORD_ALPHABET_MAX;
@@ -160,33 +218,41 @@ static void ft_fill_band(uint8_t color) {
   gfx_fill_rect((int16_t)x, (int16_t)y, (int16_t)(uint8_t)(LCD_WIDTH - x), (int16_t)height, color);
 }
 
+/* The value text of the row ft_row in training_screen_text (ui-ux.md 5.21.2, 5.22.2). */
+static void ft_compose_value(void) {
+  training_screen_compose();
+  if ((ft_row >= FT_LENGTH_ROW) && ft_has_callsign_content()) {
+    training_screen_append(ft_text_dash);
+  } else if (ft_row == FT_LENGTH_ROW) {
+    training_screen_append_u16(ft_value());
+  } else {
+    training_screen_append(ft_value_texts[(uint8_t)((uint8_t)((uint8_t)(ft_row - 1U) * 2U) + ft_value())]);
+    if ((ft_row == FT_CHARS_ROW) && (ft_value() == 0U)) {
+      training_screen_append_u16(koch_shown_level(ft_level()));
+    }
+  }
+}
+
 /*
- * D-T102: the row ft_row (Mode or Chars) as a list row of ui-ux.md 5.2, or with a value in edit mode of 5.4. A row
- * without the focus writes each cell once with its final pixels, so its redraw changes no byte; ft_move_focus()
- * clears the margins of a row that loses the focus. A row with the focus gets the band: x 0-127 in browse mode,
- * from the cell before '<' in edit mode.
+ * D-T102: the row ft_row as a list row of ui-ux.md 5.2, or with a value in edit mode of 5.4. A row without the focus
+ * writes each cell once with its final pixels, so its redraw changes no byte; ft_move_focus() clears the margins of
+ * a row that loses the focus. A row with the focus gets the band: x 0-127 in browse mode, from the cell before '<' in
+ * edit mode.
  */
 static void ft_draw_row(void) {
-  training_screen_compose();
-  if (ft_row == FT_MODE_ROW) {
-    training_screen_append(ft_is_receiving() ? ft_text_rx : ft_text_tx);
-  } else if (free_training_is_full) {
-    training_screen_append(ft_text_full);
-  } else {
-    training_screen_append(ft_text_learned);
-    training_screen_append_u16(koch_shown_level(ft_level()));
-  }
+  ft_compose_value();
   ft_place_value();
-  ft_put_label((ft_row == FT_MODE_ROW) ? ft_text_mode : ft_text_chars);
+  ft_put_label(ft_labels[ft_row - 1U]);
   ft_work = FT_NO_BAND;
-  if ((uint8_t)(ft_focus + 1U) == ft_row) {
+  if (ft_focus == ft_row) {
     ft_work = 0U;
     if ((ft_flags & FT_FLAG_EDIT) != 0U) {
-      ft_work = (uint8_t)(FT_MARKER_COLUMN - ((ft_row == FT_MODE_ROW) ? FT_MODE_FIELD_WIDTH : FT_CHARS_FIELD_WIDTH));
-      /* Two values each: '<' shows on the second value, '>' on the first (UX-4). */
-      if (ft_value() != 0U) {
+      ft_work = ft_marker_columns[ft_row - 1U];
+      /* A marker shows where a step can change the value (UX-4). */
+      if (ft_value() > ft_value_min()) {
         training_screen_text[ft_work] = '<';
-      } else {
+      }
+      if (ft_value() < ft_value_max()) {
         training_screen_text[FT_LAST_COLUMN] = '>';
       }
     }
@@ -200,13 +266,15 @@ static void ft_draw_row(void) {
   }
 }
 
-/* The title bar of ui-ux.md 5.1. The title never changes, so only an opening draws it, after a clear. */
+/* The title bar of ui-ux.md 5.1: the program name. It never changes, so only an opening draws it, after a clear. */
 static void ft_draw_title(void) {
   gfx_fill_rect(0, 0, (int16_t)LCD_WIDTH, (int16_t)FT_ROW_HEIGHT, LCD_PIXEL_ON);
-  (void)gfx_draw_text((int16_t)FT_GRID_X, 0, ft_text_title, GFX_TEXT_INVERTED);
+  (void)gfx_draw_text((int16_t)FT_GRID_X, 0,
+                      (ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) ? ft_text_vary_speed : ft_text_callsigns,
+                      GFX_TEXT_INVERTED);
 }
 
-/* ui-ux.md 5.21.3. */
+/* ui-ux.md 5.21.3; Vary Speed shows it in place of the '-' rows (UX-97). */
 static void ft_draw_message(void) {
   training_screen_draw_text(FT_MESSAGE_ROW, 0U, ft_row_no_digit);
   training_screen_draw_text(FT_MESSAGE_LAST_ROW, 0U, ft_row_way_out);
@@ -222,26 +290,47 @@ static void ft_draw_start(void) {
 }
 
 /*
- * UX-91: rows 1-7 of the configuration screen. Only the pages whose bytes change get dirty: every part without the
- * focus writes its final pixels once, and the part with the focus changes at each step that redraws it.
+ * UX-91, UX-99: rows 1-7 of the configuration screen. Only the pages whose bytes change get dirty: every part without
+ * the focus writes its final pixels once, and the part with the focus changes at each step that redraws it. Rows 4
+ * and 5 are full rows of 25 cells, so a row of Vary Speed also overwrites the message.
  */
 static void ft_draw_screen(void) {
-  ft_row = FT_MODE_ROW;
-  ft_draw_row();
-  ft_row = FT_CHARS_ROW;
-  ft_draw_row();
+  for (ft_row = FT_MODE_ROW;
+       ft_row <= (uint8_t)((ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) ? FT_VARY_ROW : FT_CHARS_ROW); ++ft_row) {
+    if ((ft_row < FT_MESSAGE_ROW) || ((ft_flags & FT_FLAG_MESSAGE) == 0U)) {
+      ft_draw_row();
+    }
+  }
   if ((ft_flags & FT_FLAG_MESSAGE) != 0U) {
     ft_draw_message();
-  } else {
+  } else if (ft_program != FREE_TRAINING_PROGRAM_VARY_SPEED) {
     training_screen_clear_rows(FT_MESSAGE_ROW, FT_MESSAGE_LAST_ROW);
   }
   ft_draw_start();
 }
 
-/* FT-1, C-7: each opening has the focus on Start, no edit mode and no message. */
+/* FT-1, C-7, FT-14 (1): each opening has the focus on Start, no edit mode and no message, and a Length. */
 static void ft_open(void) {
   ft_focus = FT_FOCUS_START;
   ft_flags = 0U;
+  if ((ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) && (ft_values[FT_VARY_SLOT(FT_LENGTH_ROW)] == 0U)) {
+    ft_set_default_length();
+  }
+}
+
+/* FT-17: TRAINING_VARY_OFF for Callsigns; for Vary Speed the content type, or Length with the Vary Length flag. */
+static uint8_t ft_shape(void) {
+  if (ft_program != FREE_TRAINING_PROGRAM_VARY_SPEED) {
+    return TRAINING_VARY_OFF;
+  }
+  if (ft_has_callsign_content()) {
+    return TRAINING_VARY_CALLSIGNS;
+  }
+  ft_work = ft_values[FT_VARY_SLOT(FT_LENGTH_ROW)];
+  if (ft_values[FT_VARY_SLOT(FT_VARY_ROW)] == 0U) {
+    ft_work |= TRAINING_VARY_LENGTH_FLAG;
+  }
+  return ft_work;
 }
 
 /* An opening draws on blank rows: the clear of menu_render() or of the end screen enter (FT-11). */
@@ -250,10 +339,13 @@ static void ft_draw_opening(void) {
   ft_draw_screen();
 }
 
-/* FT-4: a session starts, or the message of UX-87 shows. A blocked start with the message shown redraws nothing. */
+/*
+ * FT-4, FT-17: a session starts, or the message of UX-87 shows. Only callsign items can block: a Random shape has its
+ * Length bits set. A blocked start with the message shown redraws nothing.
+ */
 static void ft_start(void) {
-  ft_work = ft_char_count();
-  if (!callsign_is_possible(ft_work)) {
+  ft_work = ft_shape();
+  if (((ft_work & (uint8_t)~TRAINING_VARY_CALLSIGNS) == 0U) && !callsign_is_possible(ft_char_count())) {
     if ((ft_flags & FT_FLAG_MESSAGE) == 0U) {
       ft_flags |= FT_FLAG_MESSAGE;
       ft_draw_message();
@@ -261,46 +353,74 @@ static void ft_start(void) {
     return;
   }
   /* The entry seeds the RNG with the tick of this press, so no rng_mix() follows. */
+  ft_row = ft_char_count();
   if (ft_is_receiving()) {
-    receiving_start_free(ft_work);
+    receiving_start_free(ft_row, ft_work);
   } else {
-    sending_start_free(ft_work);
+    sending_start_free(ft_row, ft_work);
   }
   training_screen_clear_rows(FT_TITLE_ROW, TRAINING_SCREEN_LAST_ROW);
   free_training_render();
 }
 
 /*
- * A press wraps; a repeat stops at Mode or Start (UX-84, UX-13). The row that loses the focus changes anyway, so its
- * clear takes the band and its margins away with no extra dirty page.
+ * A press wraps; a repeat stops at Mode or Start (UX-84, UX-93, UX-13). The focus places are the rows up to the last
+ * place of FT-15, then Start. The row that loses the focus changes anyway, so its clear takes the band and its margins
+ * away with no extra dirty page.
  */
 static void ft_move_focus(button_event_t event) {
-  ft_work = (uint8_t)(ft_focus + ((BUTTON_EVENT_CODE(event) == BUTTON_EVENT_NEXT) ? 1U : 0xFFU));
-  if (ft_work > FT_FOCUS_START) {
+  ft_work = FT_CHARS_ROW;
+  if (ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) {
+    ft_work = (ft_values[FT_VARY_SLOT(FT_TYPE_ROW)] != 0U) ? FT_TYPE_ROW : FT_VARY_ROW;
+  }
+  ft_row = ft_focus;
+  if (BUTTON_EVENT_CODE(event) == BUTTON_EVENT_NEXT) {
+    if (ft_row == FT_FOCUS_START) {
+      if ((event & BUTTON_EVENT_REPEAT_FLAG) != 0U) {
+        return;
+      }
+      ft_row = FT_MODE_ROW;
+    } else if (ft_row == ft_work) {
+      ft_row = FT_FOCUS_START;
+    } else {
+      ++ft_row;
+    }
+  } else if (ft_row == FT_MODE_ROW) {
     if ((event & BUTTON_EVENT_REPEAT_FLAG) != 0U) {
       return;
     }
-    ft_work = (BUTTON_EVENT_CODE(event) == BUTTON_EVENT_NEXT) ? FT_FOCUS_MODE : FT_FOCUS_START;
+    ft_row = FT_FOCUS_START;
+  } else if (ft_row == FT_FOCUS_START) {
+    ft_row = ft_work;
+  } else {
+    --ft_row;
   }
   if (ft_focus != FT_FOCUS_START) {
-    training_screen_clear_rows((uint8_t)(ft_focus + 1U), (uint8_t)(ft_focus + 1U));
+    training_screen_clear_rows(ft_focus, ft_focus);
   }
-  ft_focus = ft_work;
+  ft_focus = ft_row;
   ft_draw_screen();
 }
 
-/* Edit mode (UX-85): prev gives the first value, next the second; a step at a limit does nothing. */
+/*
+ * Edit mode (UX-85, UX-96, FT-16): prev gives the previous value, next the next one, with no wrap; a step at a limit
+ * does nothing. A Mode step of Vary Speed sets the Length default of the new mode (FT-14 (2)).
+ */
 static void ft_step_value(uint8_t code) {
-  ft_work = (code == BUTTON_EVENT_NEXT) ? 1U : 0U;
-  if (ft_value() == ft_work) {
+  ft_work = (code == BUTTON_EVENT_NEXT) ? 1U : 0xFFU;
+  ft_row = ft_focus;
+  ft_work = (uint8_t)(ft_value() + ft_work);
+  if ((ft_work < ft_value_min()) || (ft_work > ft_value_max())) {
     return;
   }
-  if (ft_focus == FT_FOCUS_MODE) {
-    free_training_mode = ft_work;
-  } else {
-    free_training_is_full = (bool)ft_work;
+  ft_values[FT_SLOT(ft_row)] = ft_work;
+  if ((ft_row == FT_MODE_ROW) && (ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED)) {
+    ft_set_default_length();
   }
-  /* The reason of the message can change with the value (UX-87). */
+  /*
+   * The reason of the message can change with Mode, Chars or Content Type (UX-87, UX-97). The message needs
+   * Content Type Callsigns, so no Length or Vary Length step happens while it shows.
+   */
   ft_flags &= (uint8_t)~FT_FLAG_MESSAGE;
   ft_draw_screen();
 }
@@ -334,7 +454,9 @@ static bool ft_handle_config(button_event_t event) {
   return false;
 }
 
-void free_training_enter(void) {
+void free_training_enter(uint8_t program) {
+  ft_program = (program == FREE_TRAINING_PROGRAM_VARY_SPEED) ? FREE_TRAINING_PROGRAM_VARY_SPEED
+                                                             : FREE_TRAINING_PROGRAM_CALLSIGNS;
   training_stop();
   ft_open();
 }

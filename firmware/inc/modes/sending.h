@@ -16,6 +16,7 @@
 #include <stdint.h>
 
 #include "buttons/buttons.h"
+#include "mcu/compiler.h"
 
 /**
  * Seeds the RNG, reads the settings, sets the tone and prepares the engine (phase SELECT). No keyer: P3.2 stays with
@@ -23,10 +24,10 @@
  */
 void sending_enter(void);
 /**
- * Free session entry (D-T95). As sending_enter(), then training_set_free(@p char_count) and the session start: enter
- * disabled, keyer started, flags cleared, training_start(). Phase GAP. Draws nothing.
+ * Free session entry (D-T95, D-T121). As receiving_start_free(), for Sending: enter disabled, training_start(), then
+ * the keyer starts at training_item_wpm() and the flags clear. Phase GAP. Draws nothing.
  */
-void sending_start_free(uint8_t char_count);
+void sending_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape);
 /** Draws the whole Sending screen for the current state. menu_render() calls it after the clear. */
 void sending_render(void);
 /** Reads at most KEYER_QUEUE_SIZE + 1 keyer events, runs the engine and redraws the rows that change. */

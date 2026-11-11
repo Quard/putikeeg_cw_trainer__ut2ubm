@@ -25,6 +25,13 @@
 #error "The mode screens must have the highest screen numbers"
 #endif
 
+/* The Free Training mode items give the program as their offset from MENU_MODE_CALLSIGNS (24.7). */
+_Static_assert(((MENU_MODE_CALLSIGNS - MENU_MODE_CALLSIGNS) == FREE_TRAINING_PROGRAM_CALLSIGNS) &&
+                   ((MENU_MODE_VARY_SPEED - MENU_MODE_CALLSIGNS) == FREE_TRAINING_PROGRAM_VARY_SPEED),
+               "each Free Training mode item must open its own program");
+_Static_assert((MENU_MODE_CALLSIGNS > MENU_MODE_FREE_INPUT) && (MENU_MODE_CALLSIGNS > MENU_MODE_SENDING),
+               "only the Free Training mode items are at or above MENU_MODE_CALLSIGNS");
+
 MEM_XDATA uint8_t menu_stack_nodes[MENU_STACK_DEPTH];
 MEM_XDATA uint8_t menu_stack_cursors[MENU_STACK_DEPTH];
 MEM_XDATA uint8_t menu_stack_tops[MENU_STACK_DEPTH];
@@ -143,9 +150,9 @@ static void menu_enter_item(void) {
     } else if (item->target == MENU_MODE_RECEIVING) {
       menu_show_screen(MENU_SCREEN_RECEIVING);
       receiving_enter();
-    } else if (item->target == MENU_MODE_CALLSIGNS) {
+    } else if (item->target >= MENU_MODE_CALLSIGNS) {
       menu_show_screen(MENU_SCREEN_FREE_TRAINING);
-      free_training_enter();
+      free_training_enter((uint8_t)(item->target - MENU_MODE_CALLSIGNS));
     } else {
       menu_show_screen(MENU_SCREEN_SENDING);
       sending_enter();

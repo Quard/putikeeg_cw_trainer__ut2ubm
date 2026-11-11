@@ -8,7 +8,7 @@
 
 /*
  * Table-driven menu: the startup screen, lists, value edit, the About screen, the Free Input, Receiving, Sending and
- * Free Training (Callsigns) mode screens, the reset-statistics dialog and message screens
+ * Free Training (Callsigns and Vary Speed) mode screens, the reset-statistics dialog and message screens
  * (references/internal/menu_subsystem_spec.md sections 6 and 17, references/internal/keyer_spec.md section 6.14,
  * references/internal/training_spec.md sections 12.1 and 23.6, references/internal/ui-ux.md). Call from the main
  * loop only; not reentrant.

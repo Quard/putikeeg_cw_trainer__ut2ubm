@@ -37,6 +37,7 @@ static const menu_item_t MEM_CODE menu_main_items[] = {
 
 static const menu_item_t MEM_CODE menu_free_training_items[] = {
     {"Callsigns", NULL, NULL, MENU_KIND_MODE, MENU_MODE_CALLSIGNS, 0U},
+    {"Vary Speed", NULL, NULL, MENU_KIND_MODE, MENU_MODE_VARY_SPEED, 0U},
 };
 
 static const menu_item_t MEM_CODE menu_settings_items[] = {

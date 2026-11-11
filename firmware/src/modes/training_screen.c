@@ -61,7 +61,7 @@ static MEM_XDATA char screen_number[SCREEN_NUMBER_SIZE];
  * width or over blank rows, so it clears rows 3 and 4 only when the width changes (D-T49).
  */
 static MEM_XDATA uint8_t screen_big_length;
-/* A pixel x of the code group, or the item count of the header: one xdata work value, never both at once. */
+/* A pixel x of the code group, or the effective speed or the item count of the header: never two at once. */
 static MEM_XDATA uint8_t screen_x;
 /* Sending: a word space inside a word ended the attempt (UX-52, D-T31). */
 static const MEM_CODE char screen_pause_text[] = "pause too long";
@@ -74,6 +74,7 @@ static const MEM_CODE char screen_answer_is_text[] = ". The answer is:";
 static const MEM_CODE char screen_try_cap_text[] = "99+";
 /* The program name of a free session takes the place of the level in the header (UX-88). */
 static const MEM_CODE char screen_program_text[] = "Callsigns";
+static const MEM_CODE char screen_vary_speed_text[] = "Vary Speed"; /* columns 9-18 (UX-98) */
 
 void training_screen_compose(void) {
   screen_length = 0U;
@@ -263,10 +264,15 @@ void training_screen_draw_header(void) {
   training_screen_compose();
   training_screen_append((training_mode() == TRAINING_MODE_RECEIVING) ? "RX" : "TX");
   screen_pad(SCREEN_SPEED_COLUMN);
-  training_screen_append_u16(training_wpm());
+  training_screen_append_u16(training_item_wpm());
   training_screen_append("/");
-  training_screen_append_u16(
-      settings_get((training_mode() == TRAINING_MODE_RECEIVING) ? SETTINGS_ID_RX_EFF_WPM : SETTINGS_ID_TX_EFF_WPM));
+  /* The effective speed of the item: the setting, at most the item speed (D-T115, D-T125). */
+  screen_x = (uint8_t)settings_get((training_mode() == TRAINING_MODE_RECEIVING) ? SETTINGS_ID_RX_EFF_WPM
+                                                                                : SETTINGS_ID_TX_EFF_WPM);
+  if (screen_x > training_item_wpm()) {
+    screen_x = training_item_wpm();
+  }
+  training_screen_append_u16(screen_x);
   screen_pad(SCREEN_LEVEL_COLUMN);
   /* A free session never shows the start screen, so SELECT always has a level. */
   if (training_phase() == TRAINING_PHASE_SELECT) {
@@ -277,7 +283,7 @@ void training_screen_draw_header(void) {
     screen_x = koch_item_count(training_selected_level());
   } else {
     if (training_is_free()) {
-      training_screen_append(screen_program_text);
+      training_screen_append(training_is_vary_speed() ? screen_vary_speed_text : screen_program_text);
     } else {
       training_screen_append("L");
       training_screen_append_u16(training_shown_level());

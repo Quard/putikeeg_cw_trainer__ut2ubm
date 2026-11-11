@@ -6,14 +6,22 @@
 #include "modes/training.h"
 
 #include "callsign/callsign.h"
+#include "cw/timing.h"
 #include "koch/koch.h"
 #include "mcu/compiler.h"
 #include "progress/progress.h"
 #include "tick/tick.h"
+#include "util/rng.h"
 
 #if (TRAINING_MODE_RECEIVING != PROGRESS_MODE_RECEIVING) || (TRAINING_MODE_SENDING != PROGRESS_MODE_SENDING)
 #error "The training modes must equal the progress modes"
 #endif
+
+_Static_assert(TRAINING_VARY_WPM_MIN == CW_TIMING_WPM_MIN, "the lowest item speed must be the lowest CW speed");
+_Static_assert(KOCH_WORD_LEN_MAX <= TRAINING_VARY_LENGTH_MASK, "every Length value must fit the Length bits");
+_Static_assert((TRAINING_VARY_CALLSIGNS & TRAINING_VARY_LENGTH_MASK) == 0U, "the Callsigns shape has no Length bits");
+/* A shape with a bit outside these is a Random shape; OFF and CALLSIGNS give callsign items. */
+#define TRAINING_VARY_RANDOM_BITS ((uint8_t)~TRAINING_VARY_CALLSIGNS)
 
 /* Session (training_spec.md section 11.1). */
 static MEM_XDATA training_phase_t training_phase_value;
@@ -22,9 +30,14 @@ static MEM_XDATA uint8_t training_wpm_value;
 static MEM_XDATA uint8_t training_max_word_len;
 static MEM_XDATA uint16_t training_level_value;
 static MEM_XDATA bool training_is_unlimited;
-/* Free session (D-T93): callsigns of the first training_free_count Koch characters, no level change. */
+/* Free session (D-T93): items of the first training_free_count Koch characters, no level change. */
 static MEM_XDATA bool training_is_free_session;
 static MEM_XDATA uint8_t training_free_count;
+/* Vary Speed (D-T120): the shape is the flag. The item speed is drawn when the GAP before the item starts. */
+static MEM_XDATA uint8_t training_vary_shape;
+static MEM_XDATA uint8_t training_item_wpm_value;
+/* The write position of a Random word: it lives across the RNG calls. */
+static MEM_XDATA uint8_t training_word_position;
 /* Selection (D-T36). The earned level has no copy, so it is never stale. */
 static MEM_XDATA uint16_t training_selected;
 /* Counters. */
@@ -73,6 +86,7 @@ void training_prepare(uint8_t mode, MEM_XDATA uint8_t wpm, MEM_XDATA uint8_t max
   training_max_word_len = max_word_len;
   training_is_unlimited = has_unlimited_attempts;
   training_is_free_session = false;
+  training_vary_shape = TRAINING_VARY_OFF;
   training_selected = training_earned_level();
   training_phase_value = TRAINING_PHASE_SELECT;
 }
@@ -83,6 +97,59 @@ void training_set_free(uint8_t char_count) {
 }
 
 bool training_is_free(void) { return training_is_free_session; }
+
+void training_set_vary_speed(uint8_t shape) { training_vary_shape = shape; }
+
+/* An if, not a compare in the return: a bool from a compare needs a bit of internal RAM in SDCC. */
+bool training_is_vary_speed(void) {
+  if (training_vary_shape == TRAINING_VARY_OFF) {
+    return false;
+  }
+  return true;
+}
+
+uint8_t training_item_wpm(void) {
+  return (training_vary_shape == TRAINING_VARY_OFF) ? training_wpm_value : training_item_wpm_value;
+}
+
+/*
+ * D-T113: the item speed of the next item, TRAINING_VARY_WPM_MIN..training_wpm() with the same chance. A top below
+ * the minimum cannot come from valid settings; it gives the minimum and no RNG step.
+ */
+static void training_draw_item_wpm(void) {
+  if (training_vary_shape == TRAINING_VARY_OFF) {
+    return;
+  }
+  training_item_wpm_value = TRAINING_VARY_WPM_MIN;
+  if (training_wpm_value >= TRAINING_VARY_WPM_MIN) {
+    training_item_wpm_value =
+        (uint8_t)(TRAINING_VARY_WPM_MIN + rng_fair_below((uint8_t)(training_wpm_value - (TRAINING_VARY_WPM_MIN - 1U))));
+  }
+}
+
+/*
+ * D-T111 and D-T123: the length pick (Vary Length only), then one pick per character, left to right. The clamp keeps
+ * the word inside the item buffer.
+ */
+static void training_make_random_word(void) {
+  char character;
+
+  training_item_len = (uint8_t)(training_vary_shape & TRAINING_VARY_LENGTH_MASK);
+  if (training_item_len < TRAINING_VARY_LENGTH_MIN) {
+    training_item_len = TRAINING_VARY_LENGTH_MIN;
+  } else if (training_item_len > KOCH_WORD_LEN_MAX) {
+    training_item_len = KOCH_WORD_LEN_MAX;
+  }
+  if ((training_vary_shape & TRAINING_VARY_LENGTH_FLAG) != 0U) {
+    training_item_len = (uint8_t)(TRAINING_VARY_LENGTH_MIN +
+                                  rng_fair_below((uint8_t)(training_item_len - (TRAINING_VARY_LENGTH_MIN - 1U))));
+  }
+  for (training_word_position = 0U; training_word_position < training_item_len; ++training_word_position) {
+    character = koch_char(rng_fair_below(training_free_count));
+    training_item[training_word_position] = character;
+  }
+  training_item[training_item_len] = '\0';
+}
 
 void training_start(void) {
   training_level_value = training_selected;
@@ -100,6 +167,7 @@ void training_start(void) {
   training_clear_answer();
   training_now = tick_now();
   training_set_phase(TRAINING_PHASE_GAP, TRAINING_START_MS);
+  training_draw_item_wpm();
 }
 
 void training_stop(void) { training_phase_value = TRAINING_PHASE_IDLE; }
@@ -167,10 +235,12 @@ training_event_t training_poll(void) {
     ++training_item_number_value;
     training_wrong = 0U;
     training_is_skip = false;
-    if (training_is_free_session) {
-      training_item_len = callsign_make(training_free_count, training_item);
-    } else {
+    if (!training_is_free_session) {
       training_item_len = koch_make_item(training_level_value, training_max_word_len, training_item);
+    } else if ((training_vary_shape & TRAINING_VARY_RANDOM_BITS) != 0U) {
+      training_make_random_word();
+    } else {
+      training_item_len = callsign_make(training_free_count, training_item);
     }
     training_clear_answer();
     training_set_phase(TRAINING_PHASE_ITEM, 0U);
@@ -184,6 +254,7 @@ training_event_t training_poll(void) {
   if (training_item_number_value < training_item_count_value) {
     training_set_phase(TRAINING_PHASE_GAP, (training_mode_value == TRAINING_MODE_SENDING) ? TRAINING_SENDING_GAP_MS
                                                                                           : TRAINING_RECEIVING_GAP_MS);
+    training_draw_item_wpm();
     return TRAINING_EVENT_GAP;
   }
   training_finish();
