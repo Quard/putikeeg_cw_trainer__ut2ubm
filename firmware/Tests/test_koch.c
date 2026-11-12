@@ -5,11 +5,12 @@
 
 /*
  * Host tests of the Koch tables, the level model and the item generation (references/internal/training_spec.md
- * sections 5.6, 6 and 7, AC-T4 to AC-T7).
+ * sections 5.6, 6, 7 and 25, AC-T4 to AC-T7, AC-T76 and AC-T77).
  */
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "cw/morse.h"
@@ -331,7 +332,7 @@ static void test_word_items(void) {
   check_word_level(65535U, 8U);
 }
 
-/* Section 7: the call order of rng_below() is part of the contract. */
+/* Section 7 (D-T131): the call order of rng_fair_below() is part of the contract. */
 static void test_rng_call_order(void) {
   char text[KOCH_WORD_LEN_MAX + 1U];
   char expected[KOCH_WORD_LEN_MAX + 1U];
@@ -346,8 +347,8 @@ static void test_rng_call_order(void) {
     (void)koch_make_item(30U, 8U, text);
     rng_seed(seed);
     value = (uint8_t)(koch_learned_count(30U) - 1U);
-    if (rng_below(2U) != 0U) {
-      value = rng_below(value);
+    if (rng_fair_below(2U) != 0U) {
+      value = rng_fair_below(value);
     }
     TEST_ASSERT_EQUAL((uint8_t)koch_char(value), (uint8_t)text[0]);
 
@@ -355,10 +356,198 @@ static void test_rng_call_order(void) {
     (void)koch_make_item(62U, 6U, text);
     rng_seed(seed);
     for (position = 0U; position < 6U; ++position) {
-      expected[position] = koch_char(rng_below(40U));
+      expected[position] = koch_char(rng_fair_below(40U));
     }
     expected[6] = '\0';
     TEST_ASSERT(strcmp(expected, text) == 0);
+  }
+}
+
+/* D-T94 written from rng_next() alone: the model shares only the RNG state with the code under test. */
+static uint8_t model_fair_below(uint8_t n) {
+  uint8_t high;
+
+  if (n == 0U) {
+    return 0U;
+  }
+  do {
+    high = (uint8_t)(rng_next() >> 8);
+  } while (high >= (uint8_t)(n * (255U / n)));
+  return (uint8_t)(high % n);
+}
+
+#define MODEL_SEED_COUNT 500U
+#define GUARD_BYTE 'x'
+
+static uint16_t model_seed(unsigned index) { return (uint16_t)((index * 40503U) + 1U); }
+
+/*
+ * AC-T76 (1): text, NUL, the byte after the NUL and the RNG state equal the model. The xorshift is a bijection, so
+ * equal rng_next() values after both runs mean equal states.
+ */
+static void check_make_word(uint8_t count, uint8_t length) {
+  char buffer[KOCH_WORD_LEN_MAX + 3U];
+  char* const text = &buffer[1];
+  char expected[KOCH_WORD_LEN_MAX + 1U];
+  unsigned seed_index;
+  uint8_t position;
+
+  for (seed_index = 0U; seed_index < MODEL_SEED_COUNT; ++seed_index) {
+    const uint16_t seed = model_seed(seed_index);
+    uint16_t actual_next;
+
+    memset(buffer, GUARD_BYTE, sizeof(buffer));
+    rng_seed(seed);
+    koch_make_word(count, length, text);
+    actual_next = rng_next();
+
+    rng_seed(seed);
+    for (position = 0U; position < length; ++position) {
+      expected[position] = koch_char(model_fair_below(count));
+    }
+    expected[length] = '\0';
+    if (!TEST_ASSERT_EQUAL(rng_next(), actual_next) || !TEST_ASSERT(memcmp(expected, text, length + 1U) == 0) ||
+        !TEST_ASSERT_EQUAL(GUARD_BYTE, buffer[0]) || !TEST_ASSERT_EQUAL(GUARD_BYTE, text[length + 1U])) {
+      fprintf(stderr, "count %u length %u seed 0x%04X\n", count, length, seed);
+      return;
+    }
+  }
+}
+
+static void test_make_word_model(void) {
+  static const uint8_t counts[] = {0U, 1U, 2U, 18U, 40U};
+  size_t count_index;
+  uint8_t length;
+
+  for (count_index = 0U; count_index < (sizeof(counts) / sizeof(counts[0])); ++count_index) {
+    for (length = 0U; length <= KOCH_WORD_LEN_MAX; ++length) {
+      check_make_word(counts[count_index], length);
+    }
+  }
+}
+
+/* AC-T76 (1): length 0 writes only the NUL, count 0 gives K; neither steps the RNG. */
+static void test_make_word_no_step(void) {
+  char text[KOCH_WORD_LEN_MAX + 2U];
+  uint16_t expected_next;
+
+  rng_seed(0x5A5AU);
+  expected_next = rng_next();
+
+  memset(text, GUARD_BYTE, sizeof(text));
+  rng_seed(0x5A5AU);
+  koch_make_word(40U, 0U, text);
+  TEST_ASSERT_EQUAL(0U, (uint8_t)text[0]);
+  TEST_ASSERT_EQUAL(GUARD_BYTE, text[1]);
+  TEST_ASSERT_EQUAL(expected_next, rng_next());
+
+  memset(text, GUARD_BYTE, sizeof(text));
+  rng_seed(0x5A5AU);
+  koch_make_word(0U, KOCH_WORD_LEN_MAX, text);
+  TEST_ASSERT(memcmp(text, "KKKKKKKK", KOCH_WORD_LEN_MAX + 1U) == 0);
+  TEST_ASSERT_EQUAL(GUARD_BYTE, text[KOCH_WORD_LEN_MAX + 1U]);
+  TEST_ASSERT_EQUAL(expected_next, rng_next());
+}
+
+/* D-T131 written from the RNG model; returns the item length. */
+static uint8_t model_item(uint16_t level, uint8_t max_word_len, char* text) {
+  uint8_t length;
+  uint8_t count;
+  uint8_t index;
+  uint8_t position;
+
+  if (koch_kind(level) == KOCH_KIND_CHAR) {
+    count = koch_learned_count(level);
+    index = (uint8_t)(count - 1U);
+    if (model_fair_below(2U) != 0U) {
+      index = model_fair_below((uint8_t)(count - 1U));
+    }
+    text[0] = koch_char(index);
+    text[1] = '\0';
+    return 1U;
+  }
+  count = koch_alphabet_count(level);
+  length = koch_word_length(level, max_word_len);
+  for (position = 0U; position < length; ++position) {
+    text[position] = koch_char(model_fair_below(count));
+  }
+  text[length] = '\0';
+  return length;
+}
+
+/* AC-T77 (1): item text, length and RNG state (by the next value) equal the D-T131 model. */
+static void check_item_model(uint16_t level, uint8_t max_word_len) {
+  char buffer[KOCH_WORD_LEN_MAX + 3U];
+  char* const text = &buffer[1];
+  char expected[KOCH_WORD_LEN_MAX + 1U];
+  unsigned seed_index;
+
+  for (seed_index = 0U; seed_index < MODEL_SEED_COUNT; ++seed_index) {
+    const uint16_t seed = model_seed(seed_index);
+    uint8_t actual_length;
+    uint8_t expected_length;
+    uint16_t actual_next;
+
+    memset(buffer, GUARD_BYTE, sizeof(buffer));
+    rng_seed(seed);
+    actual_length = koch_make_item(level, max_word_len, text);
+    actual_next = rng_next();
+
+    rng_seed(seed);
+    expected_length = model_item(level, max_word_len, expected);
+    if (!TEST_ASSERT_EQUAL(expected_length, actual_length) || !TEST_ASSERT_EQUAL(rng_next(), actual_next) ||
+        !TEST_ASSERT(memcmp(expected, text, expected_length + 1U) == 0) || !TEST_ASSERT_EQUAL(GUARD_BYTE, buffer[0]) ||
+        !TEST_ASSERT_EQUAL(GUARD_BYTE, text[expected_length + 1U])) {
+      fprintf(stderr, "level %u max_word_len %u seed 0x%04X\n", level, max_word_len, seed);
+      return;
+    }
+  }
+}
+
+static void test_item_model(void) {
+  static const uint16_t levels[] = {0U, 1U, 30U, 61U, 2U, 17U, 62U, KOCH_FINAL_LEVEL, 65535U};
+  size_t level_index;
+  uint8_t max_word_len;
+
+  for (level_index = 0U; level_index < (sizeof(levels) / sizeof(levels[0])); ++level_index) {
+    for (max_word_len = KOCH_WORD_LEN_MIN; max_word_len <= KOCH_WORD_LEN_MAX; ++max_word_len) {
+      check_item_model(levels[level_index], max_word_len);
+    }
+  }
+}
+
+/* Reads firmware/<relative_path> into @p text; returns false when the file cannot be read. */
+static bool read_source(const char* relative_path, char* text, size_t size) {
+  char path[512];
+  const char* file = __FILE__;
+  const char* slash = strrchr(file, '/');
+  FILE* source;
+  size_t length;
+
+  if (!TEST_ASSERT(slash != NULL)) {
+    return false;
+  }
+  (void)snprintf(path, sizeof(path), "%.*s/../%s", (int)(slash - file), file, relative_path);
+  source = fopen(path, "r");
+  if (!TEST_ASSERT(source != NULL)) {
+    return false;
+  }
+  length = fread(text, 1U, size - 1U, source);
+  text[length] = '\0';
+  (void)fclose(source);
+  return TEST_ASSERT(length < (size - 1U));
+}
+
+/* AC-T77 (5): koch_make_item() and training.c call no rng_below(). */
+static void test_no_rng_below_call(void) {
+  static const char* const sources[] = {"src/koch/koch_item.c", "src/modes/training.c"};
+  static char text[32768];
+  size_t source_index;
+
+  for (source_index = 0U; source_index < (sizeof(sources) / sizeof(sources[0])); ++source_index) {
+    if (read_source(sources[source_index], text, sizeof(text))) {
+      TEST_ASSERT(strstr(text, "rng_below") == NULL);
+    }
   }
 }
 
@@ -372,5 +561,9 @@ int main(void) {
   TEST_RUN(test_char_item_mix);
   TEST_RUN(test_word_items);
   TEST_RUN(test_rng_call_order);
+  TEST_RUN(test_make_word_model);
+  TEST_RUN(test_make_word_no_step);
+  TEST_RUN(test_item_model);
+  TEST_RUN(test_no_rng_below_call);
   return TEST_FINISH();
 }

@@ -7,6 +7,7 @@
 
 #include "cw/morse.h"
 #include "mcu/compiler.h"
+#include "util/rng.h"
 
 #define KOCH_NO_CHAR '\0'
 /* koch_split() result for a level of the final word phase; 0..2 is the level index modulo 3. */
@@ -35,6 +36,8 @@ _Static_assert(KOCH_FINAL_LEVEL <= 255U, "levels below KOCH_FINAL_LEVEL must fit
 
 /* Level index / 3 from the last koch_split() call below KOCH_FINAL_LEVEL. */
 static MEM_XDATA uint8_t koch_group;
+/* The count of koch_make_word(): it lives across rng_fair_below(), so it stays out of internal RAM. */
+static MEM_XDATA uint8_t koch_word_count;
 
 /* Below KOCH_FINAL_LEVEL the level fits uint8_t, so both divisions are one DIV AB each. */
 static uint8_t koch_split(uint16_t level) {
@@ -51,6 +54,15 @@ static uint8_t koch_split(uint16_t level) {
 char koch_char(uint8_t index) { return (index < KOCH_CHAR_COUNT) ? koch_order[index] : KOCH_NO_CHAR; }
 
 char koch_keyboard_char(uint8_t index) { return (index < KOCH_CHAR_COUNT) ? koch_keyboard_order[index] : KOCH_NO_CHAR; }
+
+void koch_make_word(uint8_t count, MEM_XDATA uint8_t length, char MEM_XDATA* MEM_XDATA text) {
+  koch_word_count = count;
+  for (; length != 0U; --length) {
+    *text = koch_char(rng_fair_below(koch_word_count));
+    ++text;
+  }
+  *text = '\0';
+}
 
 uint8_t koch_index_of(char character) {
   uint8_t index;

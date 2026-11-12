@@ -21,7 +21,7 @@ D-T63 to D-T65 (`TX Char Marker` setting, plan `glowing-inventing-horizon.md`, u
 specification published on 2026-11-03, section 17.9. D8 done, review `approved` (D-T66). T18 and Q9 done. Final
 review `approved` on 2026-11-03 after C7 (section 22.8). W9 ready to start. Change request D-T69 and D-T70 (the
 Sending bar under the first character with `TX Char Marker` `Off`, user decision 2026-11-04 after a device test):
-specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. The user answered Q-T1 and Q-T2 (section 20). Section 21
+specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. Change request D-T129 to D-T135 (one random word builder, and the fair pick for every item pick, user decision 2026-11-12): specification published on 2026-11-12, section 25. The user answered Q-T1 and Q-T2 (section 20). Section 21
 reconciles this contract with the final `ui-ux.md` (sections 3.3.1, 5.11-5.15, 6.8-6.10, 9.4, UX-39 to UX-50).
 Readers: `c-embedded-developer`, `qa-embedded`,
 `ui-ux-embedded-designer`, `technical-writer`.
@@ -984,15 +984,18 @@ Reference values for `KOCH_CHAR_COUNT` = 43:
 
 `koch_make_item(level, max_word_len, text)`, with `m = koch_learned_count(level)`:
 
-- CHAR level: `r = rng_below(2)`. For `r == 0` the item is `koch_char(m - 1)`. Else the item is
-  `koch_char(rng_below(m - 1))`. Length 1. So the new character has a share of 1/2, and the older characters share
-  the other half evenly. At `L = 0` this gives K and M with 1/2 each.
+Section 25 (D-T131) changes this section: every pick uses `rng_fair_below()`, and the word level uses the shared
+word builder `koch_make_word()` (D-T130).
+
+- CHAR level: `r = rng_fair_below(2)`. For `r == 0` the item is `koch_char(m - 1)`. Else the item is
+  `koch_char(rng_fair_below(m - 1))`. Length 1. So the new character has a share of exactly 1/2, and the older
+  characters share the other half with exactly equal chance. At `L = 0` this gives K and M with 1/2 each.
 - WORD level: `n = koch_alphabet_count(level)` = `min(m, KOCH_WORD_ALPHABET_MAX)`,
-  `len = koch_word_length(level, max_word_len)`. For each position
-  in order, the character is `koch_char(rng_below(n))`.
+  `len = koch_word_length(level, max_word_len)`. `koch_make_word(n, len, text)`: for each position in order, the
+  character is `koch_char(rng_fair_below(n))`.
 - Then `text[len] = '\0'`. The return value is `len`.
 
-The call order of `rng_below()` is part of the contract, so tests can predict items from a seed.
+The call order of `rng_fair_below()` is part of the contract, so tests can predict items from a seed.
 
 Seeding: `receiving_enter()` and `sending_enter()` call `rng_seed(tick_now())`. Each accepted button event in the
 modes and each keyer DIT or DAH event in Sending calls `rng_mix(tick_now())`. On the selector screens (D-T38), only
@@ -2968,7 +2971,7 @@ they differ. For a Koch session (Receiving or Sending from the main menu), nothi
 | D-T76 | Learned (Q4). Learned is the learned characters of the selected mode at the speed of that mode: `koch_learned_count(progress_level(mode, speed))`, `speed` = `RX Speed` for RX and `TX Speed` for TX. This is the earned level, the level that the start screen of Receiving or Sending preselects. The character count of the set is that count, capped at `KOCH_WORD_ALPHABET_MAX` (40), so no prosign is in the set. Full is `KOCH_WORD_ALPHABET_MAX` (40): all 26 letters, all 10 digits, and `.`, `,`, `/`, `?`. The count is read at the start action. | User decision. The cap matters at level indexes 60 and 61, where the learned count is 42 and 43. |
 | D-T77 | No digit learned blocks the start (Q5). If `callsign_is_possible(count)` returns false, the start action does not start a session. The screen shows a message (text and place: D10, U-39). Mode and Chars do not change. With the prefix list of 23.2, the first digit `0` is Koch character index 17. So Learned blocks the start at each level index below 24 (shown L1 to L24). It allows the start from index 24 (shown L25, learned count 18). Full never blocks. | User decision. One function gives the rule, so the screen and the engine cannot disagree. |
 | D-T78 | Callsign shape (Q6, Q7). A callsign is a prefix, then an area digit, then a suffix of 1 to 3 letters. The suffix length has the weights 1:2:2 (1 letter 20 %, 2 letters 40 %, 3 letters 40 %). Each suffix letter is a letter of the character set with equal chance. A callsign holds only the letters A to Z and the digits 0 to 9. It holds no `/` and no portable form. | User decision. |
-| D-T79 | Prefix pick (Q8). If every character of a prefix is in the character set, the prefix is allowed. The prefix is one of the allowed prefixes of the list, each with equal chance. The pick uses the fair pick of D-T94, not `rng_below()`. | User decision. `rng_below(100)` gives 3 of 256 high-byte values to 56 results and 2 of 256 to 44 results. That is a ratio of 3:2, not an equal chance. |
+| D-T79 | Prefix pick (Q8). If every character of a prefix is in the character set, the prefix is allowed. The prefix is one of the allowed prefixes of the list, each with equal chance. The pick uses the fair pick of D-T94, not `rng_below()`. Since D-T132, the pick is `rng_fair_below()` of `util/rng.h`, with the same results. | User decision. `rng_below(100)` gives 3 of 256 high-byte values to 56 results and 2 of 256 to 44 results. That is a ratio of 3:2, not an equal chance. |
 | D-T80 | Area digit (Q11). The area digit is one of the digits of the character set, each with equal chance. With Full, it is 0 to 9 with equal chance. | User decision. |
 | D-T81 | Own-digit prefixes (Q10). A prefix that holds its own area digit (for example `KH6`) gets no extra digit. The list holds at most 10 such prefixes. Rule of the code table: a prefix of 3 characters holds its own area digit. A prefix of 1 or 2 characters does not. A host test proves that each 3-character entry ends with a digit. | User decision. The length rule needs no flag bit and no mask in the code. A user change of the list that breaks the rule goes to `architector` first. |
 | D-T82 | Length limit (Q11). A callsign has at most 8 characters. With prefixes of at most 3 characters, a callsign has 3 to 6 characters: a 1- or 2-character prefix gives at most 2 + 1 + 3, and a 3-character prefix gives at most 3 + 3. A `_Static_assert` proves `CALLSIGN_LENGTH_MAX <= KOCH_WORD_LEN_MAX`. | User decision. The item buffer (`TRAINING_TEXT_SIZE`, 9 bytes) and the player (`PLAYER_TEXT_MAX`, 8) hold every callsign. |
@@ -2983,7 +2986,7 @@ they differ. For a Koch session (Receiving or Sending from the main menu), nothi
 | D-T91 | `Reset Statistics` does not touch Free Training (Q16). It resets the progress record only, as before. Mode and Chars are not statistics and do not change. | User decision. No code change in `stats` or `progress`. |
 | D-T92 | Prefix list (Q8, Q10). The list holds about 100 prefixes. It holds the most active entities on the air (high log counts in big contests). It holds all Ukrainian prefixes (`UR` to `UZ`, `EM` to `EO`). It holds at most 10 prefixes with their own area digit. It holds no prefix of an entity in political dispute. 23.2 gives the list. Gate G1 passed: the user approved the list as it is (D-T99). If D-T81 still holds, a change of the list after G1 changes only the table content and the test reference. | User decision. The user approved the content at G1. The rule and the format are fixed here. |
 | D-T93 | Engine free state (section 23.4). `training_set_free(char_count)` comes right after `training_prepare()`. It sets the free flag and stores the character count. `training_prepare()` clears the flag. With the flag, `training_start()` sets 20 items, and the GAP to ITEM step calls `callsign_make()`. `training_alphabet_count()` returns the stored count. The finish gives `TRAINING_OUTCOME_FREE` with no progress call. All other engine rules do not change. | `training_prepare()` keeps its signature, so no test of section 15.3 changes. The single parameter comes in a register: no new xdata parameter bytes. A Koch mode entry always calls `training_prepare()`, so the free state cannot leak into a Koch session. |
-| D-T94 | Fair pick (section 23.3). `callsign.c` has a static helper that gives 0..n-1 with exactly equal chance. It reads the high byte of `rng_next()` until the byte is below `n * (255 / n)`, then returns the byte modulo n. All picks of the generator use it, the suffix length steps too. `rng_below()` does not change. | `rng_below()` stays as it is, because its values are part of AC-T3 and of the item tests (section 7). The limit is a multiple of n, so each result gets the same count of byte values. The limit is at least 128, so a pick needs at most 2 reads on average. The RNG passes all 65 535 non-zero states, the high byte 0 is among them, and 0 is below every limit. So the loop always ends. 8-bit `DIV AB` and `MUL AB` only: no library helper. |
+| D-T94 | Fair pick (section 23.3). `callsign.c` has a static helper that gives 0..n-1 with exactly equal chance. It reads the high byte of `rng_next()` until the byte is below `n * (255 / n)`, then returns the byte modulo n. All picks of the generator use it, the suffix length steps too. `rng_below()` does not change. Changed by D-T132: `callsign.c` has no static helper and calls `rng_fair_below()` (D-T119), the same algorithm. | `rng_below()` stays as it is, because its values are part of AC-T3 and of the item tests (section 7). The limit is a multiple of n, so each result gets the same count of byte values. The limit is at least 128, so a pick needs at most 2 reads on average. The RNG passes all 65 535 non-zero states, the high byte 0 is among them, and 0 is below every limit. So the loop always ends. 8-bit `DIV AB` and `MUL AB` only: no library helper. |
 | D-T95 | Free Training mode module (section 23.5). `free_training.c` owns the menu screen `MENU_SCREEN_FREE_TRAINING`, the configuration screen, Mode and Chars. Engine phase IDLE is the configuration screen. The start action calls `receiving_start_free()` or `sending_start_free()`. During GAP, ITEM and RESULT, `free_training.c` passes polls and events to the Receiving or Sending code. In END, `free_training.c` handles the events itself. The free flow never uses phase SELECT for input, `training_select_step()`, `training_reopen_select()` or `training_screen_select_input()`. | `menu.c` knows one screen for the program. Receiving and Sending keep their session code and get only one entry function each. A new prepare at each start lets the user change Mode between sessions. The Koch start screen and its selector never show in a free session. |
 | D-T96 | Main menu levels. `draw_item_row()` in `menu_render.c` shows `L<n>` only for `MENU_MODE_RECEIVING` and `MENU_MODE_SENDING`. The test changes from `target != MENU_MODE_FREE_INPUT` to `target <= MENU_MODE_SENDING`, with the existing compile-time check of D-T41 (0 and 1). The `Free Training` row (a submenu) shows `>`. The `Callsigns` row shows no value. | Without this change, the new mode id shows a level that does not exist. |
 | D-T97 | Long `menu/back`. In every state of Callsigns, a long `menu/back` stops the session and opens the Free Training list with the cursor on `Callsigns`. The states are the configuration screen, the start pause, the item, the result, the blank moment and the end screen. `menu.c` does this as for every mode screen (section 12.1, `ui-ux.md` 6.1). If D10 needs another target, the designer reports to `architector` first. | The existing rule and code apply with no change. The user can always leave with one action. |
@@ -3177,9 +3180,9 @@ Definitions:
 - The prefix list is `static const MEM_CODE char[CALLSIGN_PREFIX_COUNT][CALLSIGN_PREFIX_SIZE]` in the order of 23.2.
   A prefix of 1 or 2 characters has `'\0'` in the unused bytes. `CALLSIGN_PREFIX_COUNT` is private to
   `callsign.c`, and a `_Static_assert` proves that it is at most 255.
-- Fair pick of n (D-T94), a static helper: for n = 0, the result is 0 and the RNG does not step. Else
+- Fair pick of n (D-T94): for n = 0, the result is 0 and the RNG does not step. Else
   `limit = n * (255 / n)` in 8 bits. Read `r = (uint8_t)(rng_next() >> 8)` again until `r < limit`. The result is
-  `r % n`.
+  `r % n`. Since D-T132, the pick is `rng_fair_below(n)` of `util/rng.h`, not a static helper.
 - The k-th allowed item is the item with k allowed items before it, in list order or Koch order.
 
 `callsign_make()` steps, with the RNG order binding (tests can predict each callsign from a seed):
@@ -3200,12 +3203,12 @@ prefixes are all above 0. With the list of 23.2, the result is false for 0 to 17
 
 Rules for the code:
 
-- The module includes `koch/koch.h` and `util/rng.h`. It calls `koch_char()`, `koch_index_of()` and `rng_next()`.
-  It does not call `rng_below()`.
+- The module includes `koch/koch.h` and `util/rng.h`. It calls `koch_char()`, `koch_index_of()` and
+  `rng_fair_below()` (D-T132). It does not call `rng_below()` or `rng_next()`.
 - Memory: at most 6 B xdata for the whole module, parameters included. No `MEM_DATA`, no `MEM_BIT`, no overlay bytes,
   no `bool` from a compare. One layout fits in 6 B. The count takes 1 B, and the `text` parameter takes 2 B. The
-  write position takes 1 B. Two work values, the loop index and the pick, take 1 B each. The fair pick reads and writes the shared
-  work value, so it needs no parameter that must live across the `rng_next()` call. The step order above needs no
+  write position takes 1 B. Two work values, the loop index and the pick, take 1 B each. The fair pick takes the shared work value
+  and its result goes back to it (`callsign_work = rng_fair_below(callsign_work)`, D-T132). The step order above needs no
   byte for the suffix length. Another layout is allowed inside the same limits.
 - Flash: below 1024 B for the module, the 300 B table included (user limit). Target: at most 700 B.
 - Time: about 4,400 loop steps of `koch_index_of()` for the first pass with Full. The estimate at 24 MHz is below 5 ms
@@ -3610,7 +3613,7 @@ screens and the pixels stay the same.
 | D-T116 | TX keyer. The keyer runs at the item speed. At the start of the pause before each item, `sending.c` starts the keyer again with the new item speed (24.4). The keyer start resets the keyer queue and the contact state (`keyer_start()`). The mode also clears its drop flag, its armed flag and its pattern, as at the session start. A retry does not start the keyer again. | User decision ("restart the keyer at each item start"). The new item speed exists from the start of the pause before the item (D-T120), so the restart happens in that pause, before the user can key the item. |
 | D-T117 | Session. A Vary Speed session is a free session (section 23): 20 items, `RX Attempts` or `TX Attempts`, the long `next` skip, `Show CW Code`, the word-space error, outcome `TRAINING_OUTCOME_FREE`, the free end screen with the score only, no progress write (D-T84 to D-T91). `enter` on the end screen opens the Vary Speed configuration screen with the same values. `menu/back` on the end screen or on the configuration screen, and a long `menu/back` in every state, open the Free Training list with the cursor on `Vary Speed` (D-T97, D-T100 (2)). | User decision. |
 | D-T118 | The Callsigns program does not change: its screen, its values, its sessions, its items, its RNG order, its speeds and its pixels stay as section 23 and `ui-ux.md` 5.21 give them. | User decision. |
-| D-T119 | Fair pick in the RNG module. `util/rng.h` gets `rng_fair_below(n)`: the algorithm of D-T94. Every pick of a Vary Speed session uses it: the item speed, the Random length and the Random characters. `callsign.c` keeps its own static pick with no change (D-T118). `rng_below()` does not change. | `rng_below()` is biased up to 3:2 (D-T79), and the user asked for an equal chance. A public function lets the engine use the pick with no copy in `training.c`. The copy in `callsign.c` costs about 40 B. A change of `callsign.c` to share it needs a user decision first. |
+| D-T119 | Fair pick in the RNG module. `util/rng.h` gets `rng_fair_below(n)`: the algorithm of D-T94. Every pick of a Vary Speed session uses it: the item speed, the Random length and the Random characters. `callsign.c` keeps its own static pick with no change (D-T118). `rng_below()` does not change. | `rng_below()` is biased up to 3:2 (D-T79), and the user asked for an equal chance. A public function lets the engine use the pick with no copy in `training.c`. The copy in `callsign.c` costs about 40 B. A change of `callsign.c` to share it needs a user decision first. The user gave it on 2026-11-12 (D-T129, D-T132). |
 | D-T120 | Engine Vary Speed state (24.2). `training_set_vary_speed(shape)` comes right after `training_set_free()`. `training_prepare()` sets the shape to `TRAINING_VARY_OFF`. At the start of the pause (GAP) before an item, the engine draws the item speed of that item: in `training_start()` for item 1, and in the RESULT to GAP step for items 2 to 20. The content of the item is drawn at the GAP to ITEM step, as before. So the header of the pause shows the number and the speed of the same item. | One flag source, the same leak protection as D-T93. The draw in GAP lets the TX keyer start again before the item shows (D-T116). |
 | D-T121 | The mode entries get the shape: `receiving_start_free(char_count, vary_shape)` and `sending_start_free(char_count, vary_shape)`. They call `training_set_vary_speed(vary_shape)` after `training_set_free()`. The Callsigns program passes `TRAINING_VARY_OFF`. | The shape must come between `training_prepare()` (inside the entry) and `training_start()`. One new parameter is the smallest change. Existing calls in the tests add `TRAINING_VARY_OFF` (AC-T74). |
 | D-T122 | One module for both programs. `free_training.c` keeps `MENU_SCREEN_FREE_TRAINING` and gets the program at `free_training_enter(program)`. The title, the rows, the focus places, the start action and the values follow the program. | `menu.c` keeps one screen and one dispatch. The row, band, focus and edit code of D-T102 serves both programs, so the second program costs only its data and its rules. |
@@ -3982,3 +3985,276 @@ Open, not blocking:
 - Only `test_qa_sending_vary.c` kills M23. A later change of the restart helper must keep that test.
 - W12 (`technical-writer`) can start. The release notes entry waits for the version decision of the user (proposal:
   MINOR).
+
+## 25. One random word builder and the fair pick for every item pick
+
+User decision 2026-11-12: the firmware has one random word builder for Koch training and Vary Speed, and every
+pick uses the fair pick `rng_fair_below()` (D-T119). This is a refactor with one intended change of behavior: Koch
+items for a given seed change, and the Koch character mix becomes exactly even. No screen, sound or control
+changes, so no UX task. `firmware/VERSION` does not change (0.2.0 is open and not released).
+
+Status: done on 2026-11-12. T22 done (25.7), Q13 `approved`, final review by `architector` `approved` (25.9). The
+device is not checked.
+
+This section adds to sections 7, 23 and 24. Where they differ, this section wins.
+
+### 25.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T129 | User decision (2026-11-12). One random word builder serves Koch word items and Vary Speed Random words. Every pick of the item generators uses `rng_fair_below()`: Koch character items, Koch word items, Vary Speed (speed, length, characters) and callsigns. | User decision. `rng_below()` is biased up to 3:2 (D-T79). One builder removes the copy of the character loop. |
+| D-T130 | Shared builder `koch_make_word()` (25.2) in `src/koch/koch.c`, declared in `inc/koch/koch.h`. Not in `koch_item.c`. | `menu_group` replaces `koch_item.c` with `fake_koch_item.c` (D-T18), and the Vary Speed tests of that group need the real builder. `koch.c` is in `KOCH_SOURCES`, which every group that links Koch code uses, together with `rng.c`. So no build file changes. |
+| D-T131 | Koch item RNG order (replaces the `rng_below()` order of section 7). CHAR level, m = learned count: `r = rng_fair_below(2)`. `r == 0` gives `koch_char(m - 1)`. Else `koch_char(rng_fair_below(m - 1))`. WORD level: `koch_make_word(koch_alphabet_count(level), koch_word_length(level, max_word_len), text)`. The new character has exactly 1/2, and each older character exactly 1/(2 (m - 1)). Items for a given seed change. Score, level, item count, word length, pass rate, progress and the use of `max_word_len` do not change. | User decision. The order stays fixed, so tests can predict items from a seed. At L = 0, m - 1 = 1: `rng_fair_below(1)` gives 0. Its limit is 255, so it rejects the high byte 0xFF and steps the RNG again. Most picks step once. About 1 pick in 256 steps more often. `rng_below(1)` always steps once. |
+| D-T132 | `callsign.c` drops its static pick (D-T94). Each pick is `callsign_work = rng_fair_below(callsign_work)` at the same place in the step order of 23.3. | `rng_fair_below()` is the same algorithm: limit `n * (255 / n)`, high byte of `rng_next()`, result modulo n, and no step for n = 0. So the RNG reads and the callsigns stay the same for every seed. The existing callsign tests prove it with no change. |
+| D-T133 | Vary Speed. `training_make_random_word()` keeps the Length clamp and the length pick (Vary Length `On` only), then calls `koch_make_word(training_free_count, length, training_item)`. D-T111 and D-T123 do not change. `training_word_position` goes away. | The same RNG reads in the same order. The Vary Speed tests prove it with no change. |
+| D-T134 | AC-T74 protection lifted for this change only, for `koch.c`, `koch.h`, `koch_item.c` and `callsign.c`. Every other file of AC-T74 stays protected (25.6). | D-T129 needs changes in these files. The user asked for it. The protection of AC-T74 was for change D-T105 to D-T125 only. |
+| D-T135 | `rng_below()` stays in `util/rng.c` and `util/rng.h` with its tests (AC-T3), although no firmware code calls it after this change. SDCC links the whole `rng.c`, so it stays in flash. | Its removal changes AC-T3, `test_rng.c` and `test_training_vary.c` (the M18 model), and the Vary Speed tests must pass with no change here. User question Q-T5. |
+
+### 25.2 Interface: `koch/koch.h`
+
+```c
+/**
+ * Writes @p length characters and a NUL to @p text, left to right (D-T130). Each character is
+ * koch_char(rng_fair_below(@p count)): one of the first @p count Koch characters, each with the same chance.
+ * @p text holds @p length + 1 bytes. Main loop only.
+ */
+void koch_make_word(uint8_t count, MEM_XDATA uint8_t length, char MEM_XDATA* MEM_XDATA text);
+```
+
+- No return value. The callers already hold the length.
+- `length` 0 writes only the NUL and does not step the RNG. `count` 0 gives `koch_char(0)` with no step, because
+  `rng_fair_below(0)` gives 0 with no step. No caller passes 0: `koch_alphabet_count()` is at least 2, and the free
+  count is at least 2 (Learned at L1) when a Random session starts.
+- The builder does not clamp `count`. The callers keep it at or below 40 (D-T4, D-T110), so it never gives a
+  prosign.
+- `koch_make_item()` keeps its signature. Its doc comment names `rng_fair_below()` in place of `rng_below()`.
+- `koch.c` includes `util/rng.h`.
+- The developer may also build the older-character path of a CHAR item with `koch_make_word(m - 1, 1, text)`, if it
+  saves flash. The RNG reads are the same.
+- The parameter placement is the choice of the developer inside 25.4: values that live across `rng_fair_below()` stay
+  out of internal RAM data segments. If the signature above cannot meet 25.4, stop and report to `architector`.
+
+### 25.3 Changes per file
+
+| File | Change |
+| --- | --- |
+| `inc/koch/koch.h` | Declare `koch_make_word()` (25.2). The doc comment of `koch_make_item()` names `rng_fair_below()`. |
+| `src/koch/koch.c` | Define `koch_make_word()`. |
+| `src/koch/koch_item.c` | D-T131. No call of `rng_below()`. The word loop goes to `koch_make_word()`. Drop work bytes that the builder makes unused. |
+| `src/callsign/callsign.c` | D-T132. No `callsign_pick()`, no call of `rng_next()`. |
+| `src/modes/training.c` | D-T133. No per-character loop of its own. |
+
+No other production file changes. `callsign.h`, `rng.h` and `rng.c` do not change.
+
+### 25.4 Memory budget
+
+Baseline, measured by `architector` on 2026-11-12 with `firmware/build.sh` at commit `3ec33dc`: flash 33 371 of
+61 440 B, xdata 1857 of 3072 B, stack starts at 0x44 with 188 B free, OSEG 5 B. Per file (CSEG / XSEG): `koch.c`
+395 / 3 B, `koch_item.c` 248 / 6 B, `callsign.c` 626 / 6 B, `training.c` 1773 / 54 B, `rng.c` 204 / 3 B. No DSEG,
+OSEG or BSEG bytes in these five files.
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 371 B | at most +0 B (a smaller image is expected) | +32 B |
+| xdata, whole change | 1857 B | at most +2 B | +4 B |
+| DSEG, OSEG, bit bytes | OSEG 5 B | +0 B | +0 B (user rule: no internal RAM) |
+| Stack | 188 B free | deepest main-loop chain unchanged; a chain through `koch_make_word()` at most +4 B over its old form | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Estimate: `callsign_pick()` about -40 B, the two old character loops about -50 B, `koch_make_word()` and its calls
+about +60 B. xdata: the builder parameters about +3 B, `training_word_position` and the `koch_item.c` loop byte
+-2 B.
+
+### 25.5 Acceptance criteria
+
+| ID | Criterion |
+| --- | --- |
+| AC-T76 | Builder (D-T130). (1) For counts 1, 2, 18, 40 and lengths 0 to `KOCH_WORD_LEN_MAX`, over many seeds: the text equals a model that copies the RNG state and draws `koch_char(rng_fair_below(count))` left to right, the NUL is at `length`, the byte after the NUL does not change, and the RNG state after the call equals the model state. Length 0: only the NUL, no RNG step. Count 0: `koch_char(0)` at each position, no step. (2) For count 40 over at least 400 000 characters: each character at 0.95 to 1.05 times 1/40. Group check: `rng_below(40)` gives 7 of 256 high bytes to 16 indexes and 6 to 24. The mean share of the 16, divided by the mean share of the 24, is 0.97 to 1.03 (an `rng_below()` model gives about 1.17). (3) The production code has one per-character loop over `koch_char(rng_fair_below(...))`: in `koch_make_word()` (code review). |
+| AC-T77 | Koch items (D-T131). (1) For at least 500 seeds each, at CHAR levels 0, 1, 30 and 61 and WORD levels 2, 17, 62, `KOCH_FINAL_LEVEL` and 65535 with `max_word_len` 2 to 8: the item text, the length and the RNG state after the call equal a model of D-T131 in the test. (2) AC-T7 still passes. (3) Level 61 (m = 43, 42 older characters) over at least 200 000 items: the new character at 49 to 51 %. Group check on the older characters: `rng_below(42)` gives 7 of 256 high bytes to 4 indexes and 6 to 38. The mean share of the 4, divided by the mean share of the 38, is 0.95 to 1.05 (an `rng_below()` model gives about 1.17). (4) Word items never hold a prosign, also at level 65535. (5) `koch_make_item()` and `training.c` call no `rng_below()`. |
+| AC-T78 | Callsigns (D-T132). Every existing callsign test passes with no change to the test file: `test_training_free.c`, `test_qa_training_free.c`, `test_qa_receiving_free.c`, `test_qa_sending_free.c`, `test_menu_free_training.c`, `test_qa_menu_free_training.c`, and the callsign parts of the Vary Speed tests. `callsign.c` calls `rng_fair_below()` and no `rng_next()`. |
+| AC-T79 | Vary Speed (D-T133). Every Vary Speed test passes with no change to the test file: `test_rng.c`, `test_training_vary.c`, `test_menu_vary_speed.c`, `test_qa_rng_fair.c`, `test_qa_training_vary.c`, `test_qa_receiving_vary.c`, `test_qa_sending_vary.c`, `test_qa_menu_vary_speed.c`, `test_qa_keyer_restart.c`. |
+| AC-T80 | Regression and gates. `firmware/test.sh` passes in full. `firmware/build.sh` passes with no `check_asm.sh` violation. Memory within 25.4, with the report of 25.7. `pre-commit run --files <changed files>` passes. Existing tests change only because a Koch item for a given seed changed (D-T131). Each changed existing test is listed with that reason. The Koch and Callsigns LCD goldens stay bit-identical (the menu group uses fake Koch items). |
+| AC-T81 | Protected files (D-T134). No change in: the ISR files of 24.4, `buttons.c`, `keyboard.c`, `callsign.h`, `util/rng.h`, `util/rng.c`, `progress`, `settings`, `eeprom`, `stats`, `free_training.c`, `receiving.c`, `sending.c`, `training_screen.c`, `training.h`, `firmware/drivers/`, `firmware/VERSION`, `Tests/CMakeLists.txt`, `Tests/fakes/`. |
+
+### 25.6 Tasks
+
+Order: T22, then Q13, then the final review by `architector`. No D task (no UX change). No W task: the user manual
+says "about half" for the new character and "equally" for the older ones, which stays true. The release notes wait
+for the version decision of the user.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| T22 | `c-embedded-developer` | 25.2 and 25.3. Developer tests in `test_koch.c`: AC-T76 (1), AC-T77 (1) and (5), and the update of `test_rng_call_order` to the D-T131 model. The report of 25.7. | - |
+| Q13 | `qa-embedded` | AC-T76 to AC-T81 with independent models, the fault and mutation cases below, QA tests in `test_qa_koch_*.c`. Any `test_qa_*` file that encodes a Koch item from a seed is updated by QA with reason D-T131. Verdict `approved`, `changes_requested` or `blocked`. | T22 |
+
+Not in T22: a change of `test_qa_*` files (D-T43 (4)), and of the files of AC-T81. If T22 must change an interface
+of 25.2 or a file of AC-T81, it stops and reports to `architector`.
+
+Exit rule. T22 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests that encode a Koch item from a seed may fail. Q13 updates them. Q13 ends with `test.sh` passing in full.
+
+Q13 fault cases:
+
+| ID | Case |
+| --- | --- |
+| F20 | `koch_make_word()` with length 0, length `KOCH_WORD_LEN_MAX`, count 1 and count 0. Count 1 always gives `K`. Each character steps the RNG once, and one more time for each rejected high byte 0xFF. Count 0 gives no step. |
+| F21 | CHAR level 0 (m = 2): the older pick is `rng_fair_below(1)` and gives `K`. It steps the RNG once, and one more time for each rejected high byte 0xFF (about 1 pick in 256). |
+| F22 | Level 65535 and `KOCH_FINAL_LEVEL` word items: no prosign, length as `koch_word_length()`. |
+| F23 | A Koch session, then a Vary Speed session, then a Callsigns session in the training group from fixed seeds: each item equals its model (D-T131, D-T133, 23.3). |
+
+Q13 mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M34 | The older-character pick uses `rng_below()`. |
+| M35 | The new or old choice uses `rng_below(2)`. Same shares, other items per seed: only the seed model kills it. |
+| M36 | `koch_make_word()` uses `rng_below()`. |
+| M37 | `koch_make_word()` writes right to left, writes no NUL, or writes the NUL at `length + 1`. |
+| M38 | The older-character pick uses `rng_fair_below(m)`, so it can give the new character. |
+| M39 | The Koch word level passes `koch_learned_count()` in place of `koch_alphabet_count()`. |
+| M40 | Vary Speed calls the builder before the length pick. |
+| M41 | `callsign.c` picks with `rng_fair_below(callsign_work + 1)` or reads one extra RNG value. |
+
+### 25.7 T22 report
+
+The 25.4 table before and after, with the flash and xdata of each changed file, the `.sym` segments of `koch.c`,
+`koch_item.c`, `callsign.c` and `training.c` (no DSEG, OSEG or BSEG bytes), the `.mem` stack line, newly linked
+library helpers (none expected), the stack of the chains through `koch_make_word()` and the deepest chain by name,
+`check_asm.sh`, `pre-commit`, and the list of changed existing tests with the reason.
+
+Report by `c-embedded-developer`, 2026-11-12. The baseline is commit `3ec33dc`, built again with
+`firmware/build.sh` in a separate worktree. It gives the numbers of 25.4. "T22" is the working tree with the T22
+change. A QA mutation run used the shared working tree at the same time. So a clean copy of the T22 tree was built
+and tested again in a separate directory. Both builds give the same numbers.
+
+Memory (25.4):
+
+| Resource | Baseline | T22 | Change | Target / hard limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| Flash | 33 371 B | 33 317 B | -54 B | +0 B / +32 B | Inside the target |
+| xdata | 1857 B | 1859 B | +2 B | +2 B / +4 B | At the target |
+| DSEG, OSEG, bit bytes | OSEG 5 B | OSEG 5 B | 0 B | +0 B | The internal RAM layout of the `.mem` file is identical |
+| Stack | 0x44, 188 B free | 0x44, 188 B free | 0 B | margin at least 64 B | Margin 128 B (see below) |
+| Timer 0 ISR | 16 B | 16 B | 0 B | no change in the ISR files | No ISR file changed |
+
+Per file (CSEG / XSEG, from the `.sym` files):
+
+| File | Baseline | T22 | Change |
+| --- | --- | --- | --- |
+| `koch.c` | 395 / 3 B | 464 / 7 B | +69 / +4 B |
+| `koch_item.c` | 248 / 6 B | 178 / 5 B | -70 / -1 B |
+| `callsign.c` | 626 / 6 B | 616 / 6 B | -10 / 0 B |
+| `training.c` | 1773 / 54 B | 1730 / 53 B | -43 / -1 B |
+| `rng.c` | 204 / 3 B | 204 / 3 B | 0 / 0 B |
+| Sum | | | -54 / +2 B |
+
+- The xdata of `koch.c` grows by 4 B: `koch_word_count` (1 B) and the parameters `length` (1 B) and `text` (2 B)
+  of `koch_make_word()`. `item_position` and `training_word_position` go away (-2 B).
+- `.sym` segments: in `koch.c`, `koch_item.c`, `callsign.c`, `training.c` and `rng.c`, DSEG, OSEG, ISEG and BSEG
+  have size 0. `koch_item.c` has no OSEG area. The `CONST` areas do not change (`koch.c` 86 B, `callsign.c` 300 B).
+- `.mem` line, the same before and after: `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`
+- Library helpers: the "Libraries Linked" list of the `.map` file is identical before and after (`_divuint`,
+  `_divulong`, `_gptrput`, `_gptrget`, `_mulint`, `_mullong`, `_moduint` and the start-up modules). No new helper.
+  `koch_make_word()` calls only `rng_fair_below()` and `koch_char()`.
+
+Stack. A developer script reads the generated `.asm` files. Each function counts its largest number of pushes, and
+each call adds 2 B (summed-push bound, D-T104 (2)). The script counts library helpers as 0 B, so its figures are not
+comparable with the 82 B of D-T104. The before and after figures use the same script.
+
+| Chain | Baseline | T22 | Change |
+| --- | --- | --- | --- |
+| `main` -> `menu_poll` -> `sending_poll` -> `training_poll` -> `koch_make_item` -> ... (deepest path of the Koch item) | 23 B (to `koch_alphabet_count` -> `koch_learned_count` -> `koch_split`) | 22 B (to `koch_make_word` -> `rng_fair_below` -> `rng_next`) | -1 B |
+| `main` -> `menu_poll` -> `sending_poll` -> `training_poll` -> `training_make_random_word` -> ... (Vary Speed Random word) | 15 B (to `rng_fair_below` -> `rng_next`) | 18 B (to `koch_make_word` -> `rng_fair_below` -> `rng_next`) | +3 B (limit +4 B) |
+| Deepest main-loop chain | 44 B | 44 B | 0 B |
+
+- `koch_make_word()` keeps `length` and `text` in `R5` to `R7` and pushes these 3 B around each
+  `rng_fair_below()` call. No value goes to an internal RAM data segment.
+- The Receiving chains through `koch_make_word()` are 1 B to 5 B shorter than the Sending chains above.
+- The deepest main-loop chain does not change. The largest ISR frame is `sidetone_timer0_isr` -> `keyer_service`,
+  16 B. Margin: 188 - (44 + 16) = 128 B. The deepest chain, before and after:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> receiving_render -> rx_draw_session -> rx_draw_input -> rx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel
+```
+
+Checks:
+
+| Check | Result |
+| --- | --- |
+| `build.sh` | Passes. Flash 33 317 B, xdata 1859 B. |
+| `check_asm.sh` | No violations (the post-build step and a direct run). |
+| `test.sh` | 112 of 112 host tests pass, also `test_qa_koch_item`, `test_qa_koch_word` and `test_qa_training_rng_chain`. `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on `koch.h`, `koch.c`, `koch_item.c`, `callsign.c`, `training.c` and `test_koch.c`. |
+| Protected files (AC-T81) | `git diff` shows changes in the five production files of 25.3 and in `test_koch.c` only. No `test_qa_*` file changed. |
+| `rng_below()` calls | No firmware file outside `rng.c` calls `rng_below()`. `callsign.c` calls no `rng_next()`. |
+
+Changed existing tests (D-T131):
+
+| Test | Change | Reason |
+| --- | --- | --- |
+| `test_koch.c`: `test_rng_call_order` | The model draws with `rng_fair_below()` in place of `rng_below()` for the CHAR item (level 30) and the WORD item (level 62). | D-T131: a Koch item for a given seed changed. |
+
+No other existing test changed. The file comment of `test_koch.c` names section 25.
+
+New tests in `test_koch.c`:
+
+| Test | Criterion | Cases |
+| --- | --- | --- |
+| `test_make_word_model` | AC-T76 (1) | Counts 0, 1, 2, 18 and 40, lengths 0 to 8, 500 seeds each. |
+| `test_make_word_no_step` | AC-T76 (1) | Length 0 and count 0: no RNG step. |
+| `test_item_model` | AC-T77 (1) | The 9 levels of AC-T77, `max_word_len` 2 to 8, 500 seeds each. |
+| `test_no_rng_below_call` | AC-T77 (5) | `koch_item.c` and `training.c` have no `rng_below`. |
+
+A mutant of `koch_make_word()` with `rng_below()` makes `test_koch` fail (565 failed checks).
+
+Not verified: the device. The change has no new hardware behavior, but the items on the device were not checked.
+
+### 25.8 User questions
+
+| ID | Question | Default until the user answers |
+| --- | --- | --- |
+| Q-T5 | After this change, no firmware code calls `rng_below()`, but it stays in flash (D-T135). Remove it in a follow-up change? That changes AC-T3, `test_rng.c` and the `rng_below()` models of the Vary Speed and Callsigns tests (the M1, M18 and M33 group checks would keep a model in the test). | Keep `rng_below()`. |
+
+### 25.9 Final review (2026-11-12)
+
+Verdict: `approved`.
+
+Evidence that `architector` checked again on the working tree:
+
+| Check | Result |
+| --- | --- |
+| `firmware/test.sh` | 112 of 112 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `firmware/build.sh` | Passes. Flash 33 317 B (-54 B), xdata 1859 B (+2 B), `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.` These are the numbers of 25.7. |
+| `check_asm.sh` on the firmware objects | No violations. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the five production files, `test_koch.c` and the four QA files. |
+| AC-T81 | `git status` shows changes only in the five files of 25.3, `test_koch.c`, this document and `llm.md`, and the new QA files. `Tests/CMakeLists.txt` finds the new tests by its glob. |
+
+Code review against 25.1 to 25.3:
+
+- `koch_make_word()` matches 25.2: left to right, NUL at `length`, no step for length 0 or count 0. It is the only
+  per-character loop over `koch_char(rng_fair_below(...))` (AC-T76 (3)).
+- `koch_make_item()` matches D-T131. The CHAR path writes its NUL and returns 1. The WORD path passes
+  `koch_alphabet_count()`.
+- `callsign.c` replaces each `callsign_pick()` call with `rng_fair_below()` at the same place. `CALLSIGN_SCAN_ALL`
+  is 0xFF, the same limit base as `rng_fair_below()`, so the RNG reads do not change (D-T132). No `rng_next()` call
+  is left.
+- `training_make_random_word()` keeps the clamp and the length pick before the builder call (D-T133).
+- Values that live across `rng_fair_below()` stay in xdata or in pushed registers. No DSEG, OSEG or bit bytes.
+
+QA findings:
+
+| ID | Severity | Outcome |
+| --- | --- | --- |
+| F1 | Low | Fixed in this document: D-T131, F20 and F21 now say that `rng_fair_below(1)` steps again on the high byte 0xFF. The code and the tests were already correct (`test_qa_koch_item.c` counts these items). |
+| F2 | Info | The level 61 older-character group ratio is about 0.970 against the lower limit 0.95 of AC-T77 (3). The seed is fixed, so the test is not flaky. The 240 000 items read the RNG period of 65 535 states about 5 times. So the ratio shows the pair pattern of the xorshift, not sampling noise. Accepted: the pick algorithm is exactly even, and the limit holds. |
+| F3 | Info | `firmware/Tests/tools/__pycache__/` is untracked and not in `.gitignore`. It is not part of this change. Do not commit it. |
+
+Open items:
+
+- The device is not checked. The change adds no hardware behavior.
+- Q-T5 waits for the user. The default keeps `rng_below()`.
+- `firmware/VERSION` stays at 0.2.0 (open, not released). The release notes entry waits for the version decision of
+  the user.

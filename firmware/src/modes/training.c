@@ -36,8 +36,6 @@ static MEM_XDATA uint8_t training_free_count;
 /* Vary Speed (D-T120): the shape is the flag. The item speed is drawn when the GAP before the item starts. */
 static MEM_XDATA uint8_t training_vary_shape;
 static MEM_XDATA uint8_t training_item_wpm_value;
-/* The write position of a Random word: it lives across the RNG calls. */
-static MEM_XDATA uint8_t training_word_position;
 /* Selection (D-T36). The earned level has no copy, so it is never stale. */
 static MEM_XDATA uint16_t training_selected;
 /* Counters. */
@@ -132,8 +130,6 @@ static void training_draw_item_wpm(void) {
  * the word inside the item buffer.
  */
 static void training_make_random_word(void) {
-  char character;
-
   training_item_len = (uint8_t)(training_vary_shape & TRAINING_VARY_LENGTH_MASK);
   if (training_item_len < TRAINING_VARY_LENGTH_MIN) {
     training_item_len = TRAINING_VARY_LENGTH_MIN;
@@ -144,11 +140,7 @@ static void training_make_random_word(void) {
     training_item_len = (uint8_t)(TRAINING_VARY_LENGTH_MIN +
                                   rng_fair_below((uint8_t)(training_item_len - (TRAINING_VARY_LENGTH_MIN - 1U))));
   }
-  for (training_word_position = 0U; training_word_position < training_item_len; ++training_word_position) {
-    character = koch_char(rng_fair_below(training_free_count));
-    training_item[training_word_position] = character;
-  }
-  training_item[training_item_len] = '\0';
+  koch_make_word(training_free_count, training_item_len, training_item);
 }
 
 void training_start(void) {

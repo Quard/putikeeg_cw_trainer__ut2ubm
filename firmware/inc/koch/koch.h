@@ -56,8 +56,14 @@ uint16_t koch_shown_level(uint16_t level);
  */
 uint8_t koch_pass_threshold(koch_kind_t kind, MEM_XDATA uint8_t item_count);
 /**
+ * Writes @p length characters and a NUL to @p text, left to right (D-T130). Each character is
+ * koch_char(rng_fair_below(@p count)): one of the first @p count Koch characters, each with the same chance.
+ * @p text holds @p length + 1 bytes. Main loop only.
+ */
+void koch_make_word(uint8_t count, MEM_XDATA uint8_t length, char MEM_XDATA* MEM_XDATA text);
+/**
  * Writes one random item of @p level and a NUL to @p text (KOCH_WORD_LEN_MAX + 1 bytes) and returns its length.
- * Uses rng_below() in the order of section 7. Defined in src/koch/koch_item.c (D-T18).
+ * Uses rng_fair_below() in the order of section 7 (D-T131). Defined in src/koch/koch_item.c (D-T18).
  */
 uint8_t koch_make_item(uint16_t level, MEM_XDATA uint8_t max_word_len, char MEM_XDATA* MEM_XDATA text);
 
