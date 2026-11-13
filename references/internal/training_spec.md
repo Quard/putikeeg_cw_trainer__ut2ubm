@@ -21,7 +21,7 @@ D-T63 to D-T65 (`TX Char Marker` setting, plan `glowing-inventing-horizon.md`, u
 specification published on 2026-11-03, section 17.9. D8 done, review `approved` (D-T66). T18 and Q9 done. Final
 review `approved` on 2026-11-03 after C7 (section 22.8). W9 ready to start. Change request D-T69 and D-T70 (the
 Sending bar under the first character with `TX Char Marker` `Off`, user decision 2026-11-04 after a device test):
-specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. Change request D-T129 to D-T135 (one random word builder, and the fair pick for every item pick, user decision 2026-11-12): specification published on 2026-11-12, section 25. Final review `approved` on 2026-11-12 (section 25.9). Change request D-T136 to D-T147 (the speed band under the item in Vary Speed sessions, user request 2026-11-12): scope published on 2026-11-12, section 26. D12 done. Gate G3 passed on 2026-11-12 (D-T148 to D-T152). T23 can start. The user answered Q-T1 and Q-T2 (section 20). Section 21
+specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. Change request D-T129 to D-T135 (one random word builder, and the fair pick for every item pick, user decision 2026-11-12): specification published on 2026-11-12, section 25. Final review `approved` on 2026-11-12 (section 25.9). Change request D-T136 to D-T147 (the speed band under the item in Vary Speed sessions, user request 2026-11-12): scope published on 2026-11-12, section 26. D12 done. Gate G3 passed on 2026-11-12 (D-T148 to D-T152). Final review `approved` on 2026-11-12 (section 26.11). Change request D-T155 to D-T160 (Vary Speed: the default `Length` at a character level comes from the last word level, user decision 2026-11-13): specification published on 2026-11-13, section 27. D13, T24 and Q15 done. Final review `approved` on 2026-11-13 (section 27.9). W14 can start. The user answered Q-T1 and Q-T2 (section 20). Section 21
 reconciles this contract with the final `ui-ux.md` (sections 3.3.1, 5.11-5.15, 6.8-6.10, 9.4, UX-39 to UX-50).
 Readers: `c-embedded-developer`, `qa-embedded`,
 `ui-ux-embedded-designer`, `technical-writer`.
@@ -3602,7 +3602,7 @@ screens and the pixels stay the same.
 | D-T105 | User decisions (2026-11-11). Free Training gets a second program, Vary Speed. Each item gets its own item speed. D-T106 to D-T118 record one agreed behavior each. D-T119 to D-T125 are the architecture of this document. | User decisions. They do not reopen any decision of sections 2 to 23. |
 | D-T106 | Menu placement. The Free Training list holds `Callsigns`, then `Vary Speed`. The list does not scroll (2 items). `Vary Speed` is a mode item with no value and no level (D-T96). | User decision. |
 | D-T107 | Configuration rows, in this order: `Mode` (`RX`, `TX`, default `RX`), `Chars` (`Learned L<n>`, `Full`, default Learned: the row and the character-set rule of Callsigns, D-T76, FT-3), `Content Type` (`Random`, `Callsigns`, default `Random`), `Length` (`3` to `8`, step 1), `Vary Length` (`On`, `Off` in this order, default `On`, the pattern of `TX Char Marker`, UX-79). Then `Start`. The values stay in RAM until a power-off. They are separate from the values of the Callsigns program (D-T75). No EEPROM change, no new settings id. | User decision. |
-| D-T108 | Default `Length` = max(`koch_word_length(progress_level(mode, speed), Max Word Length)`, 3). `mode` is the `Mode` value of Vary Speed, and `speed` is `RX Speed` or `TX Speed` of that mode. So a level of the character kind (word length 0) gives 3. Each `Mode` value step sets `Length` to the default of the new mode. The first opening of the Vary Speed screen after a power-on sets `Length` to the default of the current mode (FT-14). | User decision. The first-opening rule follows from it: the RAM start-up value 0 is not a valid length. |
+| D-T108 | Default `Length` = max(`koch_word_length(progress_level(mode, speed), Max Word Length)`, 3). `mode` is the `Mode` value of Vary Speed, and `speed` is `RX Speed` or `TX Speed` of that mode. So a level of the character kind (word length 0) gives 3 (replaced by D-T155, section 27). Each `Mode` value step sets `Length` to the default of the new mode. The first opening of the Vary Speed screen after a power-on sets `Length` to the default of the current mode (FT-14). | User decision. The first-opening rule follows from it: the RAM start-up value 0 is not a valid length. |
 | D-T109 | With `Content Type` `Callsigns`, the rows `Length` and `Vary Length` show `-`, and the focus skips them. Their values stay in RAM, and a `Mode` step still resets `Length` (D-T108). With `Random`, they show their values again. | User decision. |
 | D-T110 | Character set. The character count is the rule of FT-3 with the `Mode` and `Chars` of Vary Speed: Full gives 40. Learned gives `koch_learned_count(progress_level(mode, speed))`, capped at 40, with the speed setting of the mode (`RX Speed` or `TX Speed`), never with an item speed. The count is read at the start action. | User decision. |
 | D-T111 | Random content. Each character of a word is one of the `count` characters of the set, with equal chance (fair pick, D-T119). With `Vary Length` `Off`, each word has exactly `Length` characters. With `On`, each word gets a length from 3 to `Length`, with equal chance. With `Length` 3, `On` and `Off` give the same lengths. `Max Word Length` only shapes the default `Length` (D-T108). It sets no other limit. | User decision. |
@@ -3772,7 +3772,7 @@ Rules (FT-1 to FT-11 of 23.5 hold for both programs, with "Mode and Chars" read 
 | --- | --- |
 | FT-12 | Program: `free_training_enter(program)` stores the program in one `static MEM_XDATA` byte. The title row shows the program name: `Callsigns` or `Vary Speed`. The program cannot change on the screen or in a session. |
 | FT-13 | Vary Speed state, separate from the Callsigns state: Mode, Chars, Content Type, Length, Vary Length, in `static MEM_XDATA` bytes, plain stores. The start-up value 0 of each byte gives RX, Learned, Random, "Length not set" and Vary Length `On`. The Callsigns state of FT-1 does not change. One table for the values of both programs is allowed. The behavior of each program stays separate. |
-| FT-14 | Length default (D-T108): `koch_word_length(progress_level(mode, (uint8_t)settings_get(speed id)), (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN))`. A result below 3 gives 3. `free_training.c` sets `Length` to it (1) at an opening of the Vary Speed screen while `Length` is 0, and (2) at each `Mode` value step of Vary Speed, also with Content Type `Callsigns`. At no other time. |
+| FT-14 | Length default (D-T108; at a character level, D-T155 of section 27 replaces the formula): `koch_word_length(progress_level(mode, (uint8_t)settings_get(speed id)), (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN))`. A result below 3 gives 3. `free_training.c` sets `Length` to it (1) at an opening of the Vary Speed screen while `Length` is 0, and (2) at each `Mode` value step of Vary Speed, also with Content Type `Callsigns`. At no other time. |
 | FT-15 | Focus places of Vary Speed: `Mode`, `Chars`, `Content Type`, `Length`, `Vary Length`, `Start`. With Content Type `Callsigns`, `Length` and `Vary Length` are not focus places. The focus rules of UX-84 apply over the places that remain: a press wraps, a repeat stops at `Mode` or `Start`. Each opening sets the focus to `Start`. The Callsigns places stay `Mode`, `Chars`, `Start`. Screen state stays at most 2 B of xdata (FT-1). |
 | FT-16 | Value steps of Vary Speed (edit mode, UX-85): no wrap. `Length` steps by 1 inside 3..8. The two-value rows step between their two values. The markers follow UX-4. If prev can change the value, `<` shows. If next can change it, `>` shows. A step of `Mode`, `Chars` or `Content Type` clears the message flag (the reason of the message can change). A step of `Length` or `Vary Length` keeps it. |
 | FT-17 | Start action of Vary Speed: count of FT-3 with the Vary Speed Mode and Chars. Content Type `Callsigns` and `callsign_is_possible(count)` false: the message of D11, no session (D-T112). Else `receiving_start_free(count, shape)` or `sending_start_free(count, shape)`, then the clear and the render of FT-4. Shape: `TRAINING_VARY_CALLSIGNS` for Content Type `Callsigns`. For `Random`: `Length`. If Vary Length is `On`, add `TRAINING_VARY_LENGTH_FLAG`. The Callsigns program passes `TRAINING_VARY_OFF` (D-T118). |
@@ -3855,7 +3855,7 @@ built from 24.2, 24.3 and D-T123, with the 23.3 model for callsign items.
 | AC-T69 | `rng_fair_below()` (D-T119). n = 0 gives 0 with no step. For n = 1 to 255 and many states: the result is below n. For n = 1 to 46: the result and the step count equal the callsign pick model of 23.3. Over 65 535 states for n = 46: each result gets exactly 5 accepted high bytes per 255 (exact count, not a sample). `rng_below()` results do not change. |
 | AC-T70 | Receiving Vary Speed, through the modes and the menu. (1) Each item gives `player_start()` with `training_item_wpm()` and `RX Eff. Speed`. A long `enter` replay, the answer replay and a retry give the same speed as the item. (2) The header of each pause and each item shows the item speed pair of 24.6 and D11. (3) Answers, retries, skips and the answer state act as in a Callsigns session. (4) After item 20, the free end screen. `enter` shows the Vary Speed screen with the same values. |
 | AC-T71 | Sending Vary Speed, through the modes and the menu. (1) `keyer_start()` gets the item speed of item 1 at the session start, and the speed of item n at the start of the GAP before item n. A retry gives no `keyer_start()`. A Koch session and a Callsigns session give exactly one `keyer_start()` per session, with `TX Speed`, as before. (2) A character keyed during RESULT, with its CHAR_GAP lost by the restart, does not drop the first character of the next item. (3) A word keyed with normal spaces gives CORRECT at the item speed, and a pause above 5 Farnsworth units of the item gives the word-space error. (4) `TX Attempts`, the skip and `Show CW Code` act as in a Callsigns session. END stops the keyer and enables `enter`. |
-| AC-T72 | Configuration screen (D-T106 to D-T110, D-T112, D-T117). (1) The Free Training list shows `Callsigns`, then `Vary Speed`, with no value. Enter on `Vary Speed` opens its screen. (2) Power-on values: RX, Learned, Random, Length = default of RX, Vary Length `On`. Changed values stay after a leave and a new entry, and they never change the Callsigns values (and the reverse). (3) Length default: a character-kind level gives 3. A word level gives the Koch word length with `Max Word Length` 2 to 8, and a result below 3 gives 3. Each `Mode` step resets `Length` to the default of the new mode, also with Content Type `Callsigns`. (4) Content Type `Callsigns`: `Length` and `Vary Length` show `-`, and the focus skips them in both directions, with press and repeat. (5) Learned with no digit: Callsigns content blocks with the message. Random starts. Full never blocks. (6) `menu/back` on the screen and on the end screen opens the Free Training list with the cursor on `Vary Speed`. A long `menu/back` in every state does the same. (7) The D11 vectors pass: pixels and dirty pages. |
+| AC-T72 | Configuration screen (D-T106 to D-T110, D-T112, D-T117). (1) The Free Training list shows `Callsigns`, then `Vary Speed`, with no value. Enter on `Vary Speed` opens its screen. (2) Power-on values: RX, Learned, Random, Length = default of RX, Vary Length `On`. Changed values stay after a leave and a new entry, and they never change the Callsigns values (and the reverse). (3) Length default (replaced by AC-T88 to AC-T90, section 27): a character-kind level gives 3. A word level gives the Koch word length with `Max Word Length` 2 to 8, and a result below 3 gives 3. Each `Mode` step resets `Length` to the default of the new mode, also with Content Type `Callsigns`. (4) Content Type `Callsigns`: `Length` and `Vary Length` show `-`, and the focus skips them in both directions, with press and repeat. (5) Learned with no digit: Callsigns content blocks with the message. Random starts. Full never blocks. (6) `menu/back` on the screen and on the end screen opens the Free Training list with the cursor on `Vary Speed`. A long `menu/back` in every state does the same. (7) The D11 vectors pass: pixels and dirty pages. |
 | AC-T73 | No progress change (D-T117). As AC-T65 for Vary Speed sessions in both modes and both content types. |
 | AC-T74 | Change D-T105 to D-T125: memory within 24.8, with its report. `check_asm.sh` passes. `pre-commit run --files <changed files>` passes. New files start with the SPDX lines. No change in the ISR files of 24.4, `buttons.c`, `koch.c`, `koch.h`, `koch_item.c`, `keyboard.c`, `callsign.c`, `callsign.h`, `progress`, `settings`, `eeprom`, `stats` and `firmware/drivers/`. `firmware/VERSION` does not change. |
 | AC-T75 | Regression. All existing tests pass. Existing tests change only for these reasons. (1) The calls of `receiving_start_free()` and `sending_start_free()` add `TRAINING_VARY_OFF` (D-T121). (2) The calls of `free_training_enter()` add the program. (3) D11 revises the Free Training list frame and its vectors (a second item). (4) The item count of the Free Training node. (5) The walk tests that reach the Free Training list now also reach `Vary Speed`. (6) The order of `training_start()` and `keyer_start()` in `tx_start_session()`, only where a test checks the call order. T21 lists each changed existing test with its reason. The Callsigns goldens (V-216 to V-234) and the Koch goldens stay bit-identical. |
@@ -4763,3 +4763,340 @@ Open, not blocking:
 - W13 can start. W12 (the Vary Speed program in the user manual and the quick guide) is still open, so W13 and W12 go
   to `technical-writer` together.
 
+
+## 27. Vary Speed: the default Length at a character level
+
+User report (2026-11-13): in `Free Training > Vary Speed`, a `Mode` step from `RX` to `TX` changes `Length` from 6
+to 3. The TX level is L31.
+
+Cause. L31 is level index 30. Index 30 is a character level (30 mod 3 = 0), so `koch_word_length()` gives 0 and the
+floor of D-T108 gives 3. Index 29, one level lower, is a word level with word length 6. So the user already keyed
+words of 6 characters in TX, but the default drops to 3. The firmware does what D-T108 says. The rule is the
+surprise. `technical-writer` found the same surprise in the user manual.
+
+User decision (2026-11-13), proposed by the coordinator: at a character level, the default `Length` comes from the
+last word level at or below the current level.
+
+Status: done on 2026-11-13. D13 done (`ui-ux.md` 5.22.2, V-243, V-265 in 9.12). T24 done (27.7). Q15 `approved`.
+Final review by `architector` `approved` (27.9). W14 can start. The device is not checked.
+
+This section adds to section 24. It replaces the character-level clause of D-T108, the formula of FT-14 and
+AC-T72 (3). Everything else of section 24 stays. Where they differ, this section wins.
+
+Terms. The **length level** of a level L is the level whose Koch word length gives the default `Length`.
+
+### 27.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T155 | User decision (2026-11-13). Default `Length` = max(`koch_word_length(length level, Max Word Length)`, 3). The length level of L: (1) L itself if L is a word level or a level of the final word phase (`koch_kind(L)` is `KOCH_KIND_WORD`). (2) If L is a character level 3g or 3g + 1 with g >= 1: the word level 3g - 1, the last word level below L. (3) If L is 0 or 1 (no word level at or below L): no length level, and the default is 3. `L` is the earned level of the `Mode` at the speed of that mode (`progress_level(mode, speed)`, as in D-T108). This replaces the clause "So a level of the character kind (word length 0) gives 3" of D-T108. | User decision. A character level adds one character to the words that the user already trained. The default must not fall below the words of the last word level. |
+| D-T156 | Unchanged from D-T108 and section 24: each `Mode` value step sets `Length` to the default of the new mode, also with `Content Type` `Callsigns` (D-T109). The first opening of the Vary Speed screen after a power-on sets it (FT-14 (1)). No other event sets it. R-T27 stays: a later level change, or a later change of `Max Word Length`, does not change the stored `Length` until the next `Mode` step. `Max Word Length` only shapes the default (D-T111). | User decision: only the character-level clause changes. |
+| D-T157 | Effect. The default changes only at character levels with index 15 to 61 (shown L16 to L62). At index 0 to 14 the length level has word length 3 or less, so the default stays 3. Word levels and the final word phase (index `KOCH_FINAL_LEVEL` = 63 and higher) do not change. `Max Word Length` is 4 to 8 (`settings.c`), so at index 15 to 61 the new default is 4 or more, and it always differs from the old 3. | Follows from D-T155 and `koch_word_length()`: index 14 is the first word level with word length 4. |
+| D-T158 | Interface. `koch/koch.h`, `koch/koch.c` and `modes/free_training.h` do not change. `free_training.c` finds the length level with the public `koch_kind()` and passes it to the public `koch_word_length()`: from L, step one level down while the level is a character level and above 0 (27.3). | Only `free_training.c` needs the rule. `koch_kind()` already holds the level model, so `free_training.c` needs no copy of the "mod 3" rule and no 16-bit `%`. A new `koch.h` function changes the protected Koch module and its tests for one caller. A change of `koch_word_length()` changes Koch sessions. |
+| D-T159 | Memory. No new internal RAM: DSEG, OSEG, ISEG and bit bytes do not grow. Budget 27.4. | User rule (AGENTS.md, `llm.md`). |
+| D-T160 | Version. `firmware/VERSION` stays 0.2.0 (user decision 2026-11-13). Vary Speed is new in 0.2.0, which is not released. So the release notes change the existing 0.2.0 text of the default `Length`. They add no "changed" item. | User decision. A user of a released version never saw the old default. |
+
+### 27.2 Scope
+
+In scope: the default `Length` of the Vary Speed screen, its host tests, `ui-ux.md` 5.22.2 and its V-vectors, the
+user manual, the quick guide and the 0.2.0 release notes.
+
+Out of scope: Koch sessions and `koch_word_length()`, the Koch start screen, the Callsigns program, the session
+content of Vary Speed (D-T111, D-T133), the range 3 to 8 of `Length`, `Max Word Length` and its range, the redraw
+rule (the byte rule decides the dirty pages, so no screen code changes), the engine, the ISR files, and
+`firmware/VERSION`.
+
+### 27.3 Interface and changes per file
+
+No public interface changes. The only production file that changes is `firmware/src/modes/free_training.c`, in the
+`static` function `ft_set_default_length()` (FT-14). The required result, as pseudocode:
+
+```text
+length_level = ft_level()                      // earned level of the Mode at its speed (unchanged)
+while length_level != 0 and koch_kind(length_level) == KOCH_KIND_CHAR:
+    length_level = length_level - 1            // at most two steps
+default = koch_word_length(length_level, Max Word Length)
+if default < 3: default = 3                    // FT_LENGTH_MIN
+Length = default
+```
+
+Why it gives D-T155. Character levels are 3g and 3g + 1 below `KOCH_FINAL_LEVEL`, and 3g - 1 is a word level for
+g >= 1, so the loop stops there after one or two steps. Level 0 is a character level and `koch_word_length(0, m)`
+gives 0, so levels 0 and 1 give 3. A level of the final word phase is `KOCH_KIND_WORD`, so the loop does not run, and
+the result is `Max Word Length` as before. `koch_word_length()` clamps `Max Word Length` to 2..8 as before.
+
+Rules for `c-embedded-developer`:
+
+- Another form is allowed if it gives the same result for every level 0..65535 and every `Max Word Length` 4..8,
+  meets 27.4, calls only public `koch.h` functions, and links no new library helper. Do not copy the level model
+  (no "mod 3" arithmetic) into `free_training.c`.
+- A value that lives across a call (the length level across `koch_kind()`) goes to xdata or to pushed registers,
+  never to DSEG or OSEG. The existing work byte `ft_work` holds 8 bits only, so the 16-bit length level needs its
+  own storage or registers.
+- The comment above `ft_set_default_length()` states the new rule (D-T155) in one or two lines. It names no task
+  history.
+- The callers and the moments of the call do not change (D-T156).
+
+| File | Change |
+| --- | --- |
+| `src/modes/free_training.c` | `ft_set_default_length()` per the pseudocode above, and its comment. |
+| `Tests/test_menu_vary_speed.c` (developer test) | Tests of AC-T88 and AC-T89. Comments that cite the old character-level rule state D-T155. |
+
+### 27.4 Memory budget
+
+Baseline, measured by the coordinator at commit `3075185` with `firmware/build.sh`: flash 33 377 of 61 440 B,
+xdata 1859 of 3072 B, `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 377 B | at most +40 B | +64 B |
+| xdata, whole change | 1859 B | at most +2 B | +3 B |
+| DSEG, OSEG, ISEG, bit bytes | as at the baseline | +0 B | +0 B (user rule: no new internal RAM) |
+| Stack | 188 B free | deepest main-loop chain unchanged (43 B at the baseline by the script of 25.7; D-T153 made it 1 B shorter than the 44 B of 25.7); the chain through `ft_set_default_length()` at most +2 B over its old form | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Estimate: the loop with two calls of `koch_kind()` and a 16-bit decrement, about +25 to +35 B of flash. A 16-bit
+length level in xdata, +2 B.
+
+### 27.5 Acceptance criteria
+
+Test vectors. `MWL` is `Max Word Length`. "Old" is the D-T108 default, for the record. Each vector is the `Length`
+value on the Vary Speed screen at the first opening after a power-on, with the level on the `Mode` `RX`, unless the
+vector says otherwise.
+
+| Level index (shown) | Kind | Length level | MWL | Default (new) | Old |
+| --- | --- | --- | --- | --- | --- |
+| 0 (L1) | character | none | 8 | 3 | 3 |
+| 1 (L2) | character | none | 8 | 3 | 3 |
+| 2 (L3) | word | 2 (word length 2) | 8 | 3 | 3 |
+| 3 (L4) | character | 2 | 8 | 3 | 3 |
+| 12 (L13) | character | 11 (word length 3) | 8 | 3 | 3 |
+| 14 (L15) | word | 14 (word length 4) | 8 | 4 | 4 |
+| 15 (L16) | character | 14 | 8 | 4 | 3 |
+| 16 (L17) | character | 14 | 4 | 4 | 3 |
+| 29 (L30) | word | 29 (word length 6) | 8 | 6 | 6 |
+| 30 (L31) | character | 29 | 8 | 6 | 3 |
+| 31 (L32) | character | 29 | 8 | 6 | 3 |
+| 30 (L31) | character | 29 | 4 | 4 | 3 |
+| 30 (L31) | character | 29 | 5 | 5 | 3 |
+| 31 (L32) | character | 29 | 7 | 6 | 3 |
+| 32 (L33) | word | 32 (word length 7) | 8 | 7 | 7 |
+| 61 (L62) | character | 59 (word length 11, clamped) | 8 | 8 | 3 |
+| 61 (L62) | character | 59 | 5 | 5 | 3 |
+| 62 (L63) | word | 62 (clamped) | 8 | 8 | 8 |
+| 63 (L64), `KOCH_FINAL_LEVEL` | final phase | 63 | 8 | 8 | 8 |
+| 63 (L64) | final phase | 63 | 4 | 4 | 4 |
+| 65535 (L65535) | final phase | 65535 | 8 | 8 | 8 |
+
+| ID | Criterion |
+| --- | --- |
+| AC-T88 | Rule (D-T155). Every vector of the table above shows its "Default (new)" value in row 4 (`CROW(4,"Length",l,false)`), and `Chars` shows `Learned L<shown>`. The same vectors with the level on `TX` (TX level at `TX Speed`, then a `Mode` step to `TX`) give the same values. |
+| AC-T89 | `Mode` steps and openings (D-T156). MWL 8 unless stated. (1) RX index 29, TX index 30 (the user report): the opening shows 6. A `Mode` step to `TX` shows 6, and `Chars` shows `Learned L31`. A step back to `RX` shows 6. Row 4 does not change in these two steps, so the dirty pages are `DIRTY(1,2)` (byte rule). (2) RX index 0, TX index 30: the opening shows 3. A step to `TX` shows 6, `DIRTY(1,2,4)`. A step back to `RX` shows 3, `DIRTY(1,2,4)`. (3) RX index 0, TX index 30: `VLEN(8)`, then a step to `TX`: 6. The user value is lost. (4) RX index 0, TX index 30: `Content Type` `Callsigns`, a step to `TX` (rows 4 and 5 show `-`), then `Content Type` `Random`: 6. (5) MWL 4, RX index 30, TX index 31: 4 at the opening and 4 after the step to `TX`. (6) RX index 30, TX index 0: the opening shows 6. `MWL` changed to 4 in `Settings` after that opening, then a new opening of Vary Speed: still 6 (R-T27, the value is not 0). Then a `Mode` step to `TX` and back to `RX`: 4. (7) The end screen `enter` keeps the `Length` (FT-18). |
+| AC-T90 | Sweep. For every level index 0 to 70, and 65534 and 65535, and every MWL 4 to 8, the default equals an independent model of D-T155 written in the test. The model and the D-T108 model differ exactly at the character levels 15 to 61 (D-T157). The sweep may use the first opening or the `Mode` step path. |
+| AC-T91 | Regression and gates. `firmware/test.sh` passes in full. `firmware/build.sh` passes with no `check_asm.sh` violation. Memory within 27.4, with the report of 27.7. `pre-commit run --files <changed files>` passes. An existing test changes only if it encodes the D-T108 default at a character level 15 to 61. Each changed existing test is listed with reason D-T155. The pixels of every other screen and every session stay bit-identical. |
+| AC-T92 | Protected files. Production code: only `src/modes/free_training.c` changes. No change in `inc/koch/koch.h`, `src/koch/koch.c`, `src/koch/koch_item.c`, `inc/modes/free_training.h`, `training.h`, `training.c`, `training_screen.c`, `receiving.c`, `sending.c`, `callsign`, `progress`, `settings`, `eeprom`, `stats`, `menu`, the ISR files of 24.4, `firmware/drivers/`, `firmware/VERSION`, `Tests/CMakeLists.txt`, `Tests/fakes/`. T24 does not change `test_qa_*` files (D-T43 (4)). |
+
+### 27.6 Tasks and order
+
+D13 and T24 start together: this section fixes the behavior, and D13 only records it in `ui-ux.md`. Q15 starts
+after T24 and D13. Then the final review by `architector`. W14 starts after the final review `approved`.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| D13 | `ui-ux-embedded-designer` | `ui-ux.md` 5.22.2 and every place that states the old default (U-59 below). The new V-vectors. No layout, text form or control changes. | - |
+| T24 | `c-embedded-developer` | 27.3. Developer tests for AC-T88 and AC-T89 in `test_menu_vary_speed.c`. The report of 27.7. | - |
+| Q15 | `qa-embedded` | AC-T88 to AC-T92 with an independent model, the D13 V-vectors, the fault and mutation cases below. QA updates every `test_qa_*` file that encodes the D-T108 default at a character level 15 to 61 (expected: the `default_length()` model of `test_qa_menu_vary_speed.c`), with reason D-T155. Verdict `approved`, `changes_requested` or `blocked`. | T24, D13 |
+| W14 | `technical-writer` | The user manual, the quick guide and the 0.2.0 release notes state D-T155 (D-T160). | final review `approved` |
+
+Exit rule. T24 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests that encode the D-T108 default at a character level 15 to 61 may fail. T24 lists them. Q15 updates them and
+ends with `test.sh` passing in full. If T24 must change a file of AC-T92 or a public interface, it stops and reports
+to `architector`.
+
+UX item for D13:
+
+| ID | Item | Source |
+| --- | --- | --- |
+| U-59 | The default `Length` at a character level (D-T155). Update the texts of 5.22 and 5.22.2 that say "max(Koch word length, 3)" or "a character level gives 3": the value table of the settings (section 3, the `Length` row), the 5.22 summary, the first-entry text of 5.22.2 (index 0 still gives 3), the row table of 5.22.2, the `Mode` step text, the feedback table row of UX-96 if needed, and the summary lines at the end. Record the user decision of 2026-11-13 in the decision source table. V-243: add runs at index 30 with MWL 8 (6) and 4 (4), and index 61 with MWL 8 (8). D13 also added index 31 with MWL 8 (6), for the level 3g + 1 (M53); accepted, so V-243 has four new runs. Add one V-vector for the user report: AC-T89 (1) and (2) with the frames and dirty pages. V-242 keeps its values (index 14 and index 0 do not change). | D-T155 to D-T157, AC-T88, AC-T89 |
+
+Q15 fault cases:
+
+| ID | Case |
+| --- | --- |
+| F33 | Levels 0 and 1: no length level. The default is 3 for every MWL 4 to 8. |
+| F34 | Levels 63 and 65535 with every MWL: the default equals MWL, as before. |
+| F35 | `Content Type` `Callsigns` during the `Mode` step: the hidden `Length` gets the new default (AC-T89 (4)). |
+| F36 | `MWL` changes between openings: the stored `Length` stays until a `Mode` step (AC-T89 (6)). |
+| F37 | RX and TX at different speed settings with other levels stored at other speeds: the length level comes from the level at the speed setting of the `Mode` only. |
+
+Q15 mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M53 | The step down runs once only: level 3g + 1 gives 3. |
+| M54 | The loop does not stop at 0: level 0 or 1 wraps to 65535 and gives MWL. |
+| M55 | The length level is the next word level 3g + 2 in place of 3g - 1 (level 30 gives 7). |
+| M56 | The default skips the MWL clamp, for example with an own word length formula (level 61 gives 11). |
+| M57 | The floor of 3 is dropped (level 2 gives 2). |
+| M58 | The step down also runs at a word level (level 32 gives 6). |
+| M59 | The length level uses the level of the other `Mode`. |
+
+### 27.7 T24 report
+
+The 27.4 table before and after, with the CSEG and XSEG of `free_training.c`, its `.sym` segments (DSEG, OSEG,
+ISEG, BSEG as at the baseline), the `.mem` stack line, newly linked library helpers (none expected), the stack of the
+chain through `ft_set_default_length()` and the deepest chain by name, `check_asm.sh`, `pre-commit`, the new tests,
+and the list of failing or changed existing tests with the reason.
+
+Report by `c-embedded-developer`, 2026-11-13. The baseline is commit `3075185`, built with `firmware/build.sh`
+before the change. "T24" is the working tree with the T24 change.
+
+Implementation. `ft_set_default_length()` follows the pseudocode of 27.3. The length level is a local `uint16_t`.
+SDCC keeps it in `R6`/`R7` and pushes these 2 B around each `koch_kind()` call and around `settings_get()`. No value
+goes to DSEG or OSEG, and the form needs no xdata byte. A first form kept the level in a static xdata word. It gave
++70 B of flash, above the hard limit of +64 B. So T24 does not use it. The function calls only `ft_level()`,
+`koch_kind()`, `settings_get()` and `koch_word_length()`. The comment above it states D-T155.
+
+Memory (27.4):
+
+| Resource | Baseline | T24 | Change | Target / hard limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| Flash | 33 377 B | 33 407 B | +30 B | +40 B / +64 B | Inside the target |
+| xdata | 1859 B | 1859 B | 0 B | +2 B / +3 B | Inside the target |
+| DSEG, OSEG, ISEG, bit bytes | 0 B in `free_training.c` | 0 B | 0 B | +0 B | The internal RAM map of the `.mem` file is identical |
+| Stack | 0x44, 188 B free | 0x44, 188 B free | 0 B | margin at least 64 B | See below |
+| Timer 0 ISR | unchanged | unchanged | - | no change in the ISR files | No ISR file changed |
+
+`free_training.c` (from the `.sym` file):
+
+| Segment | Baseline | T24 | Change |
+| --- | --- | --- | --- |
+| CSEG | 1762 B (0x6E2) | 1792 B (0x700) | +30 B |
+| XSEG | 12 B | 12 B | 0 B |
+| CONST | 220 B | 220 B | 0 B |
+| DSEG, OSEG, ISEG, BSEG | 0 B | 0 B | 0 B |
+
+- `.mem` line, the same before and after: `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`
+- Library helpers: the "Libraries Linked" list of the `.map` file is identical before and after: `_divuint`,
+  `_divulong`, `crtclear`, `crtxinit`, `_gptrput`, `_mulint`, `_mullong`, `_moduint`, `crtxclear`, `crtpagesfr`,
+  `crtstart`, `_gptrget`, `_startup`. No new helper. The loop decrement is `dec r6` / `dec r7` inline.
+
+Stack. The developer script of 25.7 and 26 (summed-push bound, D-T104 (2)): each function counts its largest number
+of pushes, each `lcall` adds 2 B, a tail `ljmp` adds 0 B, library helpers count as 0 B.
+
+| Chain | Baseline | T24 | Change |
+| --- | --- | --- | --- |
+| `ft_set_default_length` -> `ft_level` -> `settings_get` | 7 B | 7 B | 0 B (limit +2 B) |
+| `ft_set_default_length` -> `koch_kind` -> `koch_split` (new call) | - | 6 B | below the chain above |
+| `ft_open` -> `ft_set_default_length` -> ... | 7 B | 7 B | 0 B |
+| Deepest main-loop chain | 43 B | 43 B | 0 B |
+
+The deepest chain, the same before and after:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> sending_render -> tx_draw_input -> tx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel                                                          (43 B)
+```
+
+27.4 names 44 B for this chain. The same script gives 43 B at the baseline `3075185`, as in the T23 report of 26.
+The largest ISR frame is 16 B (`sidetone_timer0_isr` -> `keyer_service`, 25.7), so the margin is
+188 - (43 + 16) = 129 B.
+
+Checks:
+
+| Check | Result |
+| --- | --- |
+| `build.sh` | Passes. Flash 33 407 B, xdata 1859 B. |
+| `check_asm.sh` | No violations (the post-build step and a direct run). |
+| `test.sh` | 114 of 115 host tests pass, also `test_menu_vary_speed`. `test_qa_menu_vary_speed` fails (see below). `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on `free_training.c` and `test_menu_vary_speed.c`. |
+| `clang-tidy` (`-p Tests/build`) | No finding on the changed lines of `free_training.c`. The new test code has the `snprintf` and swappable-parameter findings that the existing test code of the file has too. |
+| Protected files (AC-T92) | `git diff` shows T24 changes in `src/modes/free_training.c`, `Tests/test_menu_vary_speed.c` and this section only. No `test_qa_*` file changed. |
+| Mutant run (developer) | The new tests fail on the old D-T108 form, M53, M54, M57 and M58. The file was restored, and the tests pass. |
+
+New tests in `Tests/test_menu_vary_speed.c`:
+
+| Test | AC item |
+| --- | --- |
+| `length_vectors[]`: the 21 vectors of 27.5 | AC-T88 (the table) |
+| `run_t88_rx()` -> `fresh_t88_rx_default()`: each vector at the first opening after a power-on, RX level, `Chars` `Learned L<shown>` | AC-T88 (RX) |
+| `test_t88_tx_default()`: each vector as TX level at `TX Speed`, then a `Mode` step to `TX` | AC-T88 (TX) |
+| `fresh_t89_user_report()`: RX 29, TX 30: 6, 6 with `Learned L31`, 6 again, `DIRTY(1,2)` both steps | AC-T89 (1) |
+| `fresh_t89_mode_steps()`: RX 0, TX 30: 3, 6, 3, `DIRTY(1,2,4)` both steps | AC-T89 (2) |
+| `fresh_t89_user_value_lost()`: `Length` 8, then a step to `TX`: 6 | AC-T89 (3) |
+| `fresh_t89_callsigns()`: `Callsigns`, step to `TX` (`-` rows), `Random`: 6 | AC-T89 (4) |
+| `fresh_t89_max_word_len_4()`: MWL 4, RX 30, TX 31: 4 and 4 | AC-T89 (5) |
+| `fresh_t89_max_word_len_later()`: RX 30 gives 6. MWL 4 and a new opening: 6. A step to `TX`: 3. A step back to `RX`: 4 | AC-T89 (6) |
+| `fresh_t89_end_enter()`: RX 30, default 6, a full session. MWL 4 before the end screen `enter`. Then 6 stays, `ALL_PAGES_BUT_6` | AC-T89 (7) |
+
+The MWL changes of AC-T89 (6) and (7) use `settings_set()`, the store that the `Settings` menu writes, as V-243 does.
+The file header comment and the V-243 comment name D-T155. No other comment of the file states the old
+character-level rule.
+
+Failing existing tests (Q15 updates them, D-T155):
+
+| Test | Case | Reason |
+| --- | --- | --- |
+| `test_qa_menu_vary_speed` | `test_power_on_cases` -> `fresh_default_sweep()`: level 40 with MWL 4 to 8 (5 failures) | Its `default_length()` model encodes D-T108: level 40 is a character level, the model gives 3, the firmware gives the word length of level 38 (4 to 8). |
+| `test_qa_menu_vary_speed` | `test_random_walk`: 5 `screen_is(&model_screen)` failures | The same `default_length()` model. The walk uses level 24, a character level: the model gives 3, the firmware gives 5 (word level 23). |
+
+No other test fails or changed.
+
+### 27.8 Device checks and risks
+
+| ID | Check |
+| --- | --- |
+| DC-T18 | Optional, on demand of the user. The steps of the user report: TX at a character level from L16 (for example L31), RX at another level, `Mode` steps in Vary Speed. `Length` shows the word length of the last TX word level, limited by `Max Word Length`. The change has no timing or circuit behavior, so host tests are the evidence. |
+
+| Risk | Mitigation |
+| --- | --- |
+| R-T32: a user at a character level from L16 gets longer default words than before. | User decision D-T155. The user can lower `Length` or turn `Vary Length` `On`. W14 explains the rule. |
+
+### 27.9 Final review (2026-11-13)
+
+Verdict: `approved`.
+
+Evidence that `architector` checked again on the working tree:
+
+| Check | Result |
+| --- | --- |
+| `firmware/build.sh` | Passes. Flash 33 407 B (+30 B, target +40 B). xdata 1859 B (+0 B). `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`, the same as the baseline. |
+| `.sym` of `free_training.c` | DSEG, OSEG, ISEG and BSEG 0. XSEG 12 B, as at the baseline. |
+| Generated `.asm` of `ft_set_default_length()` | The length level stays in `R6`/`R7`, pushed around `koch_kind()` and `settings_get()`. The decrement is inline. No library helper call. |
+| `firmware/test.sh` | 115 of 115 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 3 code files, `llm.md`, this document and `ui-ux.md`. |
+| AC-T92 | `git status` shows production changes only in `src/modes/free_training.c`. The other changes: `test_menu_vary_speed.c` (T24), `test_qa_menu_vary_speed.c` (Q15), `ui-ux.md` (D13), `llm.md` and this document. `firmware/VERSION` does not change. |
+
+Code review against 27.3:
+
+- `ft_set_default_length()` matches the pseudocode: it steps down while the level is not 0 and `koch_kind()` gives
+  `KOCH_KIND_CHAR`, then calls `koch_word_length()` and applies `FT_LENGTH_MIN`. It calls only public `koch.h`
+  functions and copies no level model. The callers and the moments of the call do not change (D-T156).
+- The comment states D-T155 in one line and names no task history.
+- An independent model of D-T155 and `koch.c` gives the 21 vectors of 27.5. The old and new rules differ exactly at
+  the character levels 15 to 61 (D-T157).
+
+Tests:
+
+- Developer: `test_menu_vary_speed.c` covers AC-T88 in RX (first opening after a power-on) and in TX (a real `Mode`
+  step, because `power_on_with()` resets the Mode to RX), and AC-T89 (1) to (7).
+- QA: `test_qa_menu_vary_speed.c` holds the D-T155 model and the sweep of AC-T90 (default 0..767 and
+  64768..65535, full 0..65535 with `QA_LENGTH_SWEEP=full`). M53 to M59 are killed.
+- D13: `ui-ux.md` V-243 and V-265 match 27.5 and AC-T89. The examples of the "Default `Length`" block are correct.
+
+QA findings:
+
+| Severity | Finding | Outcome |
+| --- | --- | --- |
+| Low | `run_v243()` in `test_menu_vary_speed.c` does not list the four new V-243 runs by name. | Accepted, no action. `length_vectors[]` runs the same inputs with the same expected values (index 30 with MWL 8 and 4, index 31 and index 61 with MWL 8), at the same first opening. Only the name trace is missing. |
+| Info | The 8-bit truncation mutant MX2 is killed only by the QA sweep. | Accepted. The QA sweep runs in the default suite and covers levels above 255. |
+| Info | 27.4 named 44 B for the deepest chain. | Fixed in 27.4: 43 B at the baseline, after D-T153. |
+
+Open, not blocking:
+
+- DC-T18 is optional and unverified until the user tests on the device. The change has no timing or circuit
+  behavior.
+- `firmware/VERSION` stays 0.2.0 (D-T160).
+- W14 can start. The W14 brief of 27.6 stands.

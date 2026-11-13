@@ -72,6 +72,7 @@ Status of the content:
 | Plan "`TX Char Marker` setting for the Sending bar" (approved by the user, 2026-11-03) | User decisions: the label `TX Char Marker`, the choice texts `Off` and `On`, default `On`. It is the last item of `Settings > Training`, after `Show CW Code`. Sending only. With `Off`, the bar under the next character of a word item does not show while the user keys. A result with a wrong check (a wrong character, `Wrong: pause too long`, the third wrong attempt, a skip) always shows the bar under the failed character. A correct result and a character item show no bar. The setting is read once at the mode start. Storage: one bit that means "marker hidden", so 0 gives `On` (`menu_subsystem_spec.md` section 20). `ui-ux-embedded-designer` chose the choice order, the field width and the screens (UX-79 to UX-81). The user changed the Item rule of `Off` on 2026-11-04 (next row, UX-82). |
 | User feedback on the device for `TX Char Marker` (2026-11-04) | Verbatim: "At least for me not really clear when I can start my retry of wrong sending, moving the char indicator to the first char was totally clear for me. I suggest to always show the indicator for the first char." User decision: with `Off`, Sending shows the bar under the first character of a word item while the user has keyed no character of the attempt (Item, nothing accepted yet). This covers the start of every word item and every retry after a wrong result. After the first correct character, the bar goes off for the rest of the attempt. `On`, the result rules, character items and Receiving do not change (UX-82). |
 | User decisions of 2026-11-11 (grilling session, `training_spec.md` section 24, D-T105 to D-T125) | The Free Training program `Vary Speed`. Its place is under `Callsigns`. The decisions give the title, the rows, their values and defaults, and the `-` rows with Content Type `Callsigns`. They give the Length default and its reset at each Mode step. The "no digit learned" rule applies to Callsigns content only. The item speed is 5 WPM to the speed setting. The header shows `Vary Speed` and the item speed pair. The free end screen is that of Callsigns. `ui-ux-embedded-designer` chose the layout, the message place, the header columns and the `Content Type` pixels (UX-92 to UX-100). |
+| User decision of 2026-11-13 (`training_spec.md` section 27, D-T155 to D-T157) | The default `Length` of the Vary Speed screen at a character level. It comes from the last word level at or below the level: for index 3g or 3g + 1 with g >= 1, the word level 3g - 1. `Max Word Length` still clamps it, and it is never below 3. Index 0 and 1 give 3. Word levels and the final word phase do not change. So only the character levels with index 15 to 61 (L16 to L62) change. Each `Mode` step and the first opening after a power-on still set `Length` (D-T108, R-T27). Cause: a user report. At TX level L31, a `Mode` step from `RX` to `TX` changed `Length` from 6 to 3. No layout, text, control or redraw rule changes (U-59, section 5.22.2, V-243, V-265). |
 | `references/internal/training_spec.md` (owner `architector`) | Interface contract of the training modes: Koch tables, level model, item generation, player, progress record, session engine. This file gives the visible and audible behaviour. If the two differ, report it to `architector`. |
 | `firmware/inc/buttons/buttons.h` | Button events: press, repeat (`prev`, `next`), long (`menu/back`, `prev`, `next`, and `enter` in tap mode only, `training_spec.md` D-T28). There is no release event. In tap mode, the press event comes at the release. |
 | `firmware/inc/cw/keyer.h`, `firmware/inc/cw/morse.h` | Keyer events (DIT and DAH at the end of a mark, CHAR_GAP, WORD_GAP, OVERFLOW). Prosign codes and `morse_format()` texts. |
@@ -288,7 +289,7 @@ the value changes.
 | Vary Speed screen | `Mode` | choice (section 5.22.2, UX-93) | `RX`, `TX` | 2 | `RX` (user) |
 | Vary Speed screen | `Chars` | choice (UX-86, UX-93) | `Learned L<n>`, `Full` | 14 | `Learned L<n>` (user) |
 | Vary Speed screen | `Content Type` | choice (UX-93, UX-95) | `Random`, `Callsigns` | 9 | `Random` (user) |
-| Vary Speed screen | `Length` | value (UX-93, UX-94) | `3` .. `8`, step 1. `-` with Content Type `Callsigns` | 1 | max(Koch word length, 3) of the Mode (user, `training_spec.md` D-T108) |
+| Vary Speed screen | `Length` | value (UX-93, UX-94) | `3` .. `8`, step 1. `-` with Content Type `Callsigns` | 1 | max(Koch word length of the length level, 3) of the Mode. At a character level, the length level is the last word level below it (user, `training_spec.md` D-T108, D-T155, section 5.22.2) |
 | Vary Speed screen | `Vary Length` | choice (UX-93, UX-94) | `On`, `Off`. `-` with Content Type `Callsigns` | 3 | `On` (user) |
 
 Order of the items in each list is the order in this table. Choice order (prev = towards the first entry, next =
@@ -2932,9 +2933,11 @@ The user decisions that this section takes as fixed:
   - `Length`: `3` to `8`.
   - `Vary Length`: `On`, `Off` in this order. Default `On`.
 - With Content Type `Callsigns`, `Length` and `Vary Length` show `-`, and the focus skips them (D-T109).
-- The default Length is max(Koch word length of the Mode at its speed, 3). Each `Mode` step sets it again. The first
-  opening after a power-on sets it (D-T108). All values stay in RAM until a power-off. They are separate from the
-  values of Callsigns (D-T107).
+- The default Length is max(Koch word length of the length level, 3). The length level comes from the level of the
+  Mode at its speed. At a word level, it is that level. At a character level, it is the last word level below it
+  (D-T155, user decision 2026-11-13). L1 and L2 have no word level below them, so they give 3. Each `Mode` step sets
+  `Length` again. The first opening after a power-on sets it (D-T108). All values stay in RAM until a power-off.
+  They are separate from the values of Callsigns (D-T107).
 - With Learned, no digit learned and Content Type `Callsigns`, the start is blocked. The message is the two lines of
   UX-87. Random never blocks (D-T112).
 - Each item gets an item speed from 5 WPM to the speed setting of the mode. A replay and a retry keep it
@@ -2997,7 +3000,8 @@ The vectors do not check its dirty pages, except for a press with no effect (no 
 The screen is the first state of the Vary Speed mode screen. The engine phase is IDLE. No session runs: no player,
 no keyer, no sound. Tap mode is off. The tip of the paddle socket is `enter`.
 
-First entry after a power-on. The RX level is L1 (index 0, a character level), so the default Length is 3. The
+First entry after a power-on. The RX level is L1 (index 0, a character level with no word level below it), so the
+default Length is 3. The
 focus is on `Start`:
 
 ```
@@ -3046,7 +3050,7 @@ Value texts:
 | 1 | `Mode` | `RX`, `TX` | 2 | `RX` |
 | 2 | `Chars` | `Learned L<n>`, `Full` | 14 | `Learned L<n>` |
 | 3 | `Content Type` | `Random`, `Callsigns` | 9 | `Random` |
-| 4 | `Length` | `3`, `4`, `5`, `6`, `7`, `8` | 1 | max(Koch word length, 3) of the Mode (FT-14) |
+| 4 | `Length` | `3`, `4`, `5`, `6`, `7`, `8` | 1 | From the level of the Mode, see "Default `Length`" below (FT-14, D-T155) |
 | 5 | `Vary Length` | `On`, `Off` | 3 | `On` |
 
 - `Random`: random words of the characters of `Chars`. `Callsigns`: callsigns of section 5.21. The value
@@ -3055,6 +3059,17 @@ Value texts:
   gets 3 to `Length` characters. The screen has no extra text for this. The user manual explains it (W12).
 - Fit rule (section 5.3): `Mode` 4 of 18, `Chars` 5 of 6, `Length` 6 of 19, `Vary Length` 11 of 17 allowed.
   `Content Type` is the exception of UX-95.
+
+Default `Length` (`training_spec.md` D-T108, D-T155, FT-14, user decision 2026-11-13):
+
+- L is the earned level of the `Mode` at the speed of that mode. The length level is L itself at a word level or in
+  the final word phase. At a character level (index 3g or 3g + 1, g >= 1), it is the word level 3g - 1. That is the
+  last word level below L.
+- The default is the Koch word length of the length level. `Max Word Length` clamps it, and it is at least 3.
+  L1 and L2 (index 0 and 1) have no word level below them. They give 3.
+- Examples with `Max Word Length` 8: L1 gives 3. L15 and L16 give 4. L30, L31 and L32 give 6. L33 gives 7. L62
+  gives 8. With `Max Word Length` 4, L31 gives 4.
+- So the default at a character level is never shorter than the words of the word level before it.
 
 `-` for a row that the content type does not use (UX-94):
 
@@ -3085,7 +3100,9 @@ Value controls (UX-96). These are the controls of Callsigns (UX-85) and of a lis
 - `enter` or `menu/back` ends edit mode and keeps the value. A `menu/back` press in edit mode does not leave the
   screen.
 - A `Mode` step redraws, in the same frame: the `Mode` value, the level in `Learned L<n>` (with Learned), and the
-  `Length` value (with `Random`). `Length` always gets the default of the new mode. A value that the user set is
+  `Length` value (with `Random`). `Length` always gets the default of the new mode ("Default `Length`" above). The
+  default of the new mode can equal the value before the step. Then row 4 does not change (V-265). A value that the
+  user set is
   lost.
 - A `Content Type` step redraws rows 4 and 5 in the same frame: their values, or `-`.
 - The stored `Length` does not follow a later level change in Koch training. Only a `Mode` step or the first
@@ -4959,7 +4976,7 @@ Notation:
 | V-240 | `VCFG`. `prev`, `prev` (focus `Length`). `enter`. `prev`. `next` 5 times. `next`. Hold `prev` from t = 0 for 1000 ms. Release. `enter`. | After `enter`: `EDIT(4,1)` (band x 101-127, y 33-39, the pixels with y = 32 off for x 101-127). `TEXT(4,0,"Length")` in normal video. `TEXT(4,22,"3",inv)`, the cell (4,20) is blank inside the band, `TEXT(4,24,">",inv)`. `DIRTY(4)`. `prev`: `DIRTY()`. The 5 `next`: `4`, `5`, `6`, `7`, `8`, each `DIRTY(4)`. At `4` to `7`: `TEXT(4,20,"<",inv)` and `TEXT(4,24,">",inv)`. At `8`: `TEXT(4,20,"<",inv)`, and the cell (4,24) is blank inside the band. Sixth `next`: `DIRTY()`. Hold: at 0 `7`, at 400 `6`, at 480 `5`, at 560 `4`, at 640 `3`, later no change. `enter`: `CROW(4,"Length","3",true)`, `DIRTY(4)`. Rows 1-3 and 5 never change. (UX-96, FT-16) |
 | V-241 | `VCFG`. `prev` (focus `Vary Length`). `enter`. `next`. `next`. `prev`. `next`. `menu/back`. | After `enter`: `EDIT(5,3)` (band x 91-127, y 41-47, the pixels with y = 40 off for x 91-127). `TEXT(5,0,"Vary Length")` in normal video. `TEXT(5,21,"On",inv)`, the cell (5,18) is blank inside the band, `TEXT(5,24,">",inv)`, `DIRTY(5)`. `next`: `TEXT(5,20,"Off",inv)`, `TEXT(5,18,"<",inv)`, the cell (5,24) is blank inside the band, `DIRTY(5)`. Second `next`: `DIRTY()`. `prev`: `On`. `next`: `Off`. `menu/back`: `CROW(5,"Vary Length","Off",true)`, `DIRTY(5)`. The screen stays. No EEPROM access. (UX-96, UX-79) |
 | V-242 | `EARN(RX, 14)`, TX index 0 at `TX Speed`. `VCFG`, as the first entry of the test process. `VLEN(7)`. `next` (focus `Mode`), `enter`, `next`, `prev`, `enter`, `prev`. `VTYPE CS`. `next`, `enter`, `next`, `enter`, `prev`. `VTYPE RANDOM`. | Opening: `VCFGV("RX","Learned L15","Random","4","On",START)`. Index 14 is a word level with Koch word length 4. After `VLEN(7)`: `CROW(4,"Length","7",false)`. Mode `next`: `TEXT(1,21,"TX",inv)`, `CROW(2,"Chars","Learned L1",false)` and `CROW(4,"Length","3",false)` in the same frame, `DIRTY(1,2,4)`. `prev`: `RX`, `Learned L15` and `Length` `4` (not `7`), `DIRTY(1,2,4)`. `enter`: `DIRTY(1)`. After `VTYPE CS`: rows 4 and 5 show `-`. The Mode step to TX: `Learned L1`, rows 4 and 5 stay `-`, `DIRTY(1,2)`. After `VTYPE RANDOM`: `CROW(4,"Length","3",false)`, the default of TX, and `CROW(5,"Vary Length","On",false)`. (UX-96, D-T108, FT-14, `training_spec.md` M26) |
-| V-243 | Default `Length` at the first entry of a test process, Mode RX. Each line is a new run: `EARN(RX, 0)`. `EARN(RX, 2)`. `EARN(RX, 14)`. `EARN(RX, 29)` with `Max Word Length` 5, and with 8. `EARN(RX, 65534)` with `Max Word Length` 8, and with 4. New run: `EARN(TX, 20)`, `EARN(RX, 0)`, `VCFG`, `VMODE TX`. | `CROW(4,"Length",l,false)`. Index 0: `l` = `3` (a character level). Index 2: `3` (word length 2, the floor of 3). Index 14: `4`. Index 29: `5`, and `6` with 8. Index 65534: `8`, and `4` with 4. `Chars` shows `Learned L1`, `L3`, `L15`, `L30` and `L65535`. Last run: `3` at the opening, `5` after `VMODE TX`. (FT-14, D-T108, `training_spec.md` M27) |
+| V-243 | Default `Length` at the first entry of a test process, Mode RX. Each line is a new run: `EARN(RX, 0)`. `EARN(RX, 2)`. `EARN(RX, 14)`. `EARN(RX, 29)` with `Max Word Length` 5, and with 8. `EARN(RX, 30)` with `Max Word Length` 8, and with 4. `EARN(RX, 31)` with `Max Word Length` 8. `EARN(RX, 61)` with `Max Word Length` 8. `EARN(RX, 65534)` with `Max Word Length` 8, and with 4. New run: `EARN(TX, 20)`, `EARN(RX, 0)`, `VCFG`, `VMODE TX`. | `CROW(4,"Length",l,false)`. Index 0: `l` = `3` (a character level with no word level below it). Index 2: `3` (word length 2, the floor of 3). Index 14: `4`. Index 29: `5`, and `6` with 8. Index 30 (a character level, length level 29): `6` with 8, and `4` with 4. Index 31 (a character level, two steps down to 29): `6`. Index 61 (a character level, length level 59, word length 11): `8`. Index 65534: `8`, and `4` with 4. `Chars` shows `Learned L1`, `L3`, `L15`, `L30`, `L31`, `L32`, `L62` and `L65535`. Last run: `3` at the opening, `5` after `VMODE TX`. (FT-14, D-T108, D-T155, `training_spec.md` AC-T88, M27, M53, M55, M56) |
 | V-244 | `VCFG`. `VMODE TX`, `VCHARS FULL`, `VLEN(6)`, `VVARY OFF`. `menu/back`. `enter`. `menu/back`. `prev`. `enter`. `MODE TX` (Callsigns). `menu/back`. `next`. `enter`. `VTYPE CS`. `menu/back`. `enter`. | First `menu/back`: `FTLIST2`. `enter`: `VCFGV("TX","Full","Random","6","Off",START)`. `menu/back`: `FTLIST2`. `prev`: `FTLIST`. `enter`: `CFGV("RX","Learned L1",START)`. After `MODE TX` and `menu/back`: `FTLIST`. `next`, `enter`: `VCFGV("TX","Full","Random","6","Off",START)`: the Callsigns step changed no Vary Speed value. Last `enter`: `VCFGV("TX","Full","Callsigns","-","-",START)`. No EEPROM erase or write. D-64 checks the reset at a power-off. (D-T107, FT-13, `training_spec.md` M29) |
 | V-245 | Each run starts in a new test process. `VCFG` (RX index 0). `VTYPE CS`. `enter`. `enter`. `prev`. `enter`. `prev`. `enter`. `next`, `next`, `next`. `enter`. Run 2: `VCFG`, `VTYPE CS`, `enter`. `next`, `enter`, `next`. `enter`, `prev`, `enter`. Run 3: `VCFG`, `VTYPE CS`, `enter`. `next`, `next`, `enter`, `next`. `enter`, `prev`, `prev`, `enter`. | First `enter`: rows 0-3 as `VCFGV("RX","Learned L1","Callsigns","-","-",START)`, `VNODIGIT`, `STARTBTN`, `DIRTY(4,5)`. Engine phase IDLE. No player call, no keyer start. Tap mode off. Second `enter`: `DIRTY()`. `prev`: focus `TYPE`, `VNODIGIT` stays, `DIRTY(3,7)`. `enter`: `CTEDIT("Callsigns")`, `VNODIGIT` stays, `DIRTY(3)`. `prev`: `CTEDIT("Random")`, `CROW(4,"Length","3",false)`, `CROW(5,"Vary Length","On",false)`, `DIRTY(3,4,5)`. `enter`: `DIRTY(3)`. The `enter` on `Start`: a session starts (`Random` never blocks). `VHDR("RX",1)`, `KEYS("K","M","","")`. Tap mode on. Run 2: the Mode step to TX: rows 4 and 5 show `-` again, row 2 stays `Learned L1`, `DIRTY(1,4,5)`. The `enter` on `Start`: `VNODIGIT`, `DIRTY(4,5)` (TX index 0 blocks too). Run 3: the `Chars` step to `Full`: rows 4 and 5 show `-`, `DIRTY(2,4,5)`. The `enter` on `Start`: a session with callsign items starts, `VHDR("RX",1)`, `KEYS` of the whole set of 40 characters. (UX-97, D-T112, FT-16, FT-17, `training_spec.md` F13, M25) |
 | V-246 | Each run starts in a new test process. For each mode `m` (RX, TX): `EARN(m, 23)` and `EARN(m, 24)` in two runs. `VCFG`, Mode `m`, `VTYPE CS`, then `enter` on `Start`. New run: `EARN(m, 23)` with `Random`, `enter`. | Index 23: `Learned L24`, `VNODIGIT`. Index 24: `Learned L25`, a session starts. Index 23 with `Random`: a session starts. So `L25` in `NODIGIT` holds for Vary Speed too. (UX-97, D-T112) |
@@ -5010,6 +5027,20 @@ Notation:
 
 Updated vectors of section 9.10 (UX-103): V-247, V-248 and V-249 now show the band. Their changes are in their rows.
 V-252 does not change: `FTLIST2` checks `BODYOFF(3,7)`, so the band is gone after the leave.
+
+### 9.12 Default `Length` tests (section 5.22.2, U-59)
+
+These tests use the probes and the notation of sections 9, 9.4, 9.9 and 9.10. The rule is `training_spec.md` D-T155
+(user decision 2026-11-13). V-243 has more first-opening values. The vectors and the dirty pages are binding for T24
+and Q15 (`training_spec.md` 27.5).
+
+The other vectors of sections 9.10 and 9.11 do not change. Except V-243, they check `Length` only at index 0 and 14,
+and at no character level from index 15 to 61. V-246 opens index 24, a character level, but with Content Type
+`Callsigns`, so `Length` shows `-` there. V-242 keeps its values: index 14 and index 0 do not change.
+
+| ID | Setup / action | Expected result |
+| --- | --- | --- |
+| V-265 | The user report (`training_spec.md` AC-T89 (1) and (2)). `Max Word Length` 8. Each run starts in a new test process. Run 1: `EARN(RX, 29)`, TX index 30 at `TX Speed`. `VCFG`. `next` (focus `Mode`), `enter`, `next`, `prev`, `enter`, `prev`. Run 2: `EARN(RX, 0)`, TX index 30 at `TX Speed`. The same steps. | Run 1. Opening: `VCFGV("RX","Learned L30","Random","6","On",START)`. Mode `next`: `TEXT(1,21,"TX",inv)`, `CROW(2,"Chars","Learned L31",false)` and `CROW(4,"Length","6",false)` in the same frame, `DIRTY(1,2)`. Index 30 is a character level. Its length level is 29, with word length 6. Row 4 keeps its bytes, so page 4 stays clean. `prev`: `TEXT(1,21,"RX",inv)`, `Learned L30` and `Length` `6`, `DIRTY(1,2)`. `enter`: `DIRTY(1)`. Run 2. Opening: `VCFGV("RX","Learned L1","Random","3","On",START)`. Mode `next`: `TX`, `Learned L31` and `Length` `6` in the same frame, `DIRTY(1,2,4)`. `prev`: `RX`, `Learned L1` and `Length` `3`, `DIRTY(1,2,4)`. `enter`: `DIRTY(1)`. The D-T108 rule gives `3` at index 30, so a firmware with that rule fails both runs. (UX-96, D-T155, D-T156, `training_spec.md` AC-T89) |
 
 ## 10. Durable decisions
 
@@ -5104,7 +5135,7 @@ V-252 does not change: `FTLIST2` checks `BODYOFF(3,7)`, so the band is gone afte
 | UX-93 | Vary Speed configuration screen (U-46, section 5.22.2). Title `Vary Speed`. Rows 1-5: `Mode` (fw 2), `Chars` (fw 14), `Content Type` (fw 9), `Length` (fw 1), `Vary Length` (fw 3), in the order of D-T107. Row 6 blank, row 7 `Start` with the band of the training start screen (x 47-81). Six focus places. With Content Type `Callsigns`, four places: `Mode`, `Chars`, `Content Type`, `Start`. A press wraps, a repeat stops at `Mode` or `Start`. Each opening puts the focus on `Start` with edit mode off and no message. | The layout of Callsigns with three more rows, so the user knows the screen. Rows 1-2 are equal on both screens. `Start` stays in row 7. From the end screen, a new session is `enter` and `enter`, as in Callsigns. All rows fit in rows 1-5 with no scroll. | A scrolled list of rows (a hidden row and a scroll mark on a mode screen). `Start` in row 6 (the band of the start screen is in row 7). The focus on `Mode` at each opening (UX-84). |
 | UX-94 | Rows that the content type does not use (U-46, section 5.22.2, D-T109). With Content Type `Callsigns`, `Length` and `Vary Length` keep their label in normal video. They show `-` in column 22 (x 112-116, ink x 112-115 in y `8r + 4`). The focus skips them. The stored values stay. `-` is not a value of the edit order. | The rows keep their place, so the screen does not jump at a `Content Type` step. `-` says "not used" with one cell and no new word. The skip makes the rows unreachable, so `-` never looks like a value to edit. | A blank value (looks like a draw fault). `Off` (reads as a real value of `Vary Length`). `n/a` (a new lower-case text). Rows that go away (the rows below move, and `Start` moves). |
 | UX-95 | `Content Type` row (U-46, D-T124, section 5.22.3): the only exception of the fit rule of section 5.3. Browse mode as every row: label in cells 0-11, value right-aligned to column 22. Edit mode: the markers and the band of fw 8. `<` in column 13 (x 67-71), band x 66-127, y 25-31, gap line y 24 off for x 66-127. The pixels x 62-65 in y 24-31 stay off. The value keeps fw 9: `Callsigns` in cells 14-22, `Random` in cells 17-22. `<` (only with `Callsigns`) stands next to the value with 1 px of band between their ink. | The fit rule keeps the label apart from the band. Here it keeps 5 px of blank between the label ink (x 60) and the band (x 66). The cost moves to the marker, which is inside the band and shows only for one value. `<C` reads as a marker before a word. The label is a user decision (Q-T4). | The standard fw 9 field: band from x 61, which touches the `e` of `Type` (the label and the band merge). A band from x 62 with `<` in column 12: 1 px between the label and the band. A shorter label such as `Content` or `Items` (a user decision, Q-T4). A short value such as `Calls` (a new short form). |
-| UX-96 | Value controls of the Vary Speed screen (U-46, section 5.22.2, FT-16). The rows act as the choice rows of Callsigns (UX-85). `Length` steps by 1 in 3..8. `Vary Length` steps `On`, `Off`. No wrap. The markers follow UX-4. A `Mode` step redraws the `Mode` value, the level of `Learned L<n>` (Learned) and `Length` (`Random`) in one frame. `Length` gets the default of the new mode. A `Content Type` step redraws rows 4 and 5 in the same frame. | One grammar for every choice in the device. The user sees each effect of a step in the frame of the step, so a changed `Length` is never a surprise later. | A `Length` that keeps the user value at a `Mode` step (the user decision D-T108). A wrap from `8` to `3` (values never wrap, UX-13). |
+| UX-96 | Value controls of the Vary Speed screen (U-46, section 5.22.2, FT-16). The rows act as the choice rows of Callsigns (UX-85). `Length` steps by 1 in 3..8. `Vary Length` steps `On`, `Off`. No wrap. The markers follow UX-4. A `Mode` step redraws the `Mode` value, the level of `Learned L<n>` (Learned) and `Length` (`Random`) in one frame. `Length` gets the default of the new mode (section 5.22.2, D-T155). A `Content Type` step redraws rows 4 and 5 in the same frame. | One grammar for every choice in the device. The user sees each effect of a step in the frame of the step, so a changed `Length` is never a surprise later. | A `Length` that keeps the user value at a `Mode` step (the user decision D-T108). A wrap from `8` to `3` (values never wrap, UX-13). |
 | UX-97 | "No digit learned" message on the Vary Speed screen (U-47, section 5.22.4). The two lines of UX-87 with no change, in rows 4 and 5, in place of the `Length` and `Vary Length` rows. It shows only with Content Type `Callsigns`. Then those rows show only `-` and are not focus places. A value step of `Mode`, `Chars` or `Content Type`, or an exit, clears it. Then the rows show again. A focus step and edit mode keep it. No sound. | The same rows and text as in Callsigns. The message hides only rows with no information and no focus. It stays next to the three rows that can remove its reason. | Row 6 only (one line, and the text keeps two lines). A message screen with `OK` (rejected in UX-87). Rows 1-2 (they hide the values that the user must change). A shorter text (fixed by the user decision). |
 | UX-98 | Header of a Vary Speed session (U-48, section 5.22.5). `Vary Speed` in columns 9-18 in place of `L<level>`. The speed field from column 3 shows `<w>/<e>`: the item speed and min(effective speed setting, item speed), 3 to 5 cells. The item field `<i>/20` ends in column 24. Between the name and the item: 1 blank cell at `10/20` to `20/20`, 2 at `1/20` to `9/20`. The longest header `RX 50/50 Vary Speed 20/20` has 25 cells. The pair changes at the start of each pause, with the item number. | The program name keeps the place of Callsigns and the level, so the user finds it at the same place. A change of the speed field width does not move the program column. The pair is the speed that the user hears. 25 columns with the fixed name and item column give 1 blank cell at most. | The program name directly after the speed field (it moves from item to item). A short form `VarySpeed` or `Vary Spd` (the user fixed `Vary Speed`). The speed setting in place of the item speed (not the speed that plays). |
 | UX-99 | Redraw budget of the Vary Speed screen (U-49, section 5.22.7). The table of 5.22.7 is binding. A page that a step changes stays dirty. A later write of the step that gives the old byte back does not clean it (`training_spec.md` D-T103 (1)). So a step writes the parts with no change with their final pixels only, with no clear. Only the rows that gain or lose the focus are cleared. An opening changes pages 0-5 and 7. A step changes at most 4 pages. | The page list follows from the pixels, with no page list in the code. A step stays short during the 80 ms repeat. The same rule as Callsigns (UX-91, C-1). | A full clear and redraw at each step (all content pages dirty). Pages marked by hand (rejected in UX-70). |
@@ -5333,7 +5364,8 @@ Resolved by the user on 2026-11-11 (grilling session, `training_spec.md` section
 - The configuration screen has `Mode`, `Chars`, `Content Type` (`Random`, `Callsigns`), `Length` (`3` to `8`) and
   `Vary Length` (`On`, `Off`), then `Start`. The values stay in RAM until a power-off, separate from Callsigns.
 - With Content Type `Callsigns`, `Length` and `Vary Length` show `-`, and the focus skips them.
-- The default Length comes from the Koch word length of the Mode, at least 3. Each `Mode` step sets it again.
+- The default Length comes from the Koch word length of the Mode, at least 3. Each `Mode` step sets it again. The
+  user changed the rule at a character level on 2026-11-13 (below).
 - With Learned and no digit, Callsigns content blocks with the message of Callsigns. Random never blocks.
 - The session, the free end screen and the leave paths are those of Callsigns. The header shows `Vary Speed` and the
   item speed pair.
@@ -5346,6 +5378,12 @@ Resolved by the user on 2026-11-12 (`training_spec.md` section 26, UX-101 to UX-
   its pair. Koch and Callsigns sessions do not change.
 - `ui-ux-embedded-designer` chose the rows (Receiving row 5, Sending row 6), the text `<w>/<e> WPM`, the shape and the
   rule of the Sending answer state (UX-104).
+
+Resolved by the user on 2026-11-13 (`training_spec.md` section 27, D-T155 to D-T157, U-59):
+
+- At a character level, the default Length of Vary Speed comes from the last word level below that level.
+  `Max Word Length` clamps it, and it is at least 3. L1 and L2 give 3. Word levels and the final word phase do not
+  change. The `Mode` step and power-on rules do not change (section 5.22.2, V-243, V-265).
 
 Resolved by the user after the training specification:
 

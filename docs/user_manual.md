@@ -1569,7 +1569,10 @@ The default `Length` comes from your earned level in the mode of `Mode`, at the 
 
 - If your level is a word level, the default is the word length of that level. If that length is below 3, the
   default is 3.
-- If your level is a character level, the default is 3.
+- If your level is a character level, the default is the word length of the last word level below your level. If
+  that length is below 3, the default is 3. Example: your `TX` level is L31, a character level, and
+  `Max Word Length` is 8. The last word level below it is L30, with words of 6 characters. So the default is 6.
+- At L1 and L2, there is no word level below your level. The default is 3.
 - `Max Word Length` limits the word length of the levels. So it also limits the default. Example: at L64 and higher,
   the words of a level have `Max Word Length` characters. Then the default is `Max Word Length`.
 

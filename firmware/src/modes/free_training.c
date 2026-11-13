@@ -141,9 +141,14 @@ static uint16_t ft_level(void) {
                         (uint8_t)settings_get(FT_SPEED_ID(ft_values[FT_SLOT(FT_MODE_ROW)])));
 }
 
-/* FT-14: the Koch word length of the Mode at its speed; a character level gives 0, so the floor of 3 applies. */
+/* FT-14 (D-T155): the Koch word length of the last word level at or below the level of the Mode, at least 3. */
 static void ft_set_default_length(void) {
-  ft_work = koch_word_length(ft_level(), (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN));
+  uint16_t level = ft_level();
+
+  while ((level != 0U) && (koch_kind(level) == KOCH_KIND_CHAR)) {
+    --level;
+  }
+  ft_work = koch_word_length(level, (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN));
   if (ft_work < FT_LENGTH_MIN) {
     ft_work = FT_LENGTH_MIN;
   }

@@ -11,8 +11,13 @@
  * focus, edit mode, message) runs beside a random walk of real events: after each event the frame equals the model
  * frame, the dirty pages equal the changed pages (UX-99), and a whole-screen draw gives the same frame. The cases of
  * the first opening after a power-on run in child processes, so each starts from the C start-up values.
+ *
+ * The default Length follows D-T155 (training_spec.md section 27: AC-T88 to AC-T90, F33 to F37, mutants M53 to M59;
+ * ui-ux.md 5.22.2, V-243 and V-265): at a character level it comes from the last word level at or below it. The model
+ * of D-T155 here is typed from the spec and calls no Koch function.
  */
 
+#include <stdlib.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -49,10 +54,46 @@ static uint8_t value_min(uint8_t row) { return (row == QVN_ROW_LENGTH) ? QVM_LEN
 
 static uint8_t value_max(uint8_t row) { return (row == QVN_ROW_LENGTH) ? QVM_LENGTH_MAX : 1U; }
 
-/* FT-14: max(koch_word_length(level of the Mode at its speed, Max Word Length), 3). */
-static uint8_t default_length(const screen_t* screen, uint8_t mode) {
-  const uint8_t length = koch_word_length(screen->levels[mode], (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN));
+/* ---------- Default Length model (D-T155, section 6 of training_spec.md) ---------- */
+
+#define MODEL_FINAL_LEVEL 63U /* KOCH_FINAL_LEVEL for 43 characters (D-T3) */
+
+static bool model_is_char_level(uint16_t level) { return (level < MODEL_FINAL_LEVEL) && ((level % 3U) != 2U); }
+
+/* Section 6: the word length of a word level, 0 at a character level. Max Word Length clamps to 2..8. */
+static unsigned model_word_length(uint16_t level, unsigned max_word_len) {
+  const unsigned max = (max_word_len < 2U) ? 2U : ((max_word_len > 8U) ? 8U : max_word_len);
+  unsigned length;
+  if (model_is_char_level(level)) {
+    return 0U;
+  }
+  if (level >= MODEL_FINAL_LEVEL) {
+    return max;
+  }
+  length = 2U + (level / 3U) / 2U;
+  return (length < max) ? length : max;
+}
+
+/* D-T155: the length level is L at a word level, 3g - 1 at a character level 3g or 3g + 1 (g >= 1), none at 0, 1. */
+static unsigned model_default(uint16_t level, unsigned max_word_len) {
+  unsigned length = 0U;
+  if (!model_is_char_level(level)) {
+    length = model_word_length(level, max_word_len);
+  } else if (level >= 3U) {
+    length = model_word_length((uint16_t)(3U * (level / 3U) - 1U), max_word_len);
+  }
   return (length < QVM_LENGTH_MIN) ? QVM_LENGTH_MIN : length;
+}
+
+/* D-T108, for AC-T90 only: the word length of L itself, at least 3. */
+static unsigned model_old_default(uint16_t level, unsigned max_word_len) {
+  const unsigned length = model_word_length(level, max_word_len);
+  return (length < QVM_LENGTH_MIN) ? QVM_LENGTH_MIN : length;
+}
+
+/* FT-14 with D-T155: the default of the level of @p mode at its speed. */
+static uint8_t default_length(const screen_t* screen, uint8_t mode) {
+  return (uint8_t)model_default(screen->levels[mode], settings_get(SETTINGS_ID_MAX_WORD_LEN));
 }
 
 /* FT-3: Full 40; Learned the learned count of the Mode level, capped at 40. */
@@ -377,10 +418,20 @@ static void fresh_mode_step_default(void) {
   TEST_ASSERT(menu_row_is(2, "Chars", "Learned L21", false));
 }
 
-/* AC-T72 (3), M27: every level kind and every Max Word Length of the settings range give the FT-14 default. */
+/*
+ * AC-T72 (3), M27, AC-T90 (first opening), F33, F34: levels 0 to 70, 100, 1000, 65534 and 65535 with every Max Word
+ * Length of the settings range give the default of D-T155 at the first opening.
+ */
 static void fresh_default_sweep(void) {
-  static const uint16_t levels[] = {0U, 1U, 2U, 3U, 5U, 8U, 14U, 20U, 29U, 40U, 62U, 63U, 100U, 1000U, 65534U};
+  static uint16_t levels[75];
   unsigned index;
+  for (index = 0U; index <= 70U; ++index) {
+    levels[index] = (uint16_t)index;
+  }
+  levels[71] = 100U;
+  levels[72] = 1000U;
+  levels[73] = 65534U;
+  levels[74] = 65535U;
   for (index = 0U; index < sizeof(levels) / sizeof(levels[0]); ++index) {
     uint16_t max_word;
     for (max_word = settings_min(SETTINGS_ID_MAX_WORD_LEN); max_word <= settings_max(SETTINGS_ID_MAX_WORD_LEN);
@@ -420,9 +471,10 @@ static void test_power_on_cases(void) {
     unsigned length;
     const char* chars;
   } cases[] = {
-      {0U, 5U, 3U, "Learned L1"},         {2U, 5U, 3U, "Learned L3"},   {14U, 5U, 4U, "Learned L15"},
-      {29U, 5U, 5U, "Learned L30"},       {29U, 8U, 6U, "Learned L30"}, {65534U, 8U, 8U, "Learned L65535"},
-      {65534U, 4U, 4U, "Learned L65535"},
+      {0U, 5U, 3U, "Learned L1"},         {2U, 5U, 3U, "Learned L3"},         {14U, 5U, 4U, "Learned L15"},
+      {29U, 5U, 5U, "Learned L30"},       {29U, 8U, 6U, "Learned L30"},       {30U, 8U, 6U, "Learned L31"},
+      {30U, 4U, 4U, "Learned L31"},       {31U, 8U, 6U, "Learned L32"},       {61U, 8U, 8U, "Learned L62"},
+      {65534U, 8U, 8U, "Learned L65535"}, {65534U, 4U, 4U, "Learned L65535"},
   };
   unsigned index;
   run_fresh(fresh_first_entry, "V-235");
@@ -435,6 +487,371 @@ static void test_power_on_cases(void) {
   }
   run_fresh(fresh_mode_step_default, "V-243 Mode step");
   fresh_default_sweep();
+}
+
+/* ---------- Default Length at a character level (training_spec.md section 27) ---------- */
+
+#define MAIN_SETTINGS_CURSOR 4U /* training_spec.md D-T74 */
+#define SETTINGS_TRAINING_CURSOR 1U
+#define TRAINING_MAX_WORD_CURSOR 2U /* ui-ux.md 5.19 */
+#define MAIN_FREE_TRAINING_CURSOR 2U
+
+typedef struct {
+  uint16_t level;
+  uint8_t max_word;
+  uint8_t length;     /* Default (new), D-T155 */
+  uint8_t old_length; /* Old, D-T108 */
+} length_vector_t;
+
+/* AC-T88: the table of 27.5, typed from the spec. */
+static const length_vector_t length_vectors[] = {
+    {0U, 8U, 3U, 3U},  {1U, 8U, 3U, 3U},  {2U, 8U, 3U, 3U},     {3U, 8U, 3U, 3U},  {12U, 8U, 3U, 3U}, {14U, 8U, 4U, 4U},
+    {15U, 8U, 4U, 3U}, {16U, 4U, 4U, 3U}, {29U, 8U, 6U, 6U},    {30U, 8U, 6U, 3U}, {31U, 8U, 6U, 3U}, {30U, 4U, 4U, 3U},
+    {30U, 5U, 5U, 3U}, {31U, 7U, 6U, 3U}, {32U, 8U, 7U, 7U},    {61U, 8U, 8U, 3U}, {61U, 5U, 5U, 3U}, {62U, 8U, 8U, 8U},
+    {63U, 8U, 8U, 8U}, {63U, 4U, 4U, 4U}, {65535U, 8U, 8U, 8U},
+};
+#define LENGTH_VECTOR_COUNT (sizeof(length_vectors) / sizeof(length_vectors[0]))
+
+static bool length_is(unsigned length) {
+  char text[4];
+  (void)snprintf(text, sizeof(text), "%u", length);
+  return menu_row_is(4, "Length", text, false);
+}
+
+/* Chars `Learned L<shown>`: the shown level is the index + 1, and 65535 for the indexes 65534 and 65535. */
+static bool learned_is(uint16_t level) {
+  char text[20];
+  (void)snprintf(text, sizeof(text), "Learned L%u", (level >= 65534U) ? 65535U : (unsigned)level + 1U);
+  return menu_row_is(2, "Chars", text, false);
+}
+
+/* The first opening after a power-on with the levels and Max Word Length @p max_word; the model gets the default. */
+static void open_first(uint16_t rx, uint16_t tx, uint16_t max_word) {
+  power_on_levels(rx, tx);
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, max_word);
+  qvn_open_vary();
+  model_screen.values[QVN_ROW_MODE] = 0U;
+  model_screen.values[QVN_ROW_CHARS] = 0U;
+  model_screen.values[QVN_ROW_TYPE] = 0U;
+  model_screen.values[QVN_ROW_LENGTH] = default_length(&model_screen, 0U);
+  model_screen.values[QVN_ROW_VARY] = 0U;
+  model_open(&model_screen);
+}
+
+/* One press on the screen (not enter on Start); the model follows. @p mask 0 checks only the changed pages. */
+static bool model_press(button_event_t event, uint8_t mask, const char* what) {
+  const uint8_t code = BUTTON_EVENT_CODE(event);
+  if (model_screen.is_edit) {
+    if ((code == BUTTON_EVENT_ENTER) || (code == BUTTON_EVENT_MENU)) {
+      model_screen.is_edit = false;
+    } else {
+      model_step(&model_screen, code == BUTTON_EVENT_NEXT);
+    }
+  } else if (code == BUTTON_EVENT_ENTER) {
+    model_screen.is_edit = true;
+  } else {
+    model_focus(&model_screen, code == BUTTON_EVENT_NEXT, false);
+  }
+  return (mask != 0U) ? step_dirty(event, what, mask) : step_checked(event, what);
+}
+
+/* qvn_set() of the Mode row; the model gets the Mode and the default of the new mode. */
+static void set_mode(uint8_t mode) {
+  qvn_set(QVN_ROW_MODE, mode);
+  model_screen.values[QVN_ROW_MODE] = mode;
+  model_screen.values[QVN_ROW_LENGTH] = default_length(&model_screen, mode);
+}
+
+/* The oracle check: the model of D-T155 and of D-T108 gives both columns of the 27.5 table. */
+static void test_length_model(void) {
+  size_t index;
+  for (index = 0U; index < LENGTH_VECTOR_COUNT; ++index) {
+    const length_vector_t* const vector = &length_vectors[index];
+    TEST_ASSERT_EQUAL(vector->length, model_default(vector->level, vector->max_word));
+    TEST_ASSERT_EQUAL(vector->old_length, model_old_default(vector->level, vector->max_word));
+  }
+}
+
+static const length_vector_t* fresh_vector;
+
+/* AC-T88 RX: the first opening shows the table value and `Learned L<shown>`. */
+static void fresh_t88_rx(void) {
+  open_first(fresh_vector->level, 0U, fresh_vector->max_word);
+  if (!TEST_ASSERT(length_is(fresh_vector->length) && learned_is(fresh_vector->level) && screen_is(&model_screen))) {
+    fprintf(stderr, "AC-T88 RX: level %u, Max Word Length %u\n", fresh_vector->level, fresh_vector->max_word);
+  }
+}
+
+/* AC-T88 TX: the TX level at TX Speed, the first opening on RX level 0, then one Mode step to TX. */
+static void fresh_t88_tx(void) {
+  open_first(0U, fresh_vector->level, fresh_vector->max_word);
+  TEST_ASSERT(length_is(3U));
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, 0U, "focus Mode"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_ENTER, 0U, "edit Mode"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, 0U, "Mode TX"));
+  if (!TEST_ASSERT(length_is(fresh_vector->length) && learned_is(fresh_vector->level))) {
+    fprintf(stderr, "AC-T88 TX: level %u, Max Word Length %u\n", fresh_vector->level, fresh_vector->max_word);
+  }
+}
+
+static void test_t88_vectors(void) {
+  size_t index;
+  for (index = 0U; index < LENGTH_VECTOR_COUNT; ++index) {
+    fresh_vector = &length_vectors[index];
+    run_fresh(fresh_t88_rx, "AC-T88 RX");
+    run_fresh(fresh_t88_tx, "AC-T88 TX");
+  }
+}
+
+/* V-265 steps after the opening: next (focus Mode), enter, next, prev, enter, prev; @p mask for both Mode steps. */
+static void v265_steps(uint16_t rx, uint8_t mask) {
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, 0U, "focus Mode"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_ENTER, 0U, "edit Mode"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, mask, "Mode TX"));
+  TEST_ASSERT(length_is(6U) && learned_is(30U));
+  TEST_ASSERT(model_press(BUTTON_EVENT_PREV, mask, "Mode RX"));
+  TEST_ASSERT(length_is((rx == 29U) ? 6U : 3U) && learned_is(rx));
+  TEST_ASSERT(model_press(BUTTON_EVENT_ENTER, PAGE(1), "edit end"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_PREV, 0U, "focus Start"));
+}
+
+/* AC-T89 (1), V-265 run 1, the user report: RX 29 and TX 30 both give 6, so page 4 stays clean. */
+static void fresh_t89_user_report(void) {
+  open_first(29U, 30U, 8U);
+  TEST_ASSERT(length_is(6U) && learned_is(29U) && screen_is(&model_screen));
+  v265_steps(29U, (uint8_t)(PAGE(1) | PAGE(2)));
+}
+
+/* AC-T89 (2), V-265 run 2: RX 0 gives 3, TX 30 gives 6, and each Mode step rewrites row 4. */
+static void fresh_t89_mode_steps(void) {
+  open_first(0U, 30U, 8U);
+  TEST_ASSERT(length_is(3U) && learned_is(0U) && screen_is(&model_screen));
+  v265_steps(0U, (uint8_t)(PAGE(1) | PAGE(2) | PAGE(4)));
+}
+
+/* AC-T89 (3): the user value 8 is lost at the Mode step to TX. */
+static void fresh_t89_user_value_lost(void) {
+  open_first(0U, 30U, 8U);
+  qvn_set(QVN_ROW_LENGTH, 8U);
+  model_screen.values[QVN_ROW_LENGTH] = 8U;
+  TEST_ASSERT(length_is(8U) && screen_is(&model_screen));
+  set_mode(1U);
+  TEST_ASSERT(length_is(6U) && screen_is(&model_screen));
+}
+
+/* AC-T89 (4), F35: with Callsigns, each Mode step sets the hidden Length; Random then shows the TX default. */
+static void fresh_t89_callsigns(void) {
+  open_first(0U, 30U, 8U);
+  qvn_set(QVN_ROW_TYPE, 1U);
+  model_screen.values[QVN_ROW_TYPE] = 1U;
+  TEST_ASSERT(screen_is(&model_screen));
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, 0U, "focus Mode"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_ENTER, 0U, "edit Mode"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(2)), "Mode TX, Callsigns"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_PREV, (uint8_t)(PAGE(1) | PAGE(2)), "Mode RX, Callsigns"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(2)), "Mode TX, Callsigns"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_ENTER, PAGE(1), "edit end"));
+  TEST_ASSERT(model_press(BUTTON_EVENT_PREV, 0U, "focus Start"));
+  TEST_ASSERT(menu_row_is(4, "Length", "-", false) && menu_row_is(5, "Vary Length", "-", false));
+  qvn_set(QVN_ROW_TYPE, 0U);
+  model_screen.values[QVN_ROW_TYPE] = 0U;
+  TEST_ASSERT(length_is(6U) && learned_is(30U) && screen_is(&model_screen));
+}
+
+/* AC-T89 (5): Max Word Length 4 clamps both character levels. */
+static void fresh_t89_max_word_4(void) {
+  open_first(30U, 31U, 4U);
+  TEST_ASSERT(length_is(4U) && learned_is(30U) && screen_is(&model_screen));
+  set_mode(1U);
+  TEST_ASSERT(length_is(4U) && learned_is(31U) && screen_is(&model_screen));
+}
+
+/* Max Word Length @p value through Settings > Training, from the Vary Speed screen, and back to a new opening. */
+static void max_word_by_menu(uint8_t value) {
+  qvn_step(BUTTON_EVENT_MENU);
+  TEST_ASSERT(qvn_is_list_at(1U));
+  qvn_step(BUTTON_EVENT_MENU);
+  TEST_ASSERT_EQUAL(MENU_NODE_MAIN, menu_node());
+  qvn_steps(BUTTON_EVENT_NEXT, MAIN_SETTINGS_CURSOR - menu_cursor());
+  qvn_step(BUTTON_EVENT_ENTER);
+  TEST_ASSERT_EQUAL(MENU_NODE_SETTINGS, menu_node());
+  qvn_steps(BUTTON_EVENT_NEXT, SETTINGS_TRAINING_CURSOR);
+  qvn_step(BUTTON_EVENT_ENTER);
+  TEST_ASSERT_EQUAL(MENU_NODE_TRAINING, menu_node());
+  qvn_steps(BUTTON_EVENT_NEXT, TRAINING_MAX_WORD_CURSOR);
+  qvn_step(BUTTON_EVENT_ENTER);
+  qvn_steps(BUTTON_EVENT_PREV, 8U);
+  qvn_steps(BUTTON_EVENT_NEXT, (unsigned)(value - settings_min(SETTINGS_ID_MAX_WORD_LEN)));
+  qvn_step(BUTTON_EVENT_ENTER);
+  TEST_ASSERT_EQUAL(value, settings_get(SETTINGS_ID_MAX_WORD_LEN));
+  qvn_step(BUTTON_EVENT_MENU);
+  qvn_step(BUTTON_EVENT_MENU);
+  TEST_ASSERT_EQUAL(MENU_NODE_MAIN, menu_node());
+  qvn_steps(BUTTON_EVENT_PREV, menu_cursor() - MAIN_FREE_TRAINING_CURSOR);
+  qvn_step(BUTTON_EVENT_ENTER);
+  if (menu_cursor() == 0U) {
+    qvn_step(BUTTON_EVENT_NEXT);
+  }
+  TEST_ASSERT(qvn_is_list_at(1U));
+  model_open(&model_screen);
+  TEST_ASSERT(step_checked(BUTTON_EVENT_ENTER, "new opening"));
+}
+
+/* AC-T89 (6), F36, R-T27: a Max Word Length change between openings waits for the next Mode step. */
+static void fresh_t89_max_word_later(void) {
+  open_first(30U, 0U, 8U);
+  TEST_ASSERT(length_is(6U) && screen_is(&model_screen));
+  max_word_by_menu(4U);
+  TEST_ASSERT(length_is(6U) && learned_is(30U));
+  set_mode(1U);
+  TEST_ASSERT(length_is(3U) && screen_is(&model_screen));
+  set_mode(0U);
+  TEST_ASSERT(length_is(4U) && learned_is(30U) && screen_is(&model_screen));
+}
+
+/* AC-T89 (7), FT-18: a session with the default 6 (the tracker checks every item), then enter on the end screen. */
+static void fresh_t89_end_enter(void) {
+  unsigned item;
+  open_first(30U, 0U, 8U);
+  qvn_set(QVN_ROW_CHARS, 1U);
+  model_screen.values[QVN_ROW_CHARS] = 1U;
+  TEST_ASSERT(length_is(6U) && screen_is(&model_screen));
+  qvn_start(HARNESS_T0, qvn_shape(false, 6U, false), QVM_WORD_CHARS);
+  for (item = 0U; item < QVM_ITEMS; ++item) {
+    (void)qvn_run_to(TRAINING_PHASE_ITEM);
+    TEST_ASSERT((training_item_length() >= 3U) && (training_item_length() <= 6U));
+    qvn_rx_pick_text(false);
+    TEST_ASSERT_EQUAL(TRAINING_CHECK_CORRECT, training_last_check());
+  }
+  TEST_ASSERT(qvn_run_to(TRAINING_PHASE_END));
+  TEST_ASSERT_EQUAL(0U, qvn.mismatches);
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, 4U);
+  model_open(&model_screen);
+  TEST_ASSERT(step_checked(BUTTON_EVENT_ENTER, "end screen enter"));
+  TEST_ASSERT(length_is(6U));
+  TEST_ASSERT(qvn_has_no_iap_write());
+}
+
+/* F37, M59: each Mode reads its own level at its own speed setting, with other levels stored at other speeds. */
+static void fresh_f37_speeds(void) {
+  fake_iap_reset();
+  progress_fixture_write(PROGRESS_MODE_RECEIVING, RX_WPM, 29U);
+  progress_fixture_add(PROGRESS_MODE_RECEIVING, TX_WPM, 61U);
+  progress_fixture_add(PROGRESS_MODE_SENDING, TX_WPM, 0U);
+  progress_fixture_add(PROGRESS_MODE_SENDING, RX_WPM, 30U);
+  harness_power_on();
+  fake_koch_item_reset();
+  model_screen.levels[0] = 29U;
+  model_screen.levels[1] = 0U;
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, 8U);
+  qvn_open_vary();
+  model_screen.values[QVN_ROW_MODE] = 0U;
+  model_screen.values[QVN_ROW_CHARS] = 0U;
+  model_screen.values[QVN_ROW_TYPE] = 0U;
+  model_screen.values[QVN_ROW_LENGTH] = 6U;
+  model_screen.values[QVN_ROW_VARY] = 0U;
+  model_open(&model_screen);
+  TEST_ASSERT(length_is(6U) && learned_is(29U) && screen_is(&model_screen));
+  set_mode(1U);
+  TEST_ASSERT(length_is(3U) && learned_is(0U) && screen_is(&model_screen));
+  set_mode(0U);
+  TEST_ASSERT(length_is(6U) && screen_is(&model_screen));
+  /* The speeds swap: RX now reads level 61 at 20 WPM, TX level 30 at 32 WPM. */
+  (void)settings_set(SETTINGS_ID_RX_WPM, TX_WPM);
+  (void)settings_set(SETTINGS_ID_TX_WPM, RX_WPM);
+  model_screen.levels[0] = 61U;
+  model_screen.levels[1] = 30U;
+  set_mode(1U);
+  TEST_ASSERT(length_is(6U) && learned_is(30U) && screen_is(&model_screen));
+  set_mode(0U);
+  TEST_ASSERT(length_is(8U) && learned_is(61U) && screen_is(&model_screen));
+}
+
+static void test_t89_cases(void) {
+  run_fresh(fresh_t89_user_report, "AC-T89 (1)");
+  run_fresh(fresh_t89_mode_steps, "AC-T89 (2)");
+  run_fresh(fresh_t89_user_value_lost, "AC-T89 (3)");
+  run_fresh(fresh_t89_callsigns, "AC-T89 (4)");
+  run_fresh(fresh_t89_max_word_4, "AC-T89 (5)");
+  run_fresh(fresh_t89_max_word_later, "AC-T89 (6)");
+  run_fresh(fresh_t89_end_enter, "AC-T89 (7)");
+  run_fresh(fresh_f37_speeds, "F37");
+}
+
+/* Page 4 of the frame for each Length 3 to 8, each checked pixel by pixel once: the sweep compares bytes only. */
+static uint8_t length_pages[QVM_LENGTH_MAX + 1U][LCD_WIDTH];
+
+static void capture_length_pages(void) {
+  uint8_t length;
+  for (length = QVM_LENGTH_MIN; length <= QVM_LENGTH_MAX; ++length) {
+    qvn_set(QVN_ROW_LENGTH, length);
+    TEST_ASSERT(length_is(length));
+    memcpy(length_pages[length], lcd_fb_page(4U), LCD_WIDTH);
+  }
+}
+
+static bool length_page_is(unsigned length) { return memcmp(length_pages[length], lcd_fb_page(4U), LCD_WIDTH) == 0; }
+
+/*
+ * The RX levels @p first to @p last with Max Word Length @p max_word on the Mode step path. The RX level grows by one
+ * in RAM with progress_advance(); each RX level gets a step to TX (level 0: 3) and back. Returns the count of levels
+ * where the default differs from the D-T108 default, and checks that these are the character levels 15 to 61.
+ */
+static unsigned sweep_levels(uint16_t first, uint16_t last, uint16_t max_word) {
+  uint32_t level;
+  unsigned changed = 0U;
+  unsigned failures = 0U;
+  power_on_levels(first, 0U);
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, max_word);
+  qvn_open_vary();
+  qvn_set(QVN_ROW_TYPE, 0U);
+  qvn_set(QVN_ROW_MODE, 0U);
+  capture_length_pages();
+  qvn_step(BUTTON_EVENT_NEXT);
+  qvn_step(BUTTON_EVENT_ENTER);
+  for (level = first; level <= last; ++level) {
+    const unsigned expected = model_default((uint16_t)level, max_word);
+    const bool is_changed = model_is_char_level((uint16_t)level) && (level >= 15U) && (level <= 61U);
+    bool is_ok;
+    qvn_step(BUTTON_EVENT_NEXT);
+    is_ok = length_page_is(3U);
+    qvn_step(BUTTON_EVENT_PREV);
+    is_ok = is_ok && length_page_is(expected);
+    is_ok = is_ok && ((expected != model_old_default((uint16_t)level, max_word)) == is_changed);
+    changed += (expected != model_old_default((uint16_t)level, max_word)) ? 1U : 0U;
+    if (level < last) {
+      is_ok = progress_advance(PROGRESS_MODE_RECEIVING, RX_WPM) && is_ok;
+    }
+    if (!is_ok && (failures++ < 8U)) {
+      fprintf(stderr, "sweep: level %lu, Max Word Length %u: expected %u\n", (unsigned long)level, max_word, expected);
+    }
+  }
+  TEST_ASSERT(learned_is(last));
+  TEST_ASSERT_EQUAL(0U, failures);
+  return changed;
+}
+
+/*
+ * AC-T90, D-T157, F33, F34: the levels 0 to 767 and 64768 to 65535 with every Max Word Length 4 to 8. The new default
+ * differs from the D-T108 default at exactly the 32 character levels 15 to 61. QA_LENGTH_SWEEP=full sweeps every level
+ * 0 to 65535 (about one minute).
+ */
+static void test_level_sweep(void) {
+  const char* text = getenv("QA_LENGTH_SWEEP");
+  const bool is_full = (text != NULL) && (strcmp(text, "full") == 0);
+  uint16_t max_word;
+  for (max_word = settings_min(SETTINGS_ID_MAX_WORD_LEN); max_word <= settings_max(SETTINGS_ID_MAX_WORD_LEN);
+       ++max_word) {
+    unsigned changed;
+    if (is_full) {
+      changed = sweep_levels(0U, 0xFFFFU, max_word);
+    } else {
+      changed = sweep_levels(0U, 767U, max_word) + sweep_levels(64768U, 0xFFFFU, max_word);
+    }
+    TEST_ASSERT_EQUAL(32U, changed);
+  }
+  printf("level sweep: %s\n", is_full ? "0 to 65535" : "0 to 767 and 64768 to 65535");
+  TEST_ASSERT(qvn_has_no_iap_write());
 }
 
 /* ---------- Scenarios ---------- */
@@ -728,12 +1145,13 @@ static void test_leave_from_the_screen(void) {
 }
 
 /*
- * F17 for the screen, AC-T72 (2) to (5), (7), UX-99, M26, M29, M30: a random walk of real events over many level
- * pairs and Max Word Length values. The model gives the expected frame after each event. Starts check the shape of
- * the session (vary flag, alphabet count) and then leave with a long menu/back; leaves come back with enter.
+ * F17 for the screen, AC-T72 (2) to (5), (7), UX-99, M26, M29, M30, D-T155: a random walk of real events over many
+ * level pairs and Max Word Length values. The model gives the expected frame after each event. Starts check the shape
+ * of the session (vary flag, alphabet count) and then leave with a long menu/back; leaves come back with enter.
  */
 static void test_random_walk(void) {
-  static const uint16_t levels[] = {0U, 2U, 14U, 23U, 24U, 29U, 65534U};
+  static const uint16_t levels[] = {0U, 2U, 14U, 23U, 24U, 29U, 65534U, 30U, 61U};
+  const uint32_t level_count = sizeof(levels) / sizeof(levels[0]);
   static const button_event_t events[] = {
       BUTTON_EVENT_NEXT,
       BUTTON_EVENT_PREV,
@@ -758,7 +1176,7 @@ static void test_random_walk(void) {
   for (walk = 0U; walk < 60U; ++walk) {
     unsigned step;
     state = state * 1664525U + 1013904223U;
-    power_on_levels(levels[(state >> 8) % 7U], levels[(state >> 12) % 7U]);
+    power_on_levels(levels[(state >> 8) % level_count], levels[(state >> 12) % level_count]);
     (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, (uint16_t)(2U + ((state >> 16) % 7U)));
     open_with(((state >> 20) & 1U) != 0U, ((state >> 21) & 1U) != 0U, ((state >> 22) & 1U) != 0U,
               (uint8_t)(3U + ((state >> 23) % 6U)), ((state >> 26) & 1U) != 0U);
@@ -843,6 +1261,10 @@ static void test_random_walk(void) {
 
 int main(void) {
   TEST_RUN(test_power_on_cases);
+  TEST_RUN(test_length_model);
+  TEST_RUN(test_t88_vectors);
+  TEST_RUN(test_t89_cases);
+  TEST_RUN(test_level_sweep);
   TEST_RUN(test_focus_steps);
   TEST_RUN(test_edit_fields);
   TEST_RUN(test_no_digit_message);

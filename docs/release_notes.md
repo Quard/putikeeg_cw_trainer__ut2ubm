@@ -81,7 +81,9 @@ version too.
 - **`Vary Length`.** `On` (default) or `Off`. With `On`, each word has 3 to `Length` characters, and each length
   comes with the same chance.
 - **Default `Length`.** The default is the word length of your earned level in the mode of `Mode`, but at least 3.
-  A character level gives 3. The device sets the default at the first opening after a power-on and at each change
+  At a character level, the default is the word length of the last word level below it. Example: at L31 with
+  `Max Word Length` 8, the default is 6, the word length of L30. L1 and L2 give 3. `Max Word Length` limits the
+  default. The device sets the default at the first opening after a power-on and at each change
   of `Mode`. A `Length` value that you set is lost at a change of `Mode`. A later change of your level does not
   change `Length` until the next change of `Mode`.
 - **`Max Word Length`.** It sets only the default `Length`. It sets no other limit in `Vary Speed`.

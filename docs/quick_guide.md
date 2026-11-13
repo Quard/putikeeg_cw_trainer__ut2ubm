@@ -203,7 +203,7 @@ Practice items at different speeds. Each item gets its own item speed, from 5 WP
    | `Mode` | `RX` to copy, as in `Receiving`. `TX` to key, as in `Sending`. | `RX` |
    | `Chars` | `Learned L<n>`: the characters of your level `L<n>` in that mode, at `RX Speed` or `TX Speed`. `Full`: all 40 characters without the prosigns. | `Learned L<n>` |
    | `Content Type` | `Random`: random words. `Callsigns`: callsigns, as in `Callsigns`. | `Random` |
-   | `Length` | `3` to `8`: the length of the words. | 3. At a word level with longer words, the word length of the level. |
+   | `Length` | `3` to `8`: the length of the words. | The word length of your level. At a character level, the word length of the last word level below it. At least 3, at most `Max Word Length`. |
    | `Vary Length` | `On`: each word has 3 to `Length` characters. `Off`: each word has `Length` characters. | `On` |
 
 2. Change a value as in `Callsigns`. With `Content Type` = `Callsigns`, `Length` and `Vary Length` show `-`, and

@@ -10,6 +10,9 @@
  *
  * V-247 to V-249 also check the speed band of section 26 (ui-ux.md 9.11, VBAND).
  *
+ * AC-T88 and AC-T89 check the default Length of section 27 (D-T155): at a character level it comes from the last word
+ * level at or below it.
+ *
  * The values of a program stay in C variables until a power-off, and a host power-on keeps them. So the vectors of a
  * first opening after a power-on run in a child process that fork() makes before any test opens Vary Speed.
  */
@@ -430,7 +433,7 @@ static void fresh_v242_mode_resets_length(void) {
   TEST_ASSERT(is_vary("TX", "Learned L1", "Random", "3", "On", F_START, false));
 }
 
-/* V-243, FT-14: the default Length at the first opening for one RX level and Max Word Length. */
+/* V-243, FT-14 (D-T155): the default Length at the first opening for one RX level and Max Word Length. */
 static uint16_t fresh_level;
 static uint8_t fresh_max_word_len;
 static const char* fresh_length;
@@ -534,6 +537,159 @@ static void fresh_v245_full_starts(void) {
   TEST_ASSERT_EQUAL(KOCH_WORD_ALPHABET_MAX, keyboard_count());
   run_to_phase(TRAINING_PHASE_ITEM);
   TEST_ASSERT((training_item_length() >= 3U) && (training_item_length() <= 6U));
+}
+
+/* ---------- Default Length at a character level (training_spec.md section 27) ---------- */
+
+typedef struct {
+  uint16_t level;
+  uint8_t max_word_len;
+  uint8_t length;
+} length_vector_t;
+
+/* AC-T88: the vectors of 27.5, with the default Length of D-T155. */
+static const length_vector_t length_vectors[] = {
+    {0U, 8U, 3U},  {1U, 8U, 3U},  {2U, 8U, 3U},  {3U, 8U, 3U},  {12U, 8U, 3U}, {14U, 8U, 4U}, {15U, 8U, 4U},
+    {16U, 4U, 4U}, {29U, 8U, 6U}, {30U, 8U, 6U}, {31U, 8U, 6U}, {30U, 4U, 4U}, {30U, 5U, 5U}, {31U, 7U, 6U},
+    {32U, 8U, 7U}, {61U, 8U, 8U}, {61U, 5U, 5U}, {62U, 8U, 8U}, {63U, 8U, 8U}, {63U, 4U, 4U}, {65535U, 8U, 8U},
+};
+#define LENGTH_VECTOR_COUNT (sizeof(length_vectors) / sizeof(length_vectors[0]))
+
+static void learned_text(char* text, size_t size, uint16_t level) {
+  (void)snprintf(text, size, "Learned L%u", (unsigned)koch_shown_level(level));
+}
+
+/* VCFGV with Random and Vary Length On, focus on Start, for @p level and @p length. */
+static bool is_vary_default(const char* mode, uint16_t level, uint8_t length) {
+  char chars[24];
+  char value[4];
+
+  learned_text(chars, sizeof(chars), level);
+  (void)snprintf(value, sizeof(value), "%u", (unsigned)length);
+  return is_vary(mode, chars, "Random", value, "On", F_START, false);
+}
+
+/* Power-on with RX level @p rx and TX level @p tx, Max Word Length @p max_word_len, then the first opening. */
+static void open_first(uint16_t rx, uint16_t tx, uint8_t max_word_len) {
+  write_progress(rx, tx);
+  harness_power_on();
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, max_word_len);
+  open_vary();
+}
+
+/* From the focus on Start: edit mode on Mode. */
+static void edit_mode(void) {
+  step(BUTTON_EVENT_NEXT);
+  step(BUTTON_EVENT_ENTER);
+}
+
+static const length_vector_t* fresh_vector;
+
+/* AC-T88 in RX: the first opening shows the default of the RX level. */
+static void fresh_t88_rx_default(void) {
+  open_first(fresh_vector->level, 0U, fresh_vector->max_word_len);
+  if (!TEST_ASSERT(is_vary_default("RX", fresh_vector->level, fresh_vector->length))) {
+    fprintf(stderr, "RX level %u max word length %u\n", (unsigned)fresh_vector->level,
+            (unsigned)fresh_vector->max_word_len);
+  }
+}
+
+static void run_t88_rx(void) {
+  size_t index;
+
+  for (index = 0U; index < LENGTH_VECTOR_COUNT; ++index) {
+    fresh_vector = &length_vectors[index];
+    run_fresh(fresh_t88_rx_default, "AC-T88 RX");
+  }
+}
+
+/* AC-T89 (1), the user report: RX index 29 and TX index 30 both give 6, so a Mode step leaves row 4 as it is. */
+static void fresh_t89_user_report(void) {
+  open_first(29U, 30U, 8U);
+  TEST_ASSERT(is_vary_default("RX", 29U, 6U));
+  edit_mode();
+  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(2)));
+  TEST_ASSERT(edit_row_is(1, "Mode", "TX", MARK_MODE, true, false));
+  TEST_ASSERT(menu_row_is(2, "Chars", "Learned L31", false));
+  TEST_ASSERT(menu_row_is(4, "Length", "6", false));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(1) | PAGE(2)));
+  TEST_ASSERT(edit_row_is(1, "Mode", "RX", MARK_MODE, false, true));
+  TEST_ASSERT(menu_row_is(2, "Chars", "Learned L30", false));
+  TEST_ASSERT(menu_row_is(4, "Length", "6", false));
+}
+
+/* AC-T89 (2): RX index 0 gives 3, TX index 30 gives 6, and each Mode step rewrites row 4. */
+static void fresh_t89_mode_steps(void) {
+  open_first(0U, 30U, 8U);
+  TEST_ASSERT(is_vary_default("RX", 0U, 3U));
+  edit_mode();
+  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(2) | PAGE(4)));
+  TEST_ASSERT(menu_row_is(2, "Chars", "Learned L31", false));
+  TEST_ASSERT(menu_row_is(4, "Length", "6", false));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(1) | PAGE(2) | PAGE(4)));
+  TEST_ASSERT(menu_row_is(2, "Chars", "Learned L1", false));
+  TEST_ASSERT(menu_row_is(4, "Length", "3", false));
+}
+
+/* AC-T89 (3): a Mode step replaces the user value 8 with the TX default. */
+static void fresh_t89_user_value_lost(void) {
+  open_first(0U, 30U, 8U);
+  set_value(F_LENGTH, 8U);
+  TEST_ASSERT(menu_row_is(4, "Length", "8", false));
+  set_value(F_MODE, 1U);
+  TEST_ASSERT(is_vary_default("TX", 30U, 6U));
+}
+
+/* AC-T89 (4), D-T156: with Content Type Callsigns, the Mode step sets the hidden Length too. */
+static void fresh_t89_callsigns(void) {
+  open_first(0U, 30U, 8U);
+  set_value(F_TYPE, 1U);
+  set_value(F_MODE, 1U);
+  TEST_ASSERT(is_vary("TX", "Learned L31", "Callsigns", "-", "-", F_START, false));
+  set_value(F_TYPE, 0U);
+  TEST_ASSERT(is_vary_default("TX", 30U, 6U));
+}
+
+/* AC-T89 (5): Max Word Length 4 clamps both character levels to 4. */
+static void fresh_t89_max_word_len_4(void) {
+  open_first(30U, 31U, 4U);
+  TEST_ASSERT(is_vary_default("RX", 30U, 4U));
+  set_value(F_MODE, 1U);
+  TEST_ASSERT(is_vary_default("TX", 31U, 4U));
+}
+
+/* AC-T89 (6), R-T27: a later Max Word Length change waits for the next Mode step. */
+static void fresh_t89_max_word_len_later(void) {
+  open_first(30U, 0U, 8U);
+  TEST_ASSERT(is_vary_default("RX", 30U, 6U));
+  step(BUTTON_EVENT_MENU);
+  TEST_ASSERT(is_list_at(1U));
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, 4U);
+  step(BUTTON_EVENT_ENTER);
+  TEST_ASSERT(is_vary_default("RX", 30U, 6U));
+  set_value(F_MODE, 1U);
+  TEST_ASSERT(is_vary_default("TX", 0U, 3U));
+  set_value(F_MODE, 0U);
+  TEST_ASSERT(is_vary_default("RX", 30U, 4U));
+}
+
+/* AC-T89 (7), FT-18: enter on the end screen keeps the default 6, also after a Max Word Length change. */
+static void fresh_t89_end_enter(void) {
+  unsigned item;
+
+  open_first(30U, 0U, 8U);
+  set_value(F_CHARS, 1U);
+  TEST_ASSERT(is_vary("RX", "Full", "Random", "6", "On", F_START, false));
+  step(BUTTON_EVENT_ENTER);
+  for (item = 1U; item <= ITEMS; ++item) {
+    rx_answer(false);
+  }
+  run_to_phase(TRAINING_PHASE_END);
+  TEST_ASSERT(ok_button());
+  (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, 4U);
+  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES_BUT_6);
+  TEST_ASSERT(is_vary("RX", "Full", "Random", "6", "On", F_START, false));
+  TEST_ASSERT(has_no_iap_write());
 }
 
 /* ---------- Scenarios ---------- */
@@ -968,6 +1124,23 @@ static void test_v254_longest(void) {
   TEST_ASSERT(edit_row_is(2, "Chars", "Learned L65535", MARK_CHARS, false, true));
 }
 
+/* AC-T88 in TX: the TX level at TX Speed, then a Mode step to TX, shows the default of the TX level. */
+static void test_t88_tx_default(void) {
+  size_t index;
+
+  for (index = 0U; index < LENGTH_VECTOR_COUNT; ++index) {
+    const length_vector_t* const vector = &length_vectors[index];
+
+    power_on_with(0U, vector->level);
+    (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, vector->max_word_len);
+    open_vary();
+    set_value(F_MODE, 1U);
+    if (!TEST_ASSERT(is_vary_default("TX", vector->level, vector->length))) {
+      fprintf(stderr, "TX level %u max word length %u\n", (unsigned)vector->level, (unsigned)vector->max_word_len);
+    }
+  }
+}
+
 /*
  * UX-99, C-1: a random walk on the Vary Speed screen. After each event, exactly the pages whose bytes changed are
  * dirty, and the frame equals a full render of the same state.
@@ -1032,6 +1205,14 @@ int main(void) {
   run_fresh(fresh_v245_message, "V-245 run 1");
   run_fresh(fresh_v245_mode_clears, "V-245 run 2");
   run_fresh(fresh_v245_full_starts, "V-245 run 3");
+  run_t88_rx();
+  run_fresh(fresh_t89_user_report, "AC-T89 (1)");
+  run_fresh(fresh_t89_mode_steps, "AC-T89 (2)");
+  run_fresh(fresh_t89_user_value_lost, "AC-T89 (3)");
+  run_fresh(fresh_t89_callsigns, "AC-T89 (4)");
+  run_fresh(fresh_t89_max_word_len_4, "AC-T89 (5)");
+  run_fresh(fresh_t89_max_word_len_later, "AC-T89 (6)");
+  run_fresh(fresh_t89_end_enter, "AC-T89 (7)");
   TEST_RUN(test_tree);
   TEST_RUN(test_v236_focus);
   TEST_RUN(test_v237_repeat);
@@ -1047,6 +1228,7 @@ int main(void) {
   TEST_RUN(test_v252_leave);
   TEST_RUN(test_v253_after_vary);
   TEST_RUN(test_v254_longest);
+  TEST_RUN(test_t88_tx_default);
   TEST_RUN(test_config_walk);
   return TEST_FINISH();
 }
