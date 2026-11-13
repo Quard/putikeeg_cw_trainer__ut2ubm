@@ -218,11 +218,15 @@ void receiving_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape) {
 static void rx_draw_session(void) {
   rx_draw_input();
   rx_draw_key_bars();
+  training_screen_draw_speed_band();
 }
 
 void receiving_render(void) {
-  const training_phase_t phase = training_phase();
+  training_phase_t phase;
 
+  /* The header first: the call of each branch is then a tail jump, which keeps the stack chain short. */
+  training_screen_draw_header();
+  phase = training_phase();
   if (phase == TRAINING_PHASE_SELECT) {
     training_screen_draw_start();
   } else if (phase == TRAINING_PHASE_END) {
@@ -230,7 +234,6 @@ void receiving_render(void) {
   } else {
     rx_draw_session();
   }
-  training_screen_draw_header();
 }
 
 void receiving_poll(void) {
@@ -245,6 +248,7 @@ void receiving_poll(void) {
     training_screen_draw_header();
     /* Row 7 can hold the label of the answer state (D-T44). */
     rx_draw_labels();
+    training_screen_draw_speed_band();
   } else if (event == TRAINING_EVENT_END) {
     buttons_set_tap_mode(false);
     training_screen_draw_header();

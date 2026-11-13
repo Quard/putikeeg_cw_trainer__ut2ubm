@@ -39,8 +39,7 @@
 #define SCREEN_SELECTOR_ROW 1U
 #define SCREEN_LABEL_ROW 2U
 #define SCREEN_BLANK_ROW 6U
-#define SCREEN_BAND_Y 57 /* y 56, the gap line, stays off */
-#define SCREEN_BAND_HEIGHT 7
+#define SCREEN_BAND_HEIGHT 7 /* y 8r + 1 to 8r + 7 of row r; y 8r, the gap line, stays off */
 /* Code marks of ui-ux.md section 5.13.3: dits, dahs and mark gaps on y = 8 row + 3 and 8 row + 4. */
 #define SCREEN_CODE_Y_OFFSET 3U
 #define SCREEN_CODE_MARK_HEIGHT 2
@@ -61,7 +60,7 @@ static MEM_XDATA char screen_number[SCREEN_NUMBER_SIZE];
  * width or over blank rows, so it clears rows 3 and 4 only when the width changes (D-T49).
  */
 static MEM_XDATA uint8_t screen_big_length;
-/* A pixel x of the code group, or the effective speed or the item count of the header: never two at once. */
+/* A pixel x of the code group, the effective speed or the item count of the header, or a band y: never two at once. */
 static MEM_XDATA uint8_t screen_x;
 /* Sending: a word space inside a word ended the attempt (UX-52, D-T31). */
 static const MEM_CODE char screen_pause_text[] = "pause too long";
@@ -75,6 +74,7 @@ static const MEM_CODE char screen_try_cap_text[] = "99+";
 /* The program name of a free session takes the place of the level in the header (UX-88). */
 static const MEM_CODE char screen_program_text[] = "Callsigns";
 static const MEM_CODE char screen_vary_speed_text[] = "Vary Speed"; /* columns 9-18 (UX-98) */
+static const MEM_CODE char screen_wpm_text[] = " WPM"; /* the unit after the pair in the speed band (UX-102) */
 
 void training_screen_compose(void) {
   screen_length = 0U;
@@ -254,6 +254,19 @@ void training_screen_draw_code_group(uint8_t first, MEM_XDATA uint8_t second) {
   screen_draw_code(second);
 }
 
+/* Appends the speed pair "<w>/<e>" of the header and the speed band (D-T139). */
+static void screen_append_speed_pair(void) {
+  training_screen_append_u16(training_item_wpm());
+  training_screen_append("/");
+  /* The effective speed of the item: the setting, at most the item speed (D-T115, D-T125). */
+  screen_x = (uint8_t)settings_get((training_mode() == TRAINING_MODE_RECEIVING) ? SETTINGS_ID_RX_EFF_WPM
+                                                                                : SETTINGS_ID_TX_EFF_WPM);
+  if (screen_x > training_item_wpm()) {
+    screen_x = training_item_wpm();
+  }
+  training_screen_append_u16(screen_x);
+}
+
 /*
  * ui-ux.md section 5.11.1: tag, speeds from column 3, level from column 9, item right-aligned to column 24. In SELECT
  * the header is the one of the start pause at the selected level (SL-6), so a start does not redraw it.
@@ -264,15 +277,7 @@ void training_screen_draw_header(void) {
   training_screen_compose();
   training_screen_append((training_mode() == TRAINING_MODE_RECEIVING) ? "RX" : "TX");
   screen_pad(SCREEN_SPEED_COLUMN);
-  training_screen_append_u16(training_item_wpm());
-  training_screen_append("/");
-  /* The effective speed of the item: the setting, at most the item speed (D-T115, D-T125). */
-  screen_x = (uint8_t)settings_get((training_mode() == TRAINING_MODE_RECEIVING) ? SETTINGS_ID_RX_EFF_WPM
-                                                                                : SETTINGS_ID_TX_EFF_WPM);
-  if (screen_x > training_item_wpm()) {
-    screen_x = training_item_wpm();
-  }
-  training_screen_append_u16(screen_x);
+  screen_append_speed_pair();
   screen_pad(SCREEN_LEVEL_COLUMN);
   /* A free session never shows the start screen, so SELECT always has a level. */
   if (training_phase() == TRAINING_PHASE_SELECT) {
@@ -363,22 +368,40 @@ static void screen_draw_level(void) {
 }
 
 /*
- * ui-ux.md sections 5.15 and 5.16.1 (SL-5): @p label centered in row 7, inverted inside a band one cell wider on each
- * side, y 57-63. The gap line y 56 stays off across the band (ui-ux.md UX-2).
+ * ui-ux.md sections 5.15, 5.16.1 (SL-5) and 5.22.9.2: training_screen_text centered in row @p row, inverted inside a
+ * band one cell wider on each side, y 8 row + 1 to 8 row + 7. The gap line y 8 row stays off across the band (UX-2).
  */
-void training_screen_draw_band(const char* label) {
+static void screen_draw_band_row(uint8_t row) {
   uint8_t x;
   uint8_t width;
 
-  training_screen_compose();
-  training_screen_append(label);
-  training_screen_draw_centered(TRAINING_SCREEN_LAST_ROW);
+  /* The y waits in xdata, so no register is pushed across a call (training_spec.md 26.5). */
+  screen_x = (uint8_t)(row * SCREEN_ROW_HEIGHT);
+  training_screen_draw_centered(row);
+  /* The row is blank outside the text, so a gap line across the whole row sets the same pixels. */
+  gfx_fill_rect(0, (int16_t)screen_x, (int16_t)LCD_WIDTH, 1, LCD_PIXEL_OFF);
   /* Column c = (25 - n) / 2 from training_screen_draw_centered(); the band starts one cell before it. */
   x = (uint8_t)((uint8_t)(((TRAINING_SCREEN_COLUMNS - screen_length) / 2U) * GFX_FONT_5X8_WIDTH) -
                 (GFX_FONT_5X8_WIDTH - SCREEN_GRID_X));
   width = (uint8_t)((uint8_t)(screen_length + 2U) * GFX_FONT_5X8_WIDTH);
-  gfx_fill_rect((int16_t)x, SCREEN_BAND_Y, (int16_t)width, SCREEN_BAND_HEIGHT, LCD_PIXEL_INVERT);
-  gfx_fill_rect((int16_t)x, (int16_t)(SCREEN_BAND_Y - 1), (int16_t)width, 1, LCD_PIXEL_OFF);
+  gfx_fill_rect((int16_t)x, (int16_t)(uint8_t)(screen_x + 1U), (int16_t)width, SCREEN_BAND_HEIGHT, LCD_PIXEL_INVERT);
+}
+
+void training_screen_draw_band(const char* label) {
+  training_screen_compose();
+  training_screen_append(label);
+  screen_draw_band_row(TRAINING_SCREEN_LAST_ROW);
+}
+
+void training_screen_draw_speed_band(void) {
+  if (!training_is_vary_speed()) {
+    return;
+  }
+  training_screen_compose();
+  screen_append_speed_pair();
+  training_screen_append(screen_wpm_text);
+  screen_draw_band_row((training_mode() == TRAINING_MODE_RECEIVING) ? TRAINING_SCREEN_RX_BAND_ROW
+                                                                    : TRAINING_SCREEN_TX_BAND_ROW);
 }
 
 /* A step redraws rows 0-5; only the pages whose bytes change get dirty (SL-4, D-T49). */

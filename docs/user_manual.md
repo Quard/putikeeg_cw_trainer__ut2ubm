@@ -20,7 +20,8 @@ This version has the menu, the settings, the display controls, the [Free Input](
   next character of a word after the first correct character (see
   [TX Char Marker setting](#tx-char-marker-setting)).
 - In [Free Training](#free-training), the program `Callsigns` gives sessions of 20 callsigns in Receiving or in
-  Sending. Free Training never changes your training levels.
+  Sending. The program `Vary Speed` gives sessions of 20 items, and each item has its own speed. Free Training
+  never changes your training levels.
 - The device makes these sounds: the sidetone in Free Input and Sending, the Morse playback in Receiving, and the
   preview of the `Tone` and `Ramp` settings (see [Tone and Ramp preview](#tone-and-ramp-preview)). `Ramp` sets how
   fast each tone starts and stops (see [Ramp setting](#ramp-setting)). The volume knob sets the loudness. With
@@ -52,8 +53,8 @@ Notes:
   [The enter button in Free Input](#the-enter-button-in-free-input)).
 - If you insert a plug into the paddle socket while the menu shows, the device can see one `enter`. Then it can
   open an item or start editing. Press `menu/back` to go back. Nothing changes. If it opens `Receiving` or
-  `Sending`, the start screen shows. If it opens `Callsigns`, the configuration screen shows. Press `menu/back` to
-  go back. If it opens Free Input, hold `menu/back` to go
+  `Sending`, the start screen shows. If it opens `Callsigns` or `Vary Speed`, the configuration screen shows.
+  Press `menu/back` to go back. If it opens Free Input, hold `menu/back` to go
   back (see [Hold a button in a mode screen](#hold-a-button-in-a-mode-screen)). On the start screen, a plug
   insertion can start a session (see [Choose a level](#choose-a-level)). On the session end screen, it can open the
   start screen (see [Session end screen](#session-end-screen)). In Receiving, a plug insertion can select the
@@ -149,7 +150,8 @@ CW Trainer
 ├── Receiving           Koch training: listen and pick the characters
 ├── Sending             Koch training: read and key the characters
 ├── Free Training
-│   └── Callsigns       listen to or key callsigns, with no level change
+│   ├── Callsigns       listen to or key callsigns, with no level change
+│   └── Vary Speed      listen to or key items, each at its own speed
 ├── Free Input          key and decode Morse code
 ├── Settings
 │   ├── CW
@@ -207,8 +209,8 @@ Notes:
 - One hold gives one action. A longer hold does nothing more.
 - Only Receiving has a hold of `enter`. In Free Input and in a Sending session, `enter` keys like the tip contact.
 - If you hold `prev` and `next` together in Free Input, the device clears the text and then draws a line.
-- A `Callsigns` session of [Free Training](#free-training) uses the holds of `Receiving` or `Sending`. There, a hold
-  of `menu/back` opens the `Free Training` list, with the cursor on `Callsigns`.
+- A `Callsigns` or `Vary Speed` session of [Free Training](#free-training) uses the holds of `Receiving` or
+  `Sending`. There, a hold of `menu/back` opens the `Free Training` list, with the cursor on the program.
 
 ### Receiving and Sending
 
@@ -1281,20 +1283,27 @@ The levels and the settings are in the same memory. A firmware download can keep
 ## Free Training
 
 Free Training holds training programs that never change your training levels. Each program has a configuration
-screen. On it, you set the program before the session starts. This version has one program: `Callsigns`.
+screen. On it, you set the program before the session starts. This version has two programs: `Callsigns` and
+`Vary Speed`.
 
-1. In the main menu, select `Free Training` and press `enter`. The `Free Training` list shows:
+1. In the main menu, select `Free Training` and press `enter`. The `Free Training` list shows. The cursor is on
+   `Callsigns`:
 
    ```text
    Free Training
    Callsigns
+   Vary Speed
    ```
 
-2. The cursor is on `Callsigns`, the only item. Press `enter`, or close the tip contact. The configuration screen
-   of `Callsigns` shows.
+2. To select `Vary Speed`, press `next`.
+3. Press `enter`, or close the tip contact. The configuration screen of the selected program shows.
 
-In the `Free Training` list, `menu/back` opens the main menu with the cursor on `Free Training`. `prev` and `next`
-change nothing, because the list has one item.
+Buttons in the `Free Training` list:
+
+- `prev` and `next` move the cursor to the other item. If you hold the button, the cursor stops at `Callsigns` or
+  `Vary Speed`.
+- `menu/back` opens the main menu with the cursor on `Free Training`.
+- When you leave a program, the list shows with the cursor on that program.
 
 ### Callsigns
 
@@ -1493,7 +1502,7 @@ To start the next session, press `enter` on the end screen, and then press `ente
 
 - **`Mode` and `Chars` stay until power-off.** You can leave `Callsigns` and open it again: `Mode` and `Chars` keep
   their values. The device does not save them. After a power-on, they are `RX` and `Learned`. `Reset Statistics`
-  does not change them.
+  does not change them. They are separate from the values of [Vary Speed](#vary-speed).
 - **Your levels do not change.** Free Training never changes your training levels and never saves. The main menu
   and the start screens of `Receiving` and `Sending` show the same levels as before. The end screen never shows
   `Not saved`.
@@ -1507,6 +1516,269 @@ To start the next session, press `enter` on the end screen, and then press `ente
 | `Start` starts no session, and the screen shows `No digit learned yet`. | `Chars` is `Learned`, and your level in the mode of `Mode` is below L25. | Set `Chars` to `Full`, or reach L25 (see [No digit learned yet](#no-digit-learned-yet)). |
 | `Chars` shows `Learned L1`, but you trained before. | You changed `RX Speed` or `TX Speed`. Each speed has its own level. | Set the speed back. |
 | A session starts without a press on the configuration screen. | You inserted the plug while the screen showed. On this screen, a closure of the tip contact acts as a press of `enter`. | Hold `menu/back` for about 0.8 s to leave the session. Insert the plug before you open `Callsigns`. |
+
+### Vary Speed
+
+In `Vary Speed`, you practice items at different speeds, in Receiving or in Sending. Each item gets its own speed,
+the **item speed**. A session has 20 items. The items are random words or callsigns.
+
+#### The Vary Speed configuration screen
+
+At the first opening after a power-on, the screen looks like this. In this example, your Receiving level at the
+current `RX Speed` is L1:
+
+```text
+Vary Speed
+Mode                 RX
+Chars        Learned L1
+Content Type     Random
+Length                3
+Vary Length          On
+
+          Start
+```
+
+| Row | Values | Meaning |
+| --- | --- | --- |
+| `Mode` | `RX` (default), `TX` | `RX`: a Receiving session. The device plays each item, and you pick its characters with the [group keyboard](#the-group-keyboard). `TX`: a Sending session. The device shows each item, and you key it. |
+| `Chars` | `Learned L<n>` (default), `Full` | The characters that the items can use. `Learned L<n>`: the characters that you learned in the mode of `Mode`. `L<n>` is your earned level of that mode at its speed setting: `RX Speed` for `RX`, `TX Speed` for `TX`. The item speed never changes this level. `Full`: all 40 characters of the Koch order without the prosigns BT, SK and AR. |
+| `Content Type` | `Random` (default), `Callsigns` | `Random`: random words of the characters of `Chars`. `Callsigns`: callsigns, as in the program [Callsigns](#the-callsigns). |
+| `Length` | `3` to `8` | The length of the random words. The default comes from your level (see [Length and Vary Length](#length-and-vary-length)). |
+| `Vary Length` | `On` (default), `Off` | `Off`: each word has exactly `Length` characters. `On`: each word has 3 to `Length` characters. |
+| `Start` | - | Starts a session with the values of the rows. |
+
+- With `Learned`, a change of `Mode` also changes the level in the `Chars` row.
+- The screen makes no sound.
+
+The screen has the controls of the [Callsigns configuration screen](#the-configuration-screen):
+
+1. Press `prev` or `next` to move the highlight. `next` moves down: `Mode`, `Chars`, `Content Type`, `Length`,
+   `Vary Length`, `Start`, then `Mode` again. `prev` moves up. If you hold the button, the highlight stops at `Mode`
+   or `Start`.
+2. Press `enter` to start editing. The markers `<` and `>` show which steps are possible.
+3. Press `prev` or `next` to change the value. `Length` changes by 1. The value does not wrap.
+4. Press `enter` or `menu/back` to end editing. The value stays.
+
+At each opening, the highlight is on `Start`. On `Start`, press `enter`, or close the tip contact, to start a
+session. `menu/back` opens the `Free Training` list, with the cursor on `Vary Speed`. While you edit a value,
+`menu/back` ends editing and does not leave the screen.
+
+#### Length and Vary Length
+
+The default `Length` comes from your earned level in the mode of `Mode`, at the speed setting of that mode:
+
+- If your level is a word level, the default is the word length of that level. If that length is below 3, the
+  default is 3.
+- If your level is a character level, the default is 3.
+- `Max Word Length` limits the word length of the levels. So it also limits the default. Example: at L64 and higher,
+  the words of a level have `Max Word Length` characters. Then the default is `Max Word Length`.
+
+The device sets `Length` to the default at two times only:
+
+- At the first opening of `Vary Speed` after a power-on.
+- At each change of `Mode`. A `Length` value that you set is lost then.
+
+`Length` does not follow a later change of your level. Example: you pass a Koch session, and your level goes up. In
+`Vary Speed`, `Length` keeps its value. To get the new default, change `Mode` to the other value and back.
+
+`Max Word Length` has no other effect in `Vary Speed`. If `Length` is longer than `Max Word Length`, a word can be
+longer than `Max Word Length`.
+
+With `Vary Length` = `On`, each word length from 3 to `Length` comes with the same chance. With `Length` = 3, `On`
+and `Off` give the same words. Each character of `Chars` comes with the same chance.
+
+#### Content Type Callsigns
+
+With `Content Type` = `Callsigns`, the items are callsigns. They follow the rules of
+[The callsigns](#the-callsigns). `Length` and `Vary Length` have no effect. Their rows show `-`, and the highlight
+skips them:
+
+```text
+Vary Speed
+Mode                 TX
+Chars              Full
+Content Type  Callsigns
+Length                -
+Vary Length           -
+
+          Start
+```
+
+- `next` moves from `Content Type` to `Start`. `prev` moves from `Start` to `Content Type`.
+- The device keeps the values of `Length` and `Vary Length`. When you set `Content Type` back to `Random`, the rows
+  show the values again.
+- A change of `Mode` also sets `Length` to the new default while the row shows `-`.
+
+A callsign needs a digit. With `Chars` = `Learned` and a level below L25, you learned no digit yet. Then `Start`
+does not start a session with `Content Type` = `Callsigns`. The message shows in rows 4 and 5, in place of `Length`
+and `Vary Length`:
+
+```text
+Vary Speed
+Mode                 TX
+Chars        Learned L1
+Content Type  Callsigns
+  No digit learned yet
+  Use Full or reach L25
+
+          Start
+```
+
+The message comes only with `Content Type` = `Callsigns`. With `Random`, a session always starts. To start a
+session, do one of these steps:
+
+- Set `Content Type` to `Random`.
+- Set `Chars` to `Full`.
+- Pass the Koch sessions of that mode up to L25 at that speed (see [Koch training](#koch-training)).
+- If your level in the other mode is L25 or higher, set `Mode` to that mode.
+
+The message stays until you change the value of `Mode`, `Chars` or `Content Type`, or until you leave the screen. A
+move of the highlight does not remove it. The device makes no sound.
+
+#### The item speed
+
+Each item gets an item speed from 5 WPM up to the speed setting of the mode: `RX Speed` in `RX`, `TX Speed` in
+`TX`. Each whole WPM value in this range comes with the same chance. Two items in a row can have the same speed. If
+the speed setting is 5 WPM, all items have 5 WPM.
+
+An item keeps its speed. A replay with a hold of `enter`, the replay of the answer, a retry and a skip use the speed
+of their item. A new speed comes only with a new item.
+
+The effective speed of an item is the lower of two values: the effective speed setting (`RX Eff. Speed` or
+`TX Eff. Speed`) and the item speed. Example: `RX Speed` is 50 WPM and `RX Eff. Speed` is 10 WPM. An item at 23 WPM
+plays its characters at 23 WPM, with the pauses of 10 WPM between them. An item at 8 WPM plays at 8 WPM, with the
+pauses of 8 WPM.
+
+- In `RX`, the device plays each item at its item speed and its effective speed.
+- In `TX`, the keyer runs at the item speed. The keyer changes its speed in the pause before each item, before you
+  can key the item. Key each item at its item speed. A retry does not change the keyer speed.
+- In `TX`, the pause limit between the characters of a word uses the effective speed of the item (see
+  [Pause between characters of a word](#pause-between-characters-of-a-word)).
+- In `TX`, the keyer ignores keying from the pause before the item (see
+  [Keying during a pause](#keying-during-a-pause)). If you hold a lever closed when the keyer changes its speed,
+  the keyer ignores that lever until you release it.
+
+#### The Vary Speed session
+
+Press `enter` on `Start`. The session starts with a pause of 1 s. Then the first item comes. The session works as a
+word session of [Receiving](#receiving) or [Sending](#sending). Only the speed, the header, the speed band and the
+end screen are different.
+
+The header shows `Vary Speed` in place of the level:
+
+```text
+RX 50/10 Vary Speed 12/20
+```
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| Mode | `RX` | The value of `Mode`. |
+| Speeds | `50/10` | The item speed and the effective speed of the item, in WPM. |
+| Program | `Vary Speed` | The program name. |
+| Item | `12/20` | The number of the current item, and the 20 items of the session. |
+
+The speeds change at the start of the pause before each item, together with the item number. So during the pause,
+the header shows the speed of the next item. The start pause shows the speed of item 1. The speeds do not change
+during the item, a result, a retry, a replay, the answer after the third wrong attempt or a skip.
+
+The rules of a [Callsigns session](#the-session) apply:
+
+- `RX Attempts` sets the attempts in `RX`, and `TX Attempts` in `TX`.
+- Hold `next` for about 0.8 s to skip an item.
+- In `RX`, the keyboard holds the characters of `Chars`. With `Vary Length` = `On`, the number of slots can change
+  from item to item.
+- In `TX`, each item is one word. `Show CW Code` sets the [code row](#code-row).
+- The device reads the settings at the start of each session.
+- The score counts only the items that you answer correctly on the first attempt.
+
+To leave a session, hold `menu/back` for about 0.8 s. The session is lost. The `Free Training` list shows, with the
+cursor on `Vary Speed`.
+
+#### The speed band
+
+In a `Vary Speed` session, a black band under the item shows the speeds a second time. The band shows the same two
+numbers as the header, with the unit `WPM`:
+
+```text
+50/10 WPM
+```
+
+- The first number is the item speed. The second number is the effective speed of the item. Both numbers always
+  show. Equal numbers show two times, for example `23/23 WPM`.
+- The band is centered under the item. Its width follows the text.
+
+Place of the band:
+
+- In `RX`, the band is just under the item, above the short bars of the keyboard labels.
+- In `TX`, the band is one row lower, just above the bottom row with the keyed code. After the last wrong attempt
+  or a skip, the code of the expected character shows in its usual place, between the item and the band. The band
+  does not move.
+
+Receiving example. The third wrong attempt at item 12 ended the item. The item speed is 50 WPM, and
+`RX Eff. Speed` is 10 WPM:
+
+```text
+RX 50/10 Vary Speed 12/20
+  Wrong. The answer is:
+
+          KMRS
+          KMRS
+        50/10 WPM
+_____ _____ ____ ________
+                     Next
+```
+
+The band changes at the start of the pause before each item, together with the header. So you see the speed of the
+next item before the item plays or before you key it. The band does not change during the item, a result, a retry,
+a replay, the answer after the third wrong attempt or a skip.
+
+- The band only shows information. No button acts on it. It does not mark a selected item.
+- No setting changes the band.
+- The end screen has no band.
+- Koch sessions and `Callsigns` program sessions have no band.
+
+#### The Vary Speed end screen
+
+After item 20, the end screen of [Callsigns](#the-end-screen) shows, with the header of the session:
+
+```text
+RX 17/17 Vary Speed 20/20
+
+       Score 17/20
+
+
+
+
+           OK
+```
+
+- The header keeps the speeds of item 20.
+- `Score 17/20` shows the items that you answered correctly on the first attempt.
+- The screen shows no pass and no fail. Free Training has no levels.
+
+| Button | Action |
+| --- | --- |
+| `enter` | Opens the configuration screen with the same values. The highlight is on `Start`. No session starts. A closure of the tip contact does the same. |
+| `menu/back` | Opens the `Free Training` list, with the cursor on `Vary Speed`. |
+| `prev`, `next` | Do nothing. |
+
+#### What Vary Speed keeps and changes
+
+- **The values stay until power-off.** You can leave `Vary Speed` and open it again: all values stay. The device
+  does not save them. After a power-on, they are `RX`, `Learned`, `Random`, the default `Length` of `RX` and `On`.
+  `Reset Statistics` does not change them.
+- **The values are separate from those of `Callsigns`.** A change in one program does not change the other.
+- **Your levels do not change.** A `Vary Speed` session never changes your training levels and never saves.
+
+#### Problems in Vary Speed
+
+| Problem | Possible cause | What to do |
+| --- | --- | --- |
+| `Start` starts no session, and the screen shows `No digit learned yet`. | `Content Type` is `Callsigns`, `Chars` is `Learned`, and your level in the mode of `Mode` is below L25. | Set `Content Type` to `Random` or `Chars` to `Full`, or reach L25. |
+| `Length` changed, but you did not change it. | You changed `Mode`. Each change of `Mode` sets `Length` to the default of the new mode. | Set `Length` again. |
+| `Length` did not change after your level went up. | `Length` changes only at a change of `Mode` and at the first opening after a power-on. | Set `Length`, or change `Mode` to the other value and back. |
+| The words are longer than `Max Word Length`. | `Max Word Length` sets only the default `Length`. | Set a lower `Length`. |
+| A session starts without a press on the configuration screen. | You inserted the plug while the screen showed. On this screen, a closure of the tip contact acts as a press of `enter`. | Hold `menu/back` for about 0.8 s to leave the session. Insert the plug before you open `Vary Speed`. |
 
 ## Change a setting
 
@@ -1551,7 +1823,7 @@ Values do not wrap. For example, at 50 WPM a press of `next` does not go to 5 WP
 
 `Backlight` and `Contrast` change the display at each step while you edit them. `Tone` and `Ramp` play a preview
 while you edit them (see [Tone and Ramp preview](#tone-and-ramp-preview)). The other settings take effect the next
-time you open Free Input, `Receiving` or `Sending`, or start a `Callsigns` session.
+time you open Free Input, `Receiving` or `Sending`, or start a `Callsigns` or `Vary Speed` session.
 [Settings for training](#settings-for-training) tells which setting affects which training mode.
 
 ### Training settings
@@ -1681,7 +1953,7 @@ again.
 ## Reset Statistics
 
 `Reset Statistics` sets all training levels back to L1: both modes, all speeds. It does not change the settings. It
-does not change `Mode` and `Chars` of [Callsigns](#callsigns).
+does not change the values of the Free Training programs [Callsigns](#callsigns) and [Vary Speed](#vary-speed).
 
 1. In `Settings`, select `Reset Statistics` and press `enter`.
 2. The dialog `Reset statistics?` shows. The focus is on `No` each time the dialog opens.

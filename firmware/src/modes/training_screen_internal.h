@@ -24,6 +24,8 @@
 #define TRAINING_SCREEN_LAST_ROW 7U
 /* The centered code group: the Sending answer code and the start screen code, marks on y 43 and 44. */
 #define TRAINING_SCREEN_CODE_GROUP_ROW 5U
+#define TRAINING_SCREEN_RX_BAND_ROW 5U /* the Receiving speed band: y 41-47, gap line y 40 (ui-ux.md UX-101) */
+#define TRAINING_SCREEN_TX_BAND_ROW 6U /* the Sending speed band: y 49-55, gap line y 48 */
 
 extern MEM_XDATA char training_screen_text[TRAINING_SCREEN_COLUMNS + 1U];
 
@@ -38,6 +40,11 @@ void training_screen_append_u16(uint16_t value);
  * (ui-ux.md sections 5.15 and 5.16.1, SL-5). The gap line y 56 stays off across the band.
  */
 void training_screen_draw_band(const char* label);
+/**
+ * In a Vary Speed session: clears the band row of the session mode and draws "<w>/<e> WPM" there as the speed band
+ * (ui-ux.md 5.22.9, UX-101, UX-102). The pair is the one of the header. Outside a Vary Speed session: nothing.
+ */
+void training_screen_draw_speed_band(void);
 /** Sets every pixel of rows @p first_row to @p last_row off. */
 void training_screen_clear_rows(uint8_t first_row, MEM_XDATA uint8_t last_row);
 /** Clears row @p row and draws training_screen_text centered in it (ui-ux.md section 5.11: (25 - length) / 2). */

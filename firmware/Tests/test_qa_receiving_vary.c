@@ -194,7 +194,13 @@ static void test_top_speed_5(void) {
   qvn_start(HARNESS_T0, qvn_shape(false, 3U, false), KOCH_WORD_ALPHABET_MAX);
   TEST_ASSERT(hdr("RX 5/5   Vary Speed  1/20"));
   TEST_ASSERT(status(NULL));
-  TEST_ASSERT(body_off(2, 5));
+  TEST_ASSERT(body_off(2, 4));
+  /* V-247, ui-ux.md 9.11 (training_spec.md AC-T87 (1)): SPEEDBAND(5,5,5), "5/5 WPM" inverted from cell 9, x 42-86. */
+  {
+    const row_text_t band = {9, "5/5 WPM", true};
+    TEST_ASSERT(row_matches(5, 42, 86, &band, 1U) && pixel(42, 44) && pixel(86, 44) && !pixel(41, 44) &&
+                !pixel(87, 44));
+  }
   (void)rx_session(NULL);
   TEST_ASSERT(hdr("RX 5/5   Vary Speed 20/20"));
   TEST_ASSERT(end_screen_has(20U));

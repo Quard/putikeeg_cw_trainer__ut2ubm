@@ -21,7 +21,7 @@ D-T63 to D-T65 (`TX Char Marker` setting, plan `glowing-inventing-horizon.md`, u
 specification published on 2026-11-03, section 17.9. D8 done, review `approved` (D-T66). T18 and Q9 done. Final
 review `approved` on 2026-11-03 after C7 (section 22.8). W9 ready to start. Change request D-T69 and D-T70 (the
 Sending bar under the first character with `TX Char Marker` `Off`, user decision 2026-11-04 after a device test):
-specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. Change request D-T129 to D-T135 (one random word builder, and the fair pick for every item pick, user decision 2026-11-12): specification published on 2026-11-12, section 25. The user answered Q-T1 and Q-T2 (section 20). Section 21
+specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. Change request D-T129 to D-T135 (one random word builder, and the fair pick for every item pick, user decision 2026-11-12): specification published on 2026-11-12, section 25. Final review `approved` on 2026-11-12 (section 25.9). Change request D-T136 to D-T147 (the speed band under the item in Vary Speed sessions, user request 2026-11-12): scope published on 2026-11-12, section 26. D12 done. Gate G3 passed on 2026-11-12 (D-T148 to D-T152). T23 can start. The user answered Q-T1 and Q-T2 (section 20). Section 21
 reconciles this contract with the final `ui-ux.md` (sections 3.3.1, 5.11-5.15, 6.8-6.10, 9.4, UX-39 to UX-50).
 Readers: `c-embedded-developer`, `qa-embedded`,
 `ui-ux-embedded-designer`, `technical-writer`.
@@ -4218,6 +4218,9 @@ Not verified: the device. The change has no new hardware behavior, but the items
 | --- | --- | --- |
 | Q-T5 | After this change, no firmware code calls `rng_below()`, but it stays in flash (D-T135). Remove it in a follow-up change? That changes AC-T3, `test_rng.c` and the `rng_below()` models of the Vary Speed and Callsigns tests (the M1, M18 and M33 group checks would keep a model in the test). | Keep `rng_below()`. |
 
+User answer to Q-T5 (2026-11-12): remove `rng_below()` in a later, separate follow-up change. Until that change,
+D-T135 holds and `rng_below()` stays. Section 26 does not remove it (D-T147).
+
 ### 25.9 Final review (2026-11-12)
 
 Verdict: `approved`.
@@ -4255,6 +4258,508 @@ QA findings:
 Open items:
 
 - The device is not checked. The change adds no hardware behavior.
-- Q-T5 waits for the user. The default keeps `rng_below()`.
+- Q-T5 is answered (25.8): a later, separate change removes `rng_below()`.
 - `firmware/VERSION` stays at 0.2.0 (open, not released). The release notes entry waits for the version decision of
   the user.
+
+## 26. Vary Speed: the speed band under the item
+
+User request (2026-11-12, verbatim): "Speed is quite hard to track in `Vary Speed` mode. My suggestion is to
+duplicate the speed / effective speed under the word with black background. As for me it should be quite visible to
+the user especially when each next word goes with a different speed."
+
+The terms are those of `GLOSSARY.md` and section 24: Vary Speed, item, item speed. The **speed pair** is the text
+`<w>/<e>` of the header speed field (`ui-ux.md` 5.22.5): `w` = `training_item_wpm()`, `e` = min(effective speed
+setting of the session mode, `w`). The **speed band** is the new element of this section: the speed pair under the
+item line, in inverted video.
+
+Status: done on 2026-11-12. D12 done (`ui-ux.md` 5.22.9, UX-101 to UX-105). Gate G3 passed (D-T148 to D-T152).
+T23 done (26.8.2). Q14 `approved` after the rulings D-T153 and D-T154. Final review by `architector` `approved`
+(26.11). W13 can start. The device is not checked.
+
+This section adds to section 24. For a Vary Speed session, this section wins where they differ. For a Koch session
+and a Callsigns session, nothing in sections 1 to 25 changes.
+
+### 26.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T136 | User request (2026-11-12). A Vary Speed session shows the speed band: the speed pair under the item, on a black (inverted) background. | User request. The pair changes from item to item, and the header text is small. |
+| D-T137 | Scope. The band shows only in Vary Speed sessions (`training_is_vary_speed()` true), in Receiving and Sending, for both content types (`Random`, `Callsigns`). Koch sessions, Callsigns program sessions, the Koch start screen, the configuration screens and the Free Training list do not change, pixel for pixel. | User decision (2026-11-12). |
+| D-T138 | The header keeps its speed pair. UX-98 does not change. The band is a second view of the same pair. | User decision (2026-11-12). |
+| D-T139 | One pair. Whenever the band is visible, it shows the same two numbers as the header, both always (UX-39: `20/20`, never `20`). One helper of `training_screen.c` composes the pair text for the header and the band, so the min rule of D-T125 has one copy. The band changes only in the redraw where the header pair changes: at the start of the pause before an item (D-T120, `ui-ux.md` C-12). It does not change in ITEM, in a result, at a retry, at a replay, in the answer state or at a skip (D-T114). | The header and the band must never disagree. One copy of the rule costs less flash and cannot drift. |
+| D-T140 | Place. The band is under the item line ("under the word"): all its pixels have y 40 or more. The block and bar marks end at y 39. These elements stay where they are: the header (page 0) and the status row 1. The item line y 24-39 and its marks stay. The Receiving key bars at y 55 stay. Row 7 stays (labels, `Next`, `Finish`, keyed code). The row, the x range and the visibility in each state come from D12. | User request. The fixed elements carry the session. A move of them changes learned screens. |
+| D-T141 | Sending answer code. In Sending, row 5 holds the answer code after the last wrong attempt and after a skip (`ui-ux.md` 5.14, 5.20.4). `ui-ux-embedded-designer` decides where the band goes and what it does in that state, and records it in `ui-ux.md` (D12, U-55). If D12 moves the answer code, the move applies only in Vary Speed sessions. The code keeps the rule of 5.13.3 (centered marks, one character). | User decision (2026-11-12): the designer decides. D-T137 keeps the Koch and Callsigns screens. |
+| D-T142 | No engine change. The band uses `training_item_wpm()`, `training_is_vary_speed()` and the effective speed setting, which the header already reads (C-11). `training.h` and `training.c` do not change. No new engine state. | All data exist. |
+| D-T143 | Draw ownership. `training_screen.c` draws the band, as it draws the header. `receiving.c` and `sending.c` call it at the moments of D12. When they clear rows, they keep the band. `free_training.c` does not change: the session start draws through the render functions of the modes. The interface is 26.4, completed at G3. | The header pattern: shared screen code, mode code decides when. |
+| D-T144 | Redraw. The byte rule holds: only a byte change makes a page dirty, and no screen code marks a page dirty by hand (D-T49 (1)). A clear and a redraw of the same bytes in one step keep the page dirty (D-T103 (1)). The band adds at most one dirty page to the session start and to the GAP step. It adds no dirty page to any other step. The only exceptions are the steps that the TX answer-state rule of D12 lists. Two items in a row can have the same speed pair. For that case, D12 says whether the band page stays clean. | Each page goes over the software SPI in the main loop. A page with no change carries no information (UX-70). |
+| D-T145 | Memory. No new internal RAM: DSEG, OSEG, ISEG and bit bytes do not grow. Budget 26.5. | User rule (AGENTS.md, `llm.md`). |
+| D-T146 | Version. `firmware/VERSION` does not change in this work. After the work, the coordinator asks the user (AGENTS.md). Proposal: keep 0.2.0, which is open and not released and holds Vary Speed. The release notes entry goes into 0.2.0. | User rule: the user picks the version. |
+| D-T147 | Q-T5 answered (2026-11-12): a later, separate change removes `rng_below()`. It is not part of section 26 (25.8). | User decision. |
+| D-T148 | Ruling on `ui-ux.md` Q-18 and C-22 (gate G3). D-T144 is extended. The band page can also change at END, when the free end screen opens. It can also change at the leave to the Free Training list: a long `menu/back`, or `menu/back` on the end screen. Both steps remove the band. No other step gets a page from the band. The steps of UX-104 add no page. | Both steps already change 6 to 8 pages. The band must go away there. A skip of the band page costs code for at most one page transfer at a screen change. |
+| D-T149 | Ruling on `ui-ux.md` C-20 (gate G3): the clear ranges. (1) Sending, ITEM and RETRY event: clear row 7 only (`TX_CODE_ROW`), for every session kind. `tx_draw_input()` already clears row 5 first. (2) Sending, GAP event: rows 1-7, as now, then the header, then the band. (3) Receiving, GAP event: rows 1-5, as now, then the header, the labels, then the band. (4) No other clear range changes. | (1) Row 6 is always off in Koch and Callsigns sessions, so their pixels and dirty pages do not change. One clear less saves flash, and no session-kind branch is needed. (2), (3) The band page is dirty at each GAP (UX-105, the same-pair rule). |
+| D-T150 | D12 accepted (gate G3). `architector` read `ui-ux.md` 5.22.9: UX-101 to UX-105, C-14 to C-22, V-255 to V-264 (9.11), the updated V-247 to V-249, D-65 to D-68. (1) RX row 5 (y 41-47, gap line y 40) and TX row 6 (y 49-55, gap line y 48) fit D-T140. Nothing moves or hides in the TX answer state (UX-104), which fits D-T141. (2) The text `<w>/<e> WPM` fits D-T139. (3) The free end screen keeps UX-100. (4) The same-pair rule accepted: the band page is dirty at every GAP, because a stored copy of the pair costs xdata against the +0 B target. (5) C-16 is met in effect: the band function itself returns outside a Vary Speed session (26.4), so the modes call it with no check. The frames are the same. | Every value fits D-T136 to D-T147 and 26.5. |
+| D-T151 | Band geometry. The speed band and the `Start` and `OK` bands share one `static` row form in `training_screen.c`. `training_screen_draw_band()` keeps its signature and its pixels and uses the row form with row 7. `free_training.c` does not change. | `ui-ux.md` 5.22.9.2: the geometry equals a row form of `training_screen_draw_band()`. One copy of the band code. |
+| D-T152 | AC-T87 list of changed vectors: V-247, V-248 and V-249 now show the band. V-252 does not change (`FTLIST2` checks `BODYOFF(3,7)`). | `ui-ux.md` 9.11, last paragraph. |
+| D-T153 | Ruling on the T23 deviation (2026-11-12). Accepted: `receiving_render()` and `sending_render()` draw the header first, then the branch of the phase. 26.4 is changed to match. | The header writes only page 0, and no branch writes page 0. So the frames and the dirty pages do not change (QA golden hashes for Koch, Callsigns, Vary Speed and END). The band chain is then +0 B against the header chain (target +2 B), the deepest chain is 1 B shorter, and flash is 8 B smaller. |
+| D-T154 | Ruling on V-263 and F26 (2026-11-12). A whole-screen render of a session state equals the frame after the step, with two exceptions that the band does not cause. (1) Pages 3 and 4 in the Receiving blank moment. The engine clears the answer at ITEM, not at GAP, so the render draws the last answer. (2) Row 7 in Sending with `Show CW Code` `On`. The render draws no keyed marks. The band page and every other page must match. The two exceptions are a latent defect, recorded as R-T31. No fix in this change. | Both exist at the baseline and in Koch and Callsigns sessions. `architector` checked the callers: When `menu_show_screen()` opens a mode (`menu.c`), `menu_render()` renders it, in phase SELECT or IDLE. `ft_start()` renders at the session start. No other caller renders a mode. Then the answer and the marks are empty. No user step reaches the exceptions. A fix touches `rx_draw_item_line()` and needs stored xdata for the marks. |
+
+### 26.2 Scope
+
+In scope:
+
+- The speed band in every state of a Vary Speed session that D12 lists, in Receiving and Sending.
+- The TX answer-state rule of D-T141.
+- The shared pair helper of D-T139.
+- Host tests, QA tests, V-vectors, the redraw budget, device checks, the user manual and the quick guide.
+
+Out of scope:
+
+- Any change of the header, of Koch sessions, of Callsigns program sessions, of the configuration screens and of the
+  Free Training list.
+- Any change of the engine, the RNG, the player, the keyer, the ISR files, the LCD driver and `gfx`.
+- A new setting to turn the band on or off. The user did not ask for one.
+- The removal of `rng_below()` (D-T147).
+- The free end screen. UX-100 does not change (D-T150 (3)). The header keeps the pair of item 20.
+
+### 26.3 UX task D12 (owner `ui-ux-embedded-designer`)
+
+D12 writes a new subsection of `ui-ux.md` 5.22 for the speed band and closes U-51 to U-58. It stays inside D-T136 to
+D-T146. A need outside these limits goes to `architector` first.
+
+Closed by `ui-ux.md` 5.22.9 (D-T150).
+
+| ID | Item | Limits from this document |
+| --- | --- | --- |
+| U-51 | Place: the row and the pixel ranges of the band in Receiving and in Sending. Free pixels under the item line: Receiving row 5 (y 40-47) and row 6 above the key bars (y 48-54). Sending: row 5 outside the answer-code states, and row 6. In Sending, y 40-55 holds no element other than the answer code. Reconcile the band with UX-2: a screen has one highlight band, and that band is the focus mark. Also reconcile it with 5.11: the training screens have no highlight band, rows 2 and 6 hold no text, and Receiving row 5 is blank. Record why the user does not read the speed band as a focus mark. | D-T140. The band stays inside one LCD page (4.1). A two-page layout needs a reason and an `architector` decision first. Pixels x 0, 1 and 127 stay off in rows 1-7 (5.11), unless the decision records the exception. |
+| U-52 | Video and shape: inverted ("black background"). The x range: full width, a fixed width, or the text plus a margin. The pair has 3 to 5 cells (`5/5` to `50/50`). Say if the shape follows the width of the pair. The gap line rule of 4.2 for this band. | D-T136. |
+| U-53 | Text: the pair `<w>/<e>` with both numbers always. Optional fixed text (for example the unit `WPM`): your choice, with the reason. The position rule (centered or a fixed column), the longest text, the font. | D-T139. ASCII 0x20-0x7E only. Fixed text is a `MEM_CODE` constant. The 5 x 8 font fits one page. |
+| U-54 | Visibility in each state of a Vary Speed session: start pause, Item (playing, waiting), `Correct`, `Wrong` (Receiving, Sending wrong character, pause too long), the retry, a replay, the Receiving answer state (third wrong attempt, skip), the Sending results with the answer code, the blank moment, and the free end screen. With `RX Attempts` and `TX Attempts` both 3 and `Unlimited`, `Show CW Code` `On` and `Off`, `TX Char Marker` `On` and `Off`. | D-T139: whenever visible, the band shows the header pair. The pair changes only at the start of a pause. Recommended: the band shows in the pause, so the user sees the new speed before the item, as in the header. Free end screen: unchanged (26.2) unless you give a reason. |
+| U-55 | The TX answer-state rule (D-T141): where the band goes and what it does while row 5 holds the answer code. Options include: the band hides in that state, the band moves, the band uses another row in all of Sending, or the code moves in Vary Speed only. Record the reason and the rejected options. | The answer code stays readable, also with `Show CW Code` `Off`. The Koch and Callsigns screens do not change (D-T137). |
+| U-56 | Redraw budget, in the style of UX-99: each step of a Vary Speed session and its dirty pages, both modes. At least: session start, the start of a pause with a new pair and with the same pair as the item before, a pick, a keyed mark, a result, a retry, a replay, the answer state, a skip, END. | D-T144. Only the session start and the GAP step can get one more dirty page from the band, plus the steps of the U-55 rule. |
+| U-57 | LCD transfer time. The number of page transfers of each step with the band, against the same step without it. A device check that measures the pause redraw on a logic analyzer (P2.0-P2.4) in both modes, with the band. The limit: the band and the header show the new pair within 100 ms of the start of the pause (UX-16). If a step exceeds it, the check records it for `architector` (AGENTS.md: split the transfer). | AGENTS.md software SPI rules. O-1: the full-screen transfer time is not measured yet. |
+| U-58 | Records: new UX decisions from UX-101, the changes of 5.11 (frame exception for Vary Speed), 5.14 and 5.20.4 (the band column of the tables, if the band depends on the state) and 5.22.5. V-vectors from V-255: the band pixels and the dirty pages in each state of U-54, both modes, band equal to the header pair for at least `5/5`, `23/23`, `50/10` and `50/50`, the U-55 rule in each of its cases, and one vector per program that proves a Koch session and a Callsigns session draw no band. Device checks from D-65: readability at 30-60 cm with contrast 32 and backlight 8 and 0, the U-57 timing, and whether the user finds the band helpful. The 6.1 control tables (no new control expected). Contract facts that the new subsection assumes, from this section. | The V-vectors and dirty pages of D12 are binding for T23 and Q14. |
+
+### 26.4 Interface
+
+Source: D-T139, D-T143, D-T148 to D-T151, `ui-ux.md` 5.22.9.
+
+`training.h`, `training.c`, `receiving.h`, `sending.h`, `free_training.h` and `free_training.c` do not change.
+
+Additions to `src/modes/training_screen_internal.h`:
+
+```c
+#define TRAINING_SCREEN_RX_BAND_ROW 5U /* the Receiving speed band: y 41-47, gap line y 40 (ui-ux.md UX-101) */
+#define TRAINING_SCREEN_TX_BAND_ROW 6U /* the Sending speed band: y 49-55, gap line y 48 */
+
+/**
+ * In a Vary Speed session: clears the band row of the session mode and draws "<w>/<e> WPM" there as the speed band
+ * (ui-ux.md 5.22.9, UX-101, UX-102). The pair is the one of the header. Outside a Vary Speed session: nothing.
+ */
+void training_screen_draw_speed_band(void);
+```
+
+`src/modes/training_screen.c`:
+
+| Item | Rule |
+| --- | --- |
+| Pair helper | One `static` helper appends `<w>/<e>` to `training_screen_text`: `w` = `training_item_wpm()`, `e` = min(effective speed setting of `training_mode()`, `w`). `training_screen_draw_header()` and `training_screen_draw_speed_band()` both use it. The header pixels and dirty pages do not change. |
+| Band row form (D-T151) | One `static` function draws `training_screen_text` as a band in row r. It clears row r and draws the text centered at column c = floor((25 - n) / 2) (`training_screen_draw_centered()`). Then it inverts the pixels x 5c - 3 to 5c + 5n + 6 in y 8r + 1 to 8r + 7. The same x range is off in y 8r. `training_screen_draw_band(label)` composes `label` and calls it with row `TRAINING_SCREEN_LAST_ROW`. The `Start` and `OK` pixels do not change. |
+| Unit text | `static const MEM_CODE char` with the value `" WPM"` (5 bytes with the NUL). |
+| `training_screen_draw_speed_band()` | If `training_is_vary_speed()` is false: return. Else compose the pair, append the unit text, and call the row form with `TRAINING_SCREEN_RX_BAND_ROW` in Receiving or `TRAINING_SCREEN_TX_BAND_ROW` in Sending (`training_mode()`). |
+| Placement | Some values live across a call, for example the row of the row form. Each such value is a pushed register, or an existing or new `MEM_XDATA` byte inside 26.5. No new DSEG, OSEG, ISEG or BSEG bytes. |
+
+Call places (the only calls, D-T143, UX-105):
+
+| File | Place | Change |
+| --- | --- | --- |
+| `receiving.c`, `sending.c` | `receiving_render()`, `sending_render()` | The header first, then the branch of the phase (D-T153). |
+| `receiving.c` | `rx_draw_session()` | Calls `training_screen_draw_speed_band()` after the key bars. So the session start through `free_training.c` (`receiving_render()`) and every whole-screen render of a session state draw the band. The Koch start from the start screen also calls it, and it does nothing there. |
+| `receiving.c` | `receiving_poll()`, GAP event | After the clear of rows 1-5, the header and the labels: `training_screen_draw_speed_band()`. |
+| `sending.c` | `sending_render()`, the session branch (not SELECT, not END) | After `tx_draw_input()`: `training_screen_draw_speed_band()`. `tx_draw_input()` itself never draws the band: it runs at every result, skip and retry, and UX-105 keeps page 6 clean there. |
+| `sending.c` | `sending_poll()`, ITEM and RETRY event | Clears row 7 only, then `tx_draw_input()` (D-T149 (1)). The comment about row 6 changes with the code. |
+| `sending.c` | `sending_poll()`, GAP event | After the keyer restart, the clear of rows 1-7 and the header: `training_screen_draw_speed_band()`. |
+
+END and the leave need no band code: `training_screen_draw_end()` clears rows 1-7, and the menu draws the list
+(D-T148).
+
+Rules:
+
+- No call of the band function at any other place, and no other write of the band row in a session.
+- No call in an interrupt. No change of the ISR files, `lcd*` or `gfx*`.
+- No new library helper. The pair uses `training_screen_append_u16()` as the header does.
+
+### 26.5 Constraints
+
+Baseline, measured by `architector` on 2026-11-12 with `firmware/build.sh` at commit `5c62558`: flash 33 317 of
+61 440 B, xdata 1859 of 3072 B, stack starts at 0x44 with 188 B free, OSEG 5 B.
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 317 B | at most +200 B | +350 B |
+| xdata, whole change | 1859 B | +0 B: the band uses `training_screen_text` and the existing work bytes | +2 B |
+| DSEG, OSEG, ISEG, bit bytes | OSEG 5 B | +0 B | +0 B (user rule: no internal RAM) |
+| Stack | 188 B free | deepest main-loop chain unchanged. A chain through the band function at most +2 B over the header chain. | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Software SPI and LCD rules (AGENTS.md):
+
+- The band is drawn into the framebuffer in the main loop through `gfx`. `lcd.c` sends the dirty pages, as now. No
+  change in `lcd.c`, `lcd_spi.c`, `lcd_fb.c` or `lcd_config.h`.
+- No code disables interrupts around a draw or a transfer. No interrupt handler writes the LCD pins or the
+  framebuffer.
+- The band adds at most one page transfer to the pause redraw (D-T144). The pause is 500 ms in Receiving and 300 ms
+  in Sending. The main loop sends at most one page (`LCD_FLUSH_CHUNK_COLUMNS` 128) per poll. So each poll still reads
+  the keyer events between two pages.
+- The transfer time is measured on the device (U-57, DC-T17). Host builds are not hardware evidence.
+
+Other rules:
+
+- `MEM_CODE` for every fixed text. No `printf`-style formatter. No new library helper (`__mulint`, `__divuint` and
+  others) beyond those already linked.
+- Each new source file starts with the SPDX lines. `pre-commit run --files <changed files>` passes.
+
+### 26.6 Files
+
+Likely to change:
+
+| File | Owner | Change |
+| --- | --- | --- |
+| `firmware/src/modes/training_screen.c` | `c-embedded-developer` | The pair helper and the band function. |
+| `firmware/src/modes/training_screen_internal.h` | `c-embedded-developer` | The band function and its row constant. |
+| `firmware/src/modes/receiving.c` | `c-embedded-developer` | Band calls, clear ranges. |
+| `firmware/src/modes/sending.c` | `c-embedded-developer` | Band calls, clear ranges, the TX answer-state rule. |
+| `firmware/Tests/test_menu_vary_speed.c` or a new `firmware/Tests/test_menu_vary_band.c` | `c-embedded-developer` | Developer tests. The file name matches the patterns of `Tests/CMakeLists.txt`. |
+| New `firmware/Tests/test_qa_*vary_band*.c`, existing Vary Speed `test_qa_*` files | `qa-embedded` | QA tests, and updates where a Vary Speed frame now holds the band (26.7). |
+| `references/internal/ui-ux.md` | `ui-ux-embedded-designer` | D12. |
+| `references/internal/training_spec.md` | `architector` | G3, reviews. |
+| `docs/user_manual.md`, `docs/quick_guide.md` | `technical-writer` | W13. |
+| `llm.md` | `architector` | The document table rows of `training_spec.md` and `ui-ux.md`. |
+
+Protected (no change in this work):
+
+- The ISR files: `sidetone.c`, `keyer_service.h`, `player_service.h`, `keyer.c`, `player.c`, `timing.c`.
+- `training.h`, `training.c`, `receiving.h`, `sending.h`, `free_training.h`, `free_training.c`.
+- `buttons.c`, `keyboard.c`, `koch.c`, `koch.h`, `koch_item.c`, `callsign.c`, `callsign.h`, `util/rng.h`,
+  `util/rng.c`, `progress`, `settings`, `eeprom`, `stats`, `src/menu/`, `inc/menu/`, `src/lcd/`, `inc/lcd/`,
+  `inc/board/lcd_config.h`, `src/gfx/`, `inc/gfx/`.
+- `firmware/drivers/`, `firmware/VERSION`, `Tests/CMakeLists.txt`, `Tests/fakes/`.
+- `test_qa_*` files and `Tests/qa/` for the developer (D-T43 (4)).
+
+If T23 needs a change of a protected file or of an interface of 26.4, it stops and reports to `architector`.
+
+### 26.7 Acceptance criteria
+
+The V-vectors of `ui-ux.md` 9.11 and the updated V-247 to V-249 are binding, with their pixels and dirty pages.
+
+| ID | Criterion |
+| --- | --- |
+| AC-T82 | Band in Vary Speed sessions (D-T136, D-T139, D-T140, UX-101 to UX-103). V-255, V-256, V-257, V-258, V-260, V-261, V-263 and V-264 pass, in RX and TX, for both content types (at least one `Callsigns` content run per mode). In every frame of a session state, the band text equals the header speed field and ` WPM`. The pair changes only at the session start and the GAP step. A replay, a retry, a result, the answer state and a skip leave the band bytes unchanged. |
+| AC-T83 | TX answer-state rule (D-T141, UX-104). V-259 passes: cases (a) to (f) with all 8 combinations of `Show CW Code`, `TX Char Marker` and `TX Attempts` (cases (a) and (b) with `3` only). Row 5 equals the reference frame without the band. Page 6 stays clean in the step. |
+| AC-T84 | No change outside Vary Speed (D-T137, D-T138). V-262 passes. Koch sessions, Callsigns program sessions, the Koch start screen, the configuration screens, the free end screen and the Free Training list are bit-identical to the baseline, frames and dirty pages. The Koch and Callsigns goldens, V-250, V-251 and V-252 do not change. A Koch session and a Callsigns session after a Vary Speed session draw no band. |
+| AC-T85 | Redraw (D-T144, D-T148, D-T149, UX-105). The dirty pages of each step equal the table of `ui-ux.md` 5.22.9.5. The band page changes only at the session start, the GAP step, END and the leave. A keyer event, a pick, a tap, a replay, a result, a retry, a skip and the steps of UX-104 never write the band row. |
+| AC-T86 | Memory and gates (D-T145, 26.5). The report of 26.8.2. `build.sh` passes with no `check_asm.sh` violation. `pre-commit run --files <changed files>` passes. No change in the protected files of 26.6. Code review: one pair helper, one band row form, the call places of 26.4 and no other. |
+| AC-T87 | Regression. `firmware/test.sh` passes in full. An existing test changes only for two reasons. (1) It checks a frame, a row or a dirty mask of a Vary Speed session, and that frame now holds the band (for example V-247, V-248 and V-249, D-T152). (2) It records the clear calls of the Sending ITEM or RETRY step (D-T149 (1)). Each changed existing test is listed with its reason. |
+
+### 26.8 Tasks and order
+
+Order: D12 (done). Gate G3 (passed, D-T148 to D-T152). Then T23. Then Q14. Then the final review by `architector`.
+Then W13.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| D12 | `ui-ux-embedded-designer` | `ui-ux.md` 5.22.9: U-51 to U-58 (26.3). Done, accepted (D-T150). | - |
+| G3 | `architector` | Review of D12, rulings on Q-18 and C-20, 26.4, 26.7, 26.8. Done. | D12 |
+| T23 | `c-embedded-developer` | 26.4, developer tests of 26.8.1, the AC-T87 developer test updates, the report of 26.8.2. | G3 |
+| Q14 | `qa-embedded` | AC-T82 to AC-T87 with an independent model of `ui-ux.md` 5.22.9 (the band pixels from the `SPEEDBAND` formula, not from the code), V-255 to V-264, the fault and mutation cases of 26.8.3, the `test_qa_*` updates of AC-T87. Verdict `approved`, `changes_requested` or `blocked`. | T23 |
+| W13 | `technical-writer` | `docs/user_manual.md` and `docs/quick_guide.md`: the speed band of Vary Speed sessions. Its place: under the item, in RX row 5 and in TX row 6 above the keyed code. Its text and the moment it changes. The TX answer code keeps its place. Koch and Callsigns sessions have no band. The release notes wait for the version decision of the user (D-T146). | `architector` approval of T23 |
+
+#### 26.8.1 Scope of T23
+
+| Area | Files | Content |
+| --- | --- | --- |
+| Shared screen | `src/modes/training_screen_internal.h`, `src/modes/training_screen.c` | 26.4: the row constants, `training_screen_draw_speed_band()`, the pair helper, the band row form, the unit text. |
+| Modes | `src/modes/receiving.c`, `src/modes/sending.c` | The call places and the clear range of 26.4 (D-T149). |
+| Developer tests | `test_menu_vary_speed.c` and a new `test_menu_vary_band.c` (or the extension of the first) | V-255, V-258, V-260, V-261, V-263 and V-264. V-259 cases (a), (c) and (e) with `Show CW Code` `Off`, `TX Char Marker` `On`, `TX Attempts` `3`. V-262 for one Koch RX, one Koch TX, one Callsigns RX and one Callsigns TX session: Item, a result, the blank moment and the end screen. The updates of V-247, V-248 and V-249 (D-T152). |
+| Report | - | 26.8.2. |
+
+Not in T23: a change of the protected files of 26.6, and of `test_qa_*` files and `Tests/qa/` (D-T43 (4)). If T23
+must change an interface of 26.4 or a protected file, it stops and reports to `architector`.
+
+Exit rule. T23 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests of the AC-T87 reasons can fail. Q14 updates them. Q14 ends with `test.sh` passing in full.
+
+#### 26.8.2 T23 report
+
+- The 26.5 table before and after: flash, xdata, the `.mem` stack line, OSEG.
+- Per-file CSEG and XSEG of `training_screen.c`, `receiving.c` and `sending.c` from the `.sym` files. Their DSEG,
+  OSEG, ISEG and BSEG sizes do not change. At the baseline, `training_screen.c` has 1 B of OSEG and `receiving.c` has
+  1 BSEG bit. All others are 0.
+- The "Libraries Linked" list of the `.map` file, before and after: no new helper.
+- Stack: the deepest main-loop chain by name, before and after, with the summed-push bound of D-T104 (2). The chain
+  through `training_screen_draw_speed_band()` from `free_training_render()` and from `sending_poll()`, against the
+  header chain from the same caller (limit +2 B).
+- `check_asm.sh`, `pre-commit`, `test.sh` results.
+- The list of changed existing tests with the AC-T87 reason.
+- `git diff --stat`: only the files of 26.8.1, plus test files.
+
+Report by `c-embedded-developer`, 2026-11-12. "Baseline" is commit `5c62558`, built with `firmware/build.sh` before
+the change. It gives the numbers of 26.5. "T23" is the working tree with the change.
+
+Memory (26.5):
+
+| Resource | Baseline | T23 | Change | Target / hard limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| Flash | 33 317 B | 33 377 B | +60 B | +200 B / +350 B | Inside the target |
+| xdata | 1859 B | 1859 B | 0 B | +0 B / +2 B | At the target |
+| OSEG (whole image) | 5 B | 5 B | 0 B | +0 B | The internal RAM map of the `.mem` file is identical |
+| `.mem` stack line | `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.` | the same | 0 B | margin at least 64 B | Margin 129 B (see below) |
+| Timer 0 ISR | 16 B | 16 B | 0 B | no change in the ISR files | No ISR file changed |
+
+Per file, from the `.sym` files (sizes in bytes):
+
+| File | CSEG | XSEG | CONST | DSEG | OSEG | ISEG | BSEG |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `training_screen.c` | 2681 -> 2732 (+51) | 55 -> 55 | 213 -> 218 (+5, `" WPM"`) | 0 | 1 -> 1 | 0 | 0 |
+| `receiving.c` | 1415 -> 1417 (+2) | 13 -> 13 | 16 -> 16 | 0 | - | 0 | 1 -> 1 |
+| `sending.c` | 1122 -> 1124 (+2) | 16 -> 16 | 0 -> 0 | 0 | - | 0 | 0 |
+
+- The DSEG, OSEG, ISEG and BSEG sizes do not change. Two of them were not 0 at the baseline, and they stay as they
+  were: the OSEG byte of `training_screen.c` is `_screen_slot_x_PARM_2` (overlay), and the BSEG bit of `receiving.c`
+  is `_rx_is_answer_shown_sloc0_1_0`. No new internal RAM byte.
+- The y of the band row waits in the existing xdata byte `screen_x` across the calls of the row form. Its comment now
+  names this use.
+- Library helpers: the "Libraries Linked" list of the `.map` file is identical before and after: `_divuint`,
+  `_divulong`, `crtclear`, `crtxinit`, `_gptrput`, `_mulint`, `_mullong`, `_moduint`, `crtxclear`, `crtpagesfr`,
+  `crtstart`, `_gptrget`, `_startup`. No new helper.
+
+Stack. A developer script reads the generated `.asm` files. Each function counts its largest number of pushes, and
+each `lcall` adds 2 B (summed-push bound, D-T104 (2)). A tail `ljmp` adds 0 B. Library helpers count as 0 B, as in
+25.7.
+
+| Chain | Baseline | T23 |
+| --- | --- | --- |
+| Deepest main-loop chain | 44 B | 43 B |
+| From `free_training_render()`: through `training_screen_draw_header()` | 14 B | 16 B |
+| From `free_training_render()`: through `training_screen_draw_speed_band()` | - | 16 B (+0 B against the header chain, +2 B against the baseline header chain) |
+| From `sending_poll()`: through `training_screen_draw_header()` | 17 B | 17 B |
+| From `sending_poll()`: through `training_screen_draw_speed_band()` | - | 17 B (+0 B) |
+| From `receiving_poll()`: header / band | 16 B / - | 16 B / 16 B (+0 B) |
+
+The deepest chain, baseline:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> receiving_render -> rx_draw_session -> rx_draw_input -> rx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel                                                          (44 B)
+```
+
+The deepest chain, T23:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> sending_render -> tx_draw_input -> tx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel                                                          (43 B)
+```
+
+The band chain, T23 (16 B from `free_training_render()`):
+
+```text
+free_training_render -> receiving_render -> rx_draw_session -> training_screen_draw_speed_band (ljmp)
+  -> screen_draw_band_row -> training_screen_draw_centered -> training_screen_draw_text -> gfx_draw_text -> ...
+```
+
+- `screen_draw_band_row()` pushes no register. It keeps the y in `screen_x`. It draws the gap line first and the
+  inverted band last, so the second fill is a tail jump and x and the width need no push.
+- The gap line is a fill of the whole pixel row y 8r, not of the band x range only. The row is blank outside the
+  text after `training_screen_draw_centered()`, so the pixels are the same. The fills do not overlap, so the order
+  gives the same pixels. V-264 and the `Start` and `OK` vectors pass.
+- Deviation from the letter of 26.4, for the 26.5 stack target. `receiving_render()` and `sending_render()` draw the
+  header first, then the branch of the phase. Without this, the header is a tail jump of the render functions and
+  `rx_draw_session()` is not. The band chain from `free_training_render()` is then 18 B against a header chain of
+  14 B: +4 B, over the +2 B target. With the header first, the band chain is 16 B: +0 B against the new header chain.
+  The deepest chain goes down by 1 B, and flash goes down by 8 B. The frames and the dirty pages do not change: the
+  header writes page 0 only, and no branch writes page 0 (the V-262 goldens below). `architector` can reject this
+  part. Then the render functions go back to the baseline order, and the band chain is +4 B, inside the 64 B margin.
+- Largest ISR frame: `sidetone_timer0_isr` -> `keyer_service`, 16 B. Margin: 188 - (43 + 16) = 129 B.
+
+Checks:
+
+| Check | Result |
+| --- | --- |
+| `build.sh` | Passes. Flash 33 377 B, xdata 1859 B. |
+| `check_asm.sh` | No violations: the post-build step, and a direct run on `build/CMakeFiles/putikeeg_cw_trainer.dir/src`. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 4 production files, `test_menu_vary_speed.c` and `test_menu_vary_band.c`. |
+| `test.sh` | 111 of 113 host tests pass. `check_asm.sh` self-test: 168 of 168. The 2 failures are `test_qa_*` tests of the AC-T87 reason (1), listed below. Q14 updates them. |
+| Protected files (26.6) | `git diff` shows only the 4 production files of 26.8.1 and `test_menu_vary_speed.c`, plus the new `test_menu_vary_band.c`. No `test_qa_*` file, no file in `Tests/qa/`, `Tests/fakes/` or `Tests/CMakeLists.txt` changed. |
+| Call places | `training_screen_draw_speed_band()` is called in the 4 places of 26.4 only: `rx_draw_session()`, the RX GAP event, the session branch of `sending_render()` and the TX GAP event. `tx_draw_input()` does not call it. |
+
+`test_qa_*` tests that fail for an AC-T87 reason (Q14 updates them):
+
+| Test | Check | AC-T87 reason |
+| --- | --- | --- |
+| `test_qa_receiving_vary.c`: `test_top_speed_5` (line 197) | `body_off(2, 5)` at the session start | (1): row 5 of the Vary Speed session start now holds the band (V-247). |
+| `test_qa_sending_vary.c`: `test_top_speed_5` (line 206) | `body_off(1, 7)` at the session start | (1): row 6 of the Vary Speed session start now holds the band. |
+
+Changed existing developer tests (`test_menu_vary_speed.c`), all for AC-T87 reason (1), D-T152:
+
+| Test | Change |
+| --- | --- |
+| `test_v247_rx_top_5` | At the session start: `body_off(2, 4)` and the band `5/5 WPM` in row 5, in place of `body_off(2, 5)`. |
+| `test_v248_rx_item_speed` | The band with each header check. At the GAP: `body_off(1, 4)` and the band of the next item, in place of `body_off(1, 5)`. Pages 0 and 5 do not change from the session start to the `Correct` result of item 1. |
+| `test_v249_tx_keyer_restart` | The band in row 6 with each header check. Row 7 is off at the session start. |
+
+The file comment names section 26. A helper `vary_band_is()` (VBAND) is new in the file.
+
+New tests in `test_menu_vary_band.c`:
+
+| Test | Vector | Cases |
+| --- | --- | --- |
+| `test_v255_rx_states` | V-255 | Every step and dirty mask of the vector, `BANDSAME` from 0 to the GAP. |
+| `test_v258_tx_states`, `test_v258_tx_marks` | V-258 runs 1 and 2 | Every step and dirty mask of run 1. Run 2: 12 marks, OVERFLOW, page 6 clean. |
+| `test_v259_answer_code` | V-259 (a), (c), (e) | `Show CW Code` `Off`, `TX Char Marker` `On`, `TX Attempts` `3`: `CODE` in row 5, `BANDSAME`, `DIRTY(1,3,4,5)`, then the GAP. |
+| `test_v260_pairs` | V-260 (1) to (5) | RX and TX, the literal texts and band x ranges. Item 1 speed by a search over the press tick. |
+| `test_v261_width_and_same_pair` | V-261 | RX and TX: 10 to a lower speed clears x 37-41 and x 87-91. Same pair: equal band bytes, band page dirty. |
+| `test_v262_no_band` | V-262, AC-T84 | Koch RX, Koch TX, Callsigns RX and Callsigns TX: Item, `Wrong`, the retry, the answer state or the failed result, the blank moment, a skip and the end screen. `NOBAND` in every step. A hash of every frame and dirty mask equals the hash of the same script on the baseline code. The same for the Vary Speed configuration screen and the frame of the free end screen. |
+| `test_no_band_after_vary` | AC-T84 | A Callsigns session and a Koch session after a Vary Speed session draw no band. |
+| `test_v263_rx_render`, `test_v263_tx_render` | V-263 | A render from a clear framebuffer in each state equals the frame after the step. |
+| `test_v264_ranges` | V-264 | Every pair `w` 5-50, `e` 5-`w`, rows 5 and 6: `SPEEDBAND`, and no pixel outside the band row and x 37-91. Outside a Vary Speed session: no pixel and no dirty page. |
+
+Mutation check: each mutant of this list makes `test_menu_vary_band` fail.
+
+- M43: `tx_draw_input()` draws the band.
+- M44: the ITEM clear covers rows 5-7.
+- M45: the RX band is in row 6.
+- M46: no `training_is_vary_speed()` check.
+- M47: no band at the RX GAP.
+- M49: no gap line.
+- M50: `WPM` with no space.
+
+Findings for `architector` (not changed, outside 26.4):
+
+- V-263, RX blank moment: the engine keeps the last answer until the next item (`training_clear_answer()` runs at
+  ITEM, not at GAP). So a Receiving render in GAP draws the last answer on the item line (pages 3 and 4). This is the
+  same at the baseline and in Koch and Callsigns sessions. It is not a band defect. `test_v263_rx_render` compares
+  the pages outside the item line in GAP. A fix is a change of `rx_draw_item_line()` or of the engine.
+- V-263, TX with `Show CW Code` `On`: a render does not draw the keyed marks of row 7 (baseline behavior). So
+  `test_v263_tx_render` uses `Show CW Code` `Off`.
+
+`git diff --stat` (firmware):
+
+```text
+ firmware/Tests/test_menu_vary_speed.c         | 43 ++++++++++++++++--
+ firmware/src/modes/receiving.c                |  8 +++-
+ firmware/src/modes/sending.c                  | 12 +++--
+ firmware/src/modes/training_screen.c          | 63 ++++++++++++++++++---------
+ firmware/src/modes/training_screen_internal.h |  7 +++
+ 5 files changed, 104 insertions(+), 29 deletions(-)
+```
+
+New file: `firmware/Tests/test_menu_vary_band.c`. This report is in `references/internal/training_spec.md`.
+
+Not verified: the device. DC-T17 and `ui-ux.md` D-65 to D-68 stay open until the user tests on the device. They check
+the readability, the pause redraw time on the LCD pins and the keyer events in the pause.
+
+#### 26.8.3 Q14 fault and mutation cases
+
+Fault cases:
+
+| ID | Case |
+| --- | --- |
+| F24 | Same pair in two items in a row, in RX and TX: equal band bytes, band page dirty at the GAP (V-261). |
+| F25 | Width change from 9 to 7 cells and from 7 to 9 cells at a GAP: no pixel of the old band stays (V-261). |
+| F26 | Whole-screen render in each session state of V-263 equals the frame after the step, with the two exceptions of D-T154. |
+| F27 | V-259 in all 8 combinations, both `Show CW Code` values with a half-keyed character at the skip. |
+| F28 | A Vary Speed session, then a Callsigns session, then a Koch Receiving and a Koch Sending session from the main menu: no band, RX row 5 and TX row 6 off in every state, the Koch and Callsigns goldens bit-identical. |
+| F29 | A long `menu/back` in each session state of V-252, and `menu/back` on the end screen: `FTLIST2`, no band pixel. A new entry and a new session draw the band again at the session start. |
+| F30 | All pairs `w` 5 to 50, `e` 5 to `w`, in rows 5 and 6 (V-264): only x 37-91, only the band row, never y 55 in RX, no cut text. |
+| F31 | TX: keyer events queued across the GAP redraw (DIT, DAH, CHAR_GAP in the same poll as the GAP event): the drop rules of 5.13.2 hold, and no event writes row 6. |
+| F32 | The end of a session from each last-item state (RX `Correct`, RX answer state, TX `Correct`, TX failed result, TX skip): the free end screen bit-identical to V-250, the band page dirty at END (D-T148). |
+
+Mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M42 | The band shows the speed setting in place of the item speed, or the effective setting in place of the minimum. |
+| M43 | `tx_draw_input()` draws the band, so page 6 is dirty at each result, skip and retry. |
+| M44 | The Sending ITEM and RETRY clear still covers rows 5-7, so the band goes away at each item. Variant: the band is drawn again at ITEM, so page 6 is dirty at each item. |
+| M45 | The band rows swap: RX row 6 or TX row 5. |
+| M46 | The band draws in a Koch or a Callsigns session (no `training_is_vary_speed()` check). |
+| M47 | The band is drawn only at the session start, not at the GAP (a stale pair). |
+| M48 | `rx_draw_session()` or `sending_render()` does not draw the band (no band in the start pause or after a render). |
+| M49 | Geometry: the gap line y 8r on, the band one cell too narrow or too wide, or c = ceil((25 - n) / 2). |
+| M50 | The unit text is `WPM` with no space, or is missing. |
+| M51 | The END event draws the band after `training_screen_draw_end()`. |
+| M52 | The header shows ` WPM`, or the header loses its pair (a wrong split of the pair helper). |
+
+### 26.9 Device checks and risks
+
+| ID | Check |
+| --- | --- |
+| DC-T17 | D-T136 to D-T144, `ui-ux.md` D-65 to D-68. RX and TX Vary Speed sessions at `RX Speed` and `TX Speed` 40, with effective settings 40 and 10. The band is readable at 30-60 cm, and it shows the header pair in each pause. The pause redraw with the band, on a logic analyzer (P2.0-P2.4): the new pair shows within 100 ms of the start of the pause. In TX, keying in the pause and in the item gives no lost element (no OVERFLOW). The U-55 rule on the glass. The D12 device checks give the details. |
+
+| Risk | Mitigation |
+| --- | --- |
+| R-T28: an inverted band in the session body reads as a focus mark or a button. | U-51 records why it does not. DC-T17 asks the user. |
+| R-T29: the band page adds transfer time to the pause and delays the first item or the keyer event reads. | One page at most (D-T144), one page per poll (26.5). DC-T17 measures it. |
+| R-T30: the TX answer-state rule moves elements, and the user loses the answer code. | U-55 keeps the code readable. AC-T83, DC-T17. |
+| R-T31: latent render defect (D-T154). A whole-screen render in the Receiving blank moment draws the last answer, and a Sending render draws no keyed marks. | No user step renders a mode in a session today. A later change that renders a session screen again (for example after a display recovery) must fix both first. No user decision is needed. |
+
+### 26.10 User questions
+
+No open user question blocks this work. The user decided the scope (D-T137), the header (D-T138) and the owner of
+the TX answer-state rule (D-T141). D12 settled the layout, and `ui-ux.md` Q-18 is ruled (D-T148). The device test
+D-67 asks the user whether the unit `WPM` helps. A "no" there opens a later change.
+
+### 26.11 Final review (2026-11-12)
+
+Verdict: `approved`.
+
+Q14 verdict: `blocked` only on the rulings D-T153 and D-T154. QA stated that the verdict is `approved` with these
+rulings, and found no band defect. `architector` ruled as QA recommended, so Q14 is `approved`.
+
+Evidence that `architector` checked again on the working tree:
+
+| Check | Result |
+| --- | --- |
+| `firmware/test.sh` | 115 of 115 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `firmware/build.sh` | Passes. Flash 33 377 B (+60 B, target +200 B). xdata 1859 B (+0 B). `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`, the same as the baseline. |
+| `check_asm.sh` on `build/CMakeFiles/putikeeg_cw_trainer.dir/src` | No violations. |
+| `.sym` segments | `training_screen.c`: OSEG 1 B, DSEG, ISEG and BSEG 0, XSEG 55 B. `receiving.c`: BSEG 1 bit, DSEG and ISEG 0. `sending.c`: DSEG, ISEG and BSEG 0. These equal the baseline (26.8.2). |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 4 production files and the 6 test files. |
+| Protected files (26.6) | `git diff` shows only `receiving.c`, `sending.c`, `training_screen.c` and `training_screen_internal.h` in production code. `firmware/VERSION` does not change. |
+
+Code review against 26.4, D-T149, D-T151 and D-T153:
+
+- One pair helper, `screen_append_speed_pair()`, for the header and the band. The min rule has one copy.
+- One band row form, `screen_draw_band_row()`. `training_screen_draw_band()` keeps its signature and pixels. The
+  gap line is a fill of the whole pixel row y 8r. That gives the same pixels, because `training_screen_draw_centered()`
+  clears the row first. The row y waits in the existing xdata byte `screen_x`. No path between the store and the last
+  use writes `screen_x`.
+- `training_screen_draw_speed_band()` returns outside a Vary Speed session and picks row 5 or 6 by mode.
+- The calls are in the 4 places of 26.4 only. `tx_draw_input()` does not draw the band. The Sending ITEM and RETRY
+  step clears row 7 only (D-T149 (1)).
+- The comments state why, not what, and name no task history.
+
+Tests:
+
+- Developer: `test_menu_vary_band.c` (new) and `test_menu_vary_speed.c` (V-247 to V-249, AC-T87 (1)).
+- QA: `test_qa_menu_vary_band.c` and `test_qa_menu_vary_band_golden.c` (new). `test_qa_receiving_vary.c` and
+  `test_qa_sending_vary.c` changed for AC-T87 (1) only: the session start frame now holds the band.
+- QA mutants M42 to M52 are killed. The only survivor is M47c: the Receiving GAP clear of rows 1-4 in place of rows
+  1-5. It is an equivalent mutant: in a Vary Speed session the band redraw clears row 5, and in other sessions row 5
+  is blank.
+
+Open, not blocking:
+
+- Device checks DC-T17 and `ui-ux.md` D-65 to D-68 stay unverified until the user tests on the device: readability,
+  the pause redraw time on the LCD pins, keyer events in the pause, and the user view of the band and of `WPM`.
+- R-T31 (D-T154) is latent and needs no user decision.
+- `ui-ux.md` (owner `ui-ux-embedded-designer`): V-263 needs the exceptions of D-T154, and Q-18 needs the mark
+  "answered by D-T148".
+- `firmware/VERSION` stays 0.2.0. The coordinator asks the user about the version (D-T146).
+- W13 can start. W12 (the Vary Speed program in the user manual and the quick guide) is still open, so W13 and W12 go
+  to `technical-writer` together.
+

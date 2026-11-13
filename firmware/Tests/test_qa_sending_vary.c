@@ -203,7 +203,14 @@ static void test_top_speed_5(void) {
   qvn_configure(true, true, false, 3U, false);
   qvn_start(HARNESS_T0, qvn_shape(false, 3U, false), KOCH_WORD_ALPHABET_MAX);
   TEST_ASSERT(hdr("TX 5/5   Vary Speed  1/20"));
-  TEST_ASSERT(body_off(1, 7));
+  TEST_ASSERT(body_off(1, 5));
+  /* ui-ux.md 9.11 (training_spec.md AC-T87 (1)): SPEEDBAND(6,5,5), "5/5 WPM" inverted from cell 9, x 42-86. */
+  {
+    const row_text_t band = {9, "5/5 WPM", true};
+    TEST_ASSERT(row_matches(6, 42, 86, &band, 1U) && pixel(42, 52) && pixel(86, 52) && !pixel(41, 52) &&
+                !pixel(87, 52));
+  }
+  TEST_ASSERT(body_off(7, 7));
   for (item = 0U; item < QVM_ITEMS; ++item) {
     (void)tx_answer(ANSWER_RIGHT);
     TEST_ASSERT_EQUAL(5U, fake_keyer_last_wpm());

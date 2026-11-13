@@ -8,6 +8,8 @@
  * 24.7 and 24.9, AC-T70 to AC-T73; ui-ux.md sections 5.22 and 9.10, V-235 to V-254). The real menu, buttons, modes,
  * engine, progress, RNG and callsign generator run with a fake keyer, a fake player and fake Koch items.
  *
+ * V-247 to V-249 also check the speed band of section 26 (ui-ux.md 9.11, VBAND).
+ *
  * The values of a program stay in C variables until a power-off, and a host power-on keeps them. So the vectors of a
  * first opening after a power-on run in a child process that fork() makes before any test opens Vary Speed.
  */
@@ -233,6 +235,27 @@ static bool vary_header_is(const char* mode, unsigned item, unsigned eff_setting
   (void)snprintf(text, sizeof(text), "%-9sVary Speed%*s", speeds, (int)(25U - 19U), number);
   if (!hdr(text)) {
     fprintf(stderr, "header '%s'\n", text);
+    return false;
+  }
+  return true;
+}
+
+/* VBAND(m) of ui-ux.md 9.11: "<w>/<e> WPM" inverted and centered in row 5 (RX) or 6 (TX), one blank cell each side. */
+static bool vary_band_is(bool is_tx, unsigned eff_setting) {
+  const unsigned wpm = training_item_wpm();
+  const unsigned eff = (eff_setting < wpm) ? eff_setting : wpm;
+  const int r = is_tx ? 6 : 5;
+  char text[16];
+  row_text_t row_text;
+  int length;
+
+  (void)snprintf(text, sizeof(text), "%u/%u WPM", wpm, eff);
+  length = (int)strlen(text);
+  row_text.column = (25 - length) / 2;
+  row_text.text = text;
+  row_text.is_inverted = true;
+  if (!row_matches(r, (5 * row_text.column) - 3, (5 * row_text.column) + (5 * length) + 6, &row_text, 1U)) {
+    fprintf(stderr, "band '%s'\n", text);
     return false;
   }
   return true;
@@ -713,7 +736,8 @@ static void test_v247_rx_top_5(void) {
   harness_event(BUTTON_EVENT_ENTER);
   TEST_ASSERT(hdr("RX 5/5   Vary Speed  1/20"));
   TEST_ASSERT(status(NULL));
-  TEST_ASSERT(body_off(2, 5));
+  TEST_ASSERT(body_off(2, 4));
+  TEST_ASSERT(vary_band_is(false, 5U));
   TEST_ASSERT_EQUAL(KOCH_WORD_ALPHABET_MAX, keyboard_count());
   harness_run_to(HARNESS_T0 + TRAINING_START_MS);
   TEST_ASSERT_EQUAL(TRAINING_PHASE_ITEM, training_phase());
@@ -741,12 +765,13 @@ static void test_v247_rx_top_5(void) {
 
 /*
  * V-248, F11, AC-T70 (1) and (2): each play of an item, its retry and its replay, uses the item speed and RX Eff.
- * Speed 10; the header shows the pair from the GAP before the item to the next GAP.
+ * Speed 10; the header and the band show the pair from the GAP before the item to the next GAP.
  */
 static void test_v248_rx_item_speed(void) {
   unsigned item;
   size_t first_call;
   uint8_t wpm;
+  uint8_t pages_0_5[2U * LCD_WIDTH];
 
   power_on_with(0U, 0U);
   (void)settings_set(SETTINGS_ID_RX_WPM, 50U);
@@ -755,9 +780,12 @@ static void test_v248_rx_item_speed(void) {
   set_value(F_CHARS, 1U);
   harness_set_time(HARNESS_T0);
   harness_event(BUTTON_EVENT_ENTER);
+  memcpy(pages_0_5, lcd_fb_page(0U), LCD_WIDTH);
+  memcpy(&pages_0_5[LCD_WIDTH], lcd_fb_page(5U), LCD_WIDTH);
   for (item = 1U; item <= ITEMS; ++item) {
     TEST_ASSERT_EQUAL(TRAINING_PHASE_GAP, training_phase());
     TEST_ASSERT(vary_header_is("RX", item, 10U));
+    TEST_ASSERT(vary_band_is(false, 10U));
     wpm = training_item_wpm();
     TEST_ASSERT((wpm >= TRAINING_VARY_WPM_MIN) && (wpm <= 50U));
     first_call = fake_player_start_count();
@@ -769,13 +797,19 @@ static void test_v248_rx_item_speed(void) {
     }
     TEST_ASSERT_EQUAL(TRAINING_CHECK_CORRECT, rx_pick_item(false));
     TEST_ASSERT(vary_header_is("RX", item, 10U));
+    TEST_ASSERT(vary_band_is(false, 10U));
+    if (item == 1U) {
+      TEST_ASSERT_EQUAL(0, memcmp(pages_0_5, lcd_fb_page(0U), LCD_WIDTH));
+      TEST_ASSERT_EQUAL(0, memcmp(&pages_0_5[LCD_WIDTH], lcd_fb_page(5U), LCD_WIDTH));
+    }
     TEST_ASSERT_EQUAL(wpm, training_item_wpm());
     TEST_ASSERT_EQUAL((item == 1U) ? 3U : 1U, fake_player_start_count() - first_call);
     TEST_ASSERT_EQUAL(wpm, fake_player_last_wpm());
     TEST_ASSERT_EQUAL(10U, fake_player_last_eff_wpm());
     if (item < ITEMS) {
       run_to_phase(TRAINING_PHASE_GAP);
-      TEST_ASSERT(body_off(1, 5));
+      TEST_ASSERT(body_off(1, 4));
+      TEST_ASSERT(vary_band_is(false, 10U));
     }
   }
   run_to_phase(TRAINING_PHASE_END);
@@ -794,8 +828,10 @@ static void test_v249_tx_keyer_restart(void) {
   harness_set_time(HARNESS_T0);
   harness_event(BUTTON_EVENT_ENTER);
   TEST_ASSERT_EQUAL(1U, fake_keyer_start_count());
+  TEST_ASSERT(body_off(7, 7));
   for (item = 1U; item <= 3U; ++item) {
     TEST_ASSERT(vary_header_is("TX", item, TX_WPM));
+    TEST_ASSERT(vary_band_is(true, TX_WPM));
     TEST_ASSERT_EQUAL(item, fake_keyer_start_count());
     TEST_ASSERT_EQUAL(training_item_wpm(), fake_keyer_last_wpm());
     TEST_ASSERT_EQUAL(TX_WPM, fake_keyer_last_eff_wpm());
@@ -808,6 +844,7 @@ static void test_v249_tx_keyer_restart(void) {
       run_to_phase(TRAINING_PHASE_ITEM);
       TEST_ASSERT_EQUAL(starts, fake_keyer_start_count());
       TEST_ASSERT(vary_header_is("TX", item, TX_WPM));
+      TEST_ASSERT(vary_band_is(true, TX_WPM));
     }
     tx_answer();
     run_to_phase(TRAINING_PHASE_GAP);
