@@ -53,8 +53,30 @@ _Avoid_: Dictionary, alphabet
 ## Callsigns
 
 **Callsign**:
-A semi-real amateur radio station identifier: prefix, area digit, then a suffix.
+A semi-real amateur radio station identifier: prefix, area digit, then a suffix. A callsign with a portable form
+is a portable callsign. A callsign without one is a home callsign.
 _Avoid_: Call, station name
+
+**Home callsign**:
+A callsign with no portable form: prefix, area digit and suffix only.
+_Avoid_: Base call, plain callsign
+
+**Portable prefix**:
+A prefix from the prefix list before a home callsign, with a `/` after it, as `DL/` in `DL/UT2UBM`. It is never the
+prefix of that home callsign.
+_Avoid_: Country prefix, portable designator
+
+**Portable suffix**:
+One of `P`, `M`, `MM`, `AM` and `QRP` after a home callsign, with a `/` before it, as `/P` in `UT2UBM/P`.
+_Avoid_: Suffix (that is the letters of the callsign), modifier
+
+**Portable callsign**:
+A home callsign with a portable prefix, a portable suffix, or both, as `DL/UT2UBM/P`.
+_Avoid_: Slash call, mobile callsign
+
+**Portable form**:
+The shape of a portable callsign: prefix only, suffix only, or both.
+_Avoid_: Portable type, portable mode
 
 **Prefix**:
 The first part of a callsign that names the country, taken from the prefix list. Some prefixes hold a digit
@@ -70,5 +92,5 @@ The last part of a callsign: one to three letters, with no digits.
 _Avoid_: Tail, personal part
 
 **Prefix list**:
-The fixed list of common real prefixes from which every callsign starts.
+The fixed list of common real prefixes from which every home callsign and every portable prefix comes.
 _Avoid_: Dictionary, prefix dictionary

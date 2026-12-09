@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "callsign/callsign.h"
+#include "callsign/callsign_portable.h"
 #include "eeprom/eeprom_map.h"
 #include "fake_iap.h"
 #include "fake_tick.h"
@@ -30,6 +31,7 @@
 #define CMD_ERASE 3U
 #define FULL KOCH_WORD_ALPHABET_MAX
 #define FIRST_DIGIT_COUNT 18U /* '0' is Koch character 17 (section 23.2) */
+#define SLASH_COUNT 24U       /* '/' is Koch character 23 (D-T165) */
 #define STEP_MS 3000U
 
 static uint16_t now;
@@ -209,7 +211,8 @@ static void test_free_state(void) {
 
 /* AC-T61 (2): 20 items, 20 ITEM events, then END; each item is a callsign of the count. */
 static void test_twenty_callsigns(void) {
-  static const uint8_t counts[] = {18U, 25U, 33U, FULL, KOCH_CHAR_COUNT, 255U};
+  /* 127 is the largest count without the TRAINING_FREE_PORTABLE flag (D-T168). */
+  static const uint8_t counts[] = {18U, 25U, 33U, FULL, KOCH_CHAR_COUNT, 127U};
   uint8_t mode;
   uint8_t index;
 
@@ -426,6 +429,177 @@ static void test_koch_after_free(void) {
   }
 }
 
+/* ---------- Portable callsigns (training_spec.md section 28, AC-T97) ---------- */
+
+#define PORTABLE TRAINING_FREE_PORTABLE
+
+/* D-T168: the flag is not a part of the count; training_prepare() clears it with the free state. */
+static void test_portable_flag_state(void) {
+  uint8_t mode;
+
+  load_progress();
+  for (mode = RX; mode <= TX; ++mode) {
+    training_prepare(mode, 20U, 5U, false);
+    training_set_free((uint8_t)(SLASH_COUNT | PORTABLE));
+    TEST_ASSERT(training_is_free());
+    TEST_ASSERT_EQUAL(SLASH_COUNT, training_alphabet_count());
+    training_start();
+    TEST_ASSERT_EQUAL(SLASH_COUNT, training_alphabet_count());
+    training_prepare(mode, 20U, 5U, false);
+    TEST_ASSERT(!training_is_free());
+    TEST_ASSERT_EQUAL(koch_alphabet_count(training_selected_level()), training_alphabet_count());
+  }
+}
+
+/* Runs the 20 items of a started session from @p seed, all correct, into @p out. */
+static void collect_items(uint16_t seed, char out[TRAINING_FREE_ITEMS][TRAINING_TEXT_SIZE]) {
+  uint8_t number = 0U;
+  unsigned guard = 0U;
+
+  rng_seed(seed);
+  while ((training_phase() != TRAINING_PHASE_END) && (guard < 1000U)) {
+    ++guard;
+    if (poll_at((uint16_t)(now + STEP_MS)) == TRAINING_EVENT_ITEM) {
+      if (TEST_ASSERT(number < TRAINING_FREE_ITEMS)) {
+        memcpy(out[number], training_item_text(), TRAINING_TEXT_SIZE);
+        TEST_ASSERT_EQUAL(strlen(out[number]), training_item_length());
+      }
+      ++number;
+      (void)answer_item(true);
+    }
+  }
+  TEST_ASSERT_EQUAL(TRAINING_FREE_ITEMS, number);
+}
+
+/* D-T168: with the flag, each item is callsign_portable_make() of the count; without it, callsign_make(). */
+static void test_portable_items(void) {
+  char session[TRAINING_FREE_ITEMS][TRAINING_TEXT_SIZE];
+  char direct[TRAINING_TEXT_SIZE];
+  uint8_t mode;
+  uint8_t index;
+  bool has_portable = false;
+
+  load_progress();
+  for (mode = RX; mode <= TX; ++mode) {
+    prepare_free(mode, (uint8_t)(FULL | PORTABLE), 5U, false);
+    training_start();
+    collect_items(0x2468U, session);
+    rng_seed(0x2468U);
+    for (index = 0U; index < TRAINING_FREE_ITEMS; ++index) {
+      (void)callsign_portable_make(FULL, direct);
+      TEST_ASSERT(strcmp(direct, session[index]) == 0);
+      has_portable = has_portable || (strchr(session[index], '/') != NULL);
+    }
+    prepare_free(mode, FULL, 5U, false);
+    training_start();
+    collect_items(0x2468U, session);
+    rng_seed(0x2468U);
+    for (index = 0U; index < TRAINING_FREE_ITEMS; ++index) {
+      (void)callsign_make(FULL, direct);
+      TEST_ASSERT(strcmp(direct, session[index]) == 0);
+    }
+  }
+  TEST_ASSERT(has_portable);
+}
+
+/* AC-T97: a Random shape with the flag still gives the Random words of the count. */
+static void test_portable_flag_random_words(void) {
+  char flagged[TRAINING_FREE_ITEMS][TRAINING_TEXT_SIZE];
+  char plain[TRAINING_FREE_ITEMS][TRAINING_TEXT_SIZE];
+
+  load_progress();
+  prepare_free(RX, (uint8_t)(SLASH_COUNT | PORTABLE), 5U, false);
+  training_set_vary_speed((uint8_t)(TRAINING_VARY_LENGTH_FLAG | 8U));
+  training_start();
+  collect_items(0x1357U, flagged);
+  prepare_free(RX, SLASH_COUNT, 5U, false);
+  training_set_vary_speed((uint8_t)(TRAINING_VARY_LENGTH_FLAG | 8U));
+  training_start();
+  collect_items(0x1357U, plain);
+  TEST_ASSERT(memcmp(flagged, plain, sizeof(plain)) == 0);
+}
+
+/* A seed whose first portable callsign of Full has 14 characters. */
+static uint16_t longest_seed(void) {
+  char text[TRAINING_TEXT_SIZE];
+  unsigned seed;
+
+  for (seed = 1U; seed < 65536U; ++seed) {
+    rng_seed((uint16_t)seed);
+    if (callsign_portable_make(FULL, text) == TRAINING_ITEM_LEN_MAX) {
+      return (uint16_t)seed;
+    }
+  }
+  return 0U;
+}
+
+/* Starts a portable session of @p mode with a first item of 14 characters. */
+static void start_longest(uint8_t mode, uint16_t seed) {
+  load_progress();
+  prepare_free(mode, (uint8_t)(FULL | PORTABLE), 5U, false);
+  training_start();
+  at((uint16_t)(now + TRAINING_START_MS));
+  rng_seed(seed);
+  TEST_ASSERT_EQUAL(TRAINING_EVENT_ITEM, training_poll());
+  TEST_ASSERT_EQUAL(TRAINING_ITEM_LEN_MAX, training_item_length());
+}
+
+/* AC-T97, F41: items of 14 characters; the checks of RX and TX and the skip work at every position. */
+static void test_longest_items(void) {
+  const uint16_t seed = longest_seed();
+  char item[TRAINING_TEXT_SIZE];
+  uint8_t wrong;
+  uint8_t index;
+
+  TEST_ASSERT(seed != 0U);
+  for (wrong = 0U; wrong < TRAINING_ITEM_LEN_MAX; ++wrong) {
+    /* RX checks the whole answer: only the last pick gives a result. */
+    start_longest(RX, seed);
+    memcpy(item, training_item_text(), sizeof(item));
+    for (index = 0U; index < TRAINING_ITEM_LEN_MAX; ++index) {
+      const training_check_t check = training_add_char((index == wrong) ? '*' : item[index]);
+      TEST_ASSERT_EQUAL((index + 1U < TRAINING_ITEM_LEN_MAX) ? TRAINING_CHECK_PARTIAL : TRAINING_CHECK_WRONG, check);
+    }
+    TEST_ASSERT_EQUAL(TRAINING_ITEM_LEN_MAX, training_answer_length());
+    /* TX checks each character at once, a word space included (D-T31). */
+    start_longest(TX, seed);
+    for (index = 0U; index < wrong; ++index) {
+      TEST_ASSERT_EQUAL(TRAINING_CHECK_PARTIAL, training_add_char(item[index]));
+    }
+    TEST_ASSERT_EQUAL(TRAINING_CHECK_WRONG, training_add_char(TRAINING_CHAR_WORD_SPACE));
+    /* The skip at this position: the rejected character goes, the answer keeps the right part (D-T54). */
+    TEST_ASSERT_EQUAL(TRAINING_CHECK_FAILED, training_skip());
+    TEST_ASSERT_EQUAL(wrong, training_answer_length());
+  }
+  start_longest(TX, seed);
+  for (index = 0U; index + 1U < TRAINING_ITEM_LEN_MAX; ++index) {
+    TEST_ASSERT_EQUAL(TRAINING_CHECK_PARTIAL, training_add_char(item[index]));
+  }
+  TEST_ASSERT_EQUAL(TRAINING_CHECK_FAILED, training_skip());
+  TEST_ASSERT(training_is_skipped());
+  start_longest(RX, seed);
+  for (index = 0U; index < TRAINING_ITEM_LEN_MAX; ++index) {
+    (void)training_add_char(item[index]);
+  }
+  TEST_ASSERT_EQUAL(TRAINING_CHECK_CORRECT, training_last_check());
+  TEST_ASSERT_EQUAL(1U, training_score());
+}
+
+/* F44: a Koch session after a portable session has no flag and Koch items. */
+static void test_koch_after_portable(void) {
+  char session[TRAINING_FREE_ITEMS][TRAINING_TEXT_SIZE];
+
+  load_progress();
+  prepare_free(TX, (uint8_t)(FULL | PORTABLE), 5U, false);
+  training_start();
+  collect_items(0x6161U, session);
+  training_prepare(TX, 20U, 5U, false);
+  training_start();
+  TEST_ASSERT_EQUAL(TRAINING_EVENT_ITEM, poll_at((uint16_t)(now + TRAINING_START_MS)));
+  TEST_ASSERT((training_item_text()[0] == 'K') || (training_item_text()[0] == 'M'));
+  TEST_ASSERT_EQUAL(koch_alphabet_count(training_level()), training_alphabet_count());
+}
+
 int main(void) {
   TEST_RUN(test_is_possible);
   TEST_RUN(test_is_possible_keeps_rng);
@@ -437,5 +611,10 @@ int main(void) {
   TEST_RUN(test_checks_attempts_and_skip);
   TEST_RUN(test_free_outcome_keeps_progress);
   TEST_RUN(test_koch_after_free);
+  TEST_RUN(test_portable_flag_state);
+  TEST_RUN(test_portable_items);
+  TEST_RUN(test_portable_flag_random_words);
+  TEST_RUN(test_longest_items);
+  TEST_RUN(test_koch_after_portable);
   return TEST_FINISH();
 }

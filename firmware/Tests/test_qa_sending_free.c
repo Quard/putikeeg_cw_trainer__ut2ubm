@@ -52,7 +52,10 @@ static void open_config(void) {
   TEST_ASSERT_EQUAL(MENU_SCREEN_FREE_TRAINING, menu_screen());
 }
 
-/* From the focus on Start: Mode TX and Chars Full with the edit mode of UX-85; the focus ends on Start. */
+/*
+ * From the focus on Start: Mode TX and Chars Full with the edit mode of UX-85; the focus ends on Start. The focus
+ * places are Mode, Chars, Portable and Start (ui-ux.md 5.23.2, 9.13).
+ */
 static void set_tx_full(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -64,6 +67,7 @@ static void set_tx_full(void) {
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
 }
 
@@ -77,6 +81,7 @@ static void set_rx_full(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
   step(BUTTON_EVENT_NEXT);
+  step(BUTTON_EVENT_NEXT);
 }
 
 static void open_tx(void) {
@@ -85,12 +90,13 @@ static void open_tx(void) {
   set_tx_full();
 }
 
-/* CFGV(m, c, START) of ui-ux.md 9.9. */
+/* CFGV(m, c, START) of ui-ux.md 9.9, that is CFGP(m, c, "Off", START) of 9.13. */
 static bool is_config(const char* mode, const char* chars) {
   const row_text_t title = {0, "Callsigns", true};
   return (menu_screen() == MENU_SCREEN_FREE_TRAINING) && (training_phase() == TRAINING_PHASE_IDLE) &&
          row_matches(0, 0, 127, &title, 1U) && menu_row_is(1, "Mode", mode, false) &&
-         menu_row_is(2, "Chars", chars, false) && body_off(3, 6) && start_button();
+         menu_row_is(2, "Chars", chars, false) && menu_row_is(3, "Portable", "Off", false) && body_off(4, 6) &&
+         start_button();
 }
 
 /* FTLIST of ui-ux.md 9.9, with the second item of UX-92 (AC-T75 (3)). */
@@ -386,7 +392,8 @@ static void test_end_screen(void) {
   harness_mark_frame();
   harness_pins_for(BUTTON_BIT_ENTER, PROBE_MS);
   TEST_ASSERT(is_config("TX", "Full"));
-  TEST_ASSERT(dirty_is((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(7))));
+  /* V-229 of ui-ux.md 9.13: page 3 holds the Portable row. */
+  TEST_ASSERT(dirty_is((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(7))));
   TEST_ASSERT(dirty_matches_change());
   harness_pins_for(0U, PROBE_MS);
   TEST_ASSERT_EQUAL(1U, fake_keyer_start_count());

@@ -9,9 +9,12 @@
  * generator run with a fake keyer, player and Koch item source.
  *
  * Each script records every pass and every input that makes a page dirty: the tick, the dirty mask and the whole
- * frame. Then it clears the dirty flags. A hash of the records is the golden. The goldens come from this file built
- * against commit 5c62558, the code before the speed band. The file uses only interfaces of that commit, so it builds
- * there unchanged.
+ * frame. Then it clears the dirty flags. A hash of the records is the golden. The goldens first came from this file
+ * built against commit 5c62558, the code before the speed band. The file uses only interfaces of that commit, so it
+ * builds there unchanged. The portable callsign work (training_spec.md section 28) adds the Portable row to both
+ * configuration screens, so the goldens now come from that tree. A QA_BAND_DUMP compare with the build at commit
+ * c070856 shows only the Portable row, the focus step to it and the dirty pages that the row adds (AC-T101 (a), (b),
+ * (c) and (e)).
  *
  * Koch, Callsigns, the menu, the Free Training list and the configuration screens must be bit-identical, frames and
  * dirty masks. In a Vary Speed session state, the band page (RX page 5, TX page 6) is left out of the frame, and its
@@ -33,6 +36,16 @@
 #define G_LONG_HOLD_MS ((uint16_t)(BUTTONS_DEBOUNCE_MS + BUTTONS_LONG_PRESS_MS + 50U))
 #define G_CS_ROW_MODE 1U
 #define G_CS_ROW_CHARS 2U
+/*
+ * The focus places of the Callsigns screen from Start to Start: Mode, Chars and Start, and with the Portable row of
+ * ui-ux.md 5.23.2 also Portable. The file builds at commit c070856 too (no TRAINING_FREE_PORTABLE there), so a
+ * QA_BAND_DUMP of both builds can be compared.
+ */
+#if defined(TRAINING_FREE_PORTABLE)
+#define G_CS_FOCUS_PLACES 4U
+#else
+#define G_CS_FOCUS_PLACES 3U
+#endif
 
 /* ---------- Recorder ---------- */
 
@@ -540,7 +553,7 @@ static void test_menu_and_screens(void) {
   g_ev(BUTTON_EVENT_MENU);
   g_ev(BUTTON_EVENT_PREV);
   g_ev(BUTTON_EVENT_ENTER);
-  g_evs(BUTTON_EVENT_NEXT, 3U);
+  g_evs(BUTTON_EVENT_NEXT, G_CS_FOCUS_PLACES);
   g_ev(BUTTON_EVENT_ENTER);
   g_cs_set(G_CS_ROW_MODE, 1U);
   g_cs_set(G_CS_ROW_MODE, 0U);
@@ -548,7 +561,7 @@ static void test_menu_and_screens(void) {
   g_ev(BUTTON_EVENT_MENU);
   g_ev(BUTTON_EVENT_NEXT);
   g_ev(BUTTON_EVENT_PREV);
-  TEST_ASSERT(g_end(0x8AD61895U, "screens"));
+  TEST_ASSERT(g_end(0x7FE5CF0CU, "screens"));
 }
 
 /* V-262, F28: Koch Receiving with every answer kind to the end screen, the start screen again, the main menu. */
@@ -608,7 +621,7 @@ static void test_koch_tx(void) {
 static void test_callsigns(void) {
   unsigned run;
   for (run = 0U; run < 2U; ++run) {
-    static const uint32_t expected[2] = {0x81A6105AU, 0xC683B3B1U};
+    static const uint32_t expected[2] = {0xBED0D303U, 0x97BF07EAU};
     const bool is_tx = run == 1U;
     g_power_on();
     (void)settings_set(SETTINGS_ID_SHOW_CW_CODE, 1U);
@@ -636,7 +649,7 @@ static void test_callsigns(void) {
 static void test_vary_sessions(void) {
   unsigned run;
   for (run = 0U; run < 6U; ++run) {
-    static const uint32_t expected[6] = {0x391B527FU, 0xBD1CD642U, 0x7332AFE3U, 0xFB913381U, 0x2B0C44D6U, 0xDF45B195U};
+    static const uint32_t expected[6] = {0x08DA4AA5U, 0x0F21BBAAU, 0x410D6915U, 0x243A35BDU, 0xCB97BF65U, 0x61CD0C2DU};
     const bool is_tx = (run & 1U) != 0U;
     const bool is_callsigns = run >= 4U;
     char name[32];
@@ -667,8 +680,8 @@ static void test_vary_sessions(void) {
 static void test_tx_answer_state_rows(void) {
   unsigned combination;
   for (combination = 0U; combination < 8U; ++combination) {
-    static const uint32_t expected[8] = {0x57C0B3F4U, 0x709AF8EEU, 0x96E62005U, 0x2B6D78AEU,
-                                         0x8C101C20U, 0xE7FED761U, 0x64BE2920U, 0xB3340061U};
+    static const uint32_t expected[8] = {0xD78B4994U, 0x87F83186U, 0x3754A3DDU, 0x0A5057C6U,
+                                         0xA7ED59A8U, 0xA62A4169U, 0xBE46A428U, 0x2EE033E9U};
     const bool is_unlimited = (combination & 4U) != 0U;
     char name[32];
     unsigned attempt;
@@ -737,9 +750,9 @@ static void test_tx_answer_state_rows(void) {
 static void test_leaves_then_other_programs(void) {
   unsigned run;
   for (run = 0U; run < 14U; ++run) {
-    static const uint32_t expected[14] = {0x623BB1C3U, 0xF415DC12U, 0x3D38FCDBU, 0x68484A8EU, 0xFA8CE80EU,
-                                          0x52779612U, 0x87A462E0U, 0xCEEF54C8U, 0x9436322AU, 0x95CB898CU,
-                                          0x5988C32FU, 0x06C2AEC4U, 0x270391B5U, 0xAD14C64CU};
+    static const uint32_t expected[14] = {0xD803A77EU, 0x34A36A11U, 0xC1DE219AU, 0xC415A79FU, 0x3C92D12FU,
+                                          0xD86069ABU, 0x79761BC1U, 0x463C89C0U, 0xBFD266D0U, 0x3ABBCEE6U,
+                                          0x387C7FCDU, 0x2EDA3B5EU, 0x773EAA1BU, 0x599A80CAU};
     const bool is_tx = run >= 7U;
     const unsigned state = run % 7U;
     char name[32];
@@ -838,7 +851,7 @@ static void test_leaves_then_other_programs(void) {
 static void test_render_probes(void) {
   unsigned run;
   for (run = 0U; run < 6U; ++run) {
-    static const uint32_t expected[6] = {0xE84E5A67U, 0xB397CD14U, 0xC955DD04U, 0x86BA5D3EU, 0x6C8C5E07U, 0x7FA42ACBU};
+    static const uint32_t expected[6] = {0xE84E5A67U, 0xB397CD14U, 0xFD46C727U, 0xFCFB35DBU, 0xD8A3308EU, 0x031B7FD6U};
     const bool is_tx = (run & 1U) != 0U;
     char name[32];
     (void)snprintf(name, sizeof(name), "render %u", run);

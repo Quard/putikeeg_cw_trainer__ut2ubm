@@ -51,7 +51,6 @@ static const MEM_CODE char callsign_prefixes[][CALLSIGN_PREFIX_SIZE] = {
 _Static_assert((sizeof(callsign_prefixes) / sizeof(callsign_prefixes[0])) < CALLSIGN_SCAN_ALL,
                "a prefix index must fit uint8_t, and a counting scan must never find an item");
 _Static_assert(KOCH_WORD_ALPHABET_MAX <= CALLSIGN_KOCH_INDEX_MASK, "a Koch index must fit bits 0-6");
-_Static_assert(CALLSIGN_LENGTH_MAX <= KOCH_WORD_LEN_MAX, "a callsign must fit the item buffer and the player");
 
 /* Work values in xdata, so the calls below need no internal RAM to keep them (6 B with the text parameter). */
 static MEM_XDATA uint8_t callsign_count; /* characters of the set, capped at KOCH_WORD_ALPHABET_MAX */
@@ -60,6 +59,11 @@ static MEM_XDATA uint8_t callsign_position;
 static MEM_XDATA uint8_t callsign_index; /* the item of a scan */
 /* A count, a pick, the allowed items that a scan still has to pass, or the character to write. */
 static MEM_XDATA uint8_t callsign_work;
+/*
+ * The prefix entry of the last callsign_make() call (D-T179). The prefix scans leave it out. callsign_make() sets
+ * CALLSIGN_SCAN_ALL first, so its own scans leave out no entry.
+ */
+static MEM_XDATA uint8_t callsign_home;
 
 /* The Koch characters 40 to 42 are prosigns, so a count above 40 gives the same callsigns as 40. */
 static void callsign_set_count(uint8_t char_count) {
@@ -77,7 +81,10 @@ static char callsign_prefix_char(void) {
   return (callsign_index < CALLSIGN_PREFIX_COUNT) ? callsign_prefixes[callsign_index][callsign_position] : '\0';
 }
 
-/* A prefix is allowed when each of its characters is in the set. Stops with callsign_index on the prefix found. */
+/*
+ * A prefix is allowed when each of its characters is in the set. The home entry does not count. Stops with
+ * callsign_index on the prefix found.
+ */
 static void callsign_scan_prefixes(void) {
   char character;
 
@@ -88,7 +95,7 @@ static void callsign_scan_prefixes(void) {
         break;
       }
     }
-    if (callsign_position == CALLSIGN_PREFIX_SIZE) {
+    if ((callsign_position == CALLSIGN_PREFIX_SIZE) && (callsign_index != callsign_home)) {
       if (callsign_work == 0U) {
         return;
       }
@@ -143,12 +150,40 @@ static void callsign_pick_char(uint8_t family) {
   callsign_scan_chars();
 }
 
+/* Puts an allowed prefix of the first @p char_count Koch characters, each with the same chance, in callsign_index. */
+static void callsign_pick_prefix(uint8_t char_count) {
+  callsign_set_count(char_count);
+  callsign_work = callsign_count_prefixes();
+  callsign_work = rng_fair_below(callsign_work);
+  callsign_scan_prefixes();
+}
+
 /* Writes the character in callsign_work at the write position and moves the position. */
 static void callsign_put(char MEM_XDATA* text) {
   text[callsign_position] = (char)callsign_work;
   ++callsign_position;
 }
 
+/*
+ * Writes the prefix at callsign_index from text[0] and a NUL after it. The write position ends on the NUL, so
+ * callsign_make() writes the area digit over it.
+ */
+static void callsign_put_prefix(char MEM_XDATA* text) {
+  callsign_position = 0U;
+  do {
+    callsign_work = (uint8_t)callsign_prefix_char();
+    if (callsign_work == 0U) {
+      break;
+    }
+    callsign_put(text);
+  } while (callsign_position < CALLSIGN_PREFIX_SIZE);
+  text[callsign_position] = '\0';
+}
+
+/*
+ * The prefix count leaves out the home entry. That keeps the result: a set with a digit holds the Koch characters 0
+ * and 1, the prefixes K and M, so at least one other prefix stays.
+ */
 bool callsign_is_possible(uint8_t char_count) {
   callsign_set_count(char_count);
   if ((callsign_count_chars(CALLSIGN_SCAN_DIGITS) == 0U) || (callsign_count_chars(CALLSIGN_SCAN_LETTERS) == 0U) ||
@@ -160,18 +195,10 @@ bool callsign_is_possible(uint8_t char_count) {
 
 /* The steps and the RNG order of training_spec.md section 23.3. */
 uint8_t callsign_make(uint8_t char_count, char MEM_XDATA* MEM_XDATA text) {
-  callsign_set_count(char_count);
-  callsign_work = callsign_count_prefixes();
-  callsign_work = rng_fair_below(callsign_work);
-  callsign_scan_prefixes();
-  callsign_position = 0U;
-  do {
-    callsign_work = (uint8_t)callsign_prefix_char();
-    if (callsign_work == 0U) {
-      break;
-    }
-    callsign_put(text);
-  } while (callsign_position < CALLSIGN_PREFIX_SIZE);
+  callsign_home = CALLSIGN_SCAN_ALL;
+  callsign_pick_prefix(char_count);
+  callsign_home = callsign_index;
+  callsign_put_prefix(text);
   if (callsign_position < CALLSIGN_PREFIX_SIZE) {
     callsign_pick_char(CALLSIGN_SCAN_DIGITS);
     callsign_put(text);
@@ -193,4 +220,11 @@ uint8_t callsign_make(uint8_t char_count, char MEM_XDATA* MEM_XDATA text) {
   callsign_work = (uint8_t)'\0';
   callsign_put(text);
   return (uint8_t)(callsign_position - 1U);
+}
+
+/* Section 28.3 step 4. With no other allowed entry, the pick is 0 and the scan finds no prefix: only the NUL. */
+uint8_t callsign_make_other_prefix(uint8_t char_count, char MEM_XDATA* MEM_XDATA text) {
+  callsign_pick_prefix(char_count);
+  callsign_put_prefix(text);
+  return callsign_position;
 }

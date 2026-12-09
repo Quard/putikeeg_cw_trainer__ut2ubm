@@ -298,7 +298,7 @@ static void test_callsigns_and_koch_after_vary(void) {
   TEST_ASSERT_EQUAL(0U, qvn.mismatches);
   qvn_step(LONG_EVENT(BUTTON_EVENT_MENU));
   TEST_ASSERT(qvn_is_list_at(1U));
-  /* The Callsigns program: Mode TX, Chars Full. */
+  /* The Callsigns program: Mode TX, Chars Full. Portable is between Chars and Start (ui-ux.md 5.23.2). */
   qvn_step(BUTTON_EVENT_PREV);
   qvn_step(BUTTON_EVENT_ENTER);
   qvn_step(BUTTON_EVENT_NEXT);
@@ -309,6 +309,7 @@ static void test_callsigns_and_koch_after_vary(void) {
   qvn_step(BUTTON_EVENT_ENTER);
   qvn_step(BUTTON_EVENT_NEXT);
   qvn_step(BUTTON_EVENT_ENTER);
+  qvn_step(BUTTON_EVENT_NEXT);
   qvn_step(BUTTON_EVENT_NEXT);
   starts = fake_keyer_start_count();
   qvn_step(BUTTON_EVENT_ENTER);

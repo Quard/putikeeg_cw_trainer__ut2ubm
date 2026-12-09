@@ -23,12 +23,16 @@
 #define CMD_ERASE 3U
 #define FOCUS_MODE 0
 #define FOCUS_CHARS 1
-#define FOCUS_START 2
+#define FOCUS_PORTABLE 2 /* ui-ux.md 5.23.2: the Portable row between Chars and Start */
+#define FOCUS_START 3
 #define MODE_FIELD 2
 #define CHARS_FIELD 14
 #define FIRST_POSSIBLE_KEYS 18U /* learned characters at index 24 (shown L25) */
-#define OPEN_PAGES ((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(7)))
+/* V-217, V-223 and V-229 of ui-ux.md 9.13: page 3 holds the Portable row. */
+#define OPEN_PAGES ((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(7)))
 #define MESSAGE_PAGES ((uint8_t)(PAGE(4) | PAGE(5)))
+/* A menu walk that does not reach its row in this many steps fails, so a lost key sequence cannot hang (D-T191). */
+#define MENU_STEP_GUARD 20U
 
 /* ---------- Expected frames (ui-ux.md 5.21.2, 5.21.3, 9.9) ---------- */
 
@@ -65,7 +69,7 @@ static void expect_start(bool is_focused) {
   }
 }
 
-/* CFGV(m, c, f) with the edit field and NODIGIT of ui-ux.md 9.9. */
+/* CFGV(m, c, f) with the edit field and NODIGIT of ui-ux.md 9.9, that is CFGP(m, c, "Off", f) of 9.13. */
 static void expect_config(const config_t* config) {
   frame_clear();
   frame_title("Callsigns");
@@ -79,6 +83,7 @@ static void expect_config(const config_t* config) {
   } else {
     frame_list_row(2, "Chars", config->chars, false, config->focus == FOCUS_CHARS);
   }
+  frame_list_row(3, "Portable", "Off", false, config->focus == FOCUS_PORTABLE);
   if (config->has_message) {
     frame_text5(FRAME_CELL_X(2), 32, "No digit learned yet", false);
     frame_text5(FRAME_CELL_X(2), 40, "Use Full or reach L25", false);
@@ -148,7 +153,10 @@ static void open_config(void) {
   step(BUTTON_EVENT_ENTER);
 }
 
-/* From the focus on Start: sets Mode and Chars through the edit fields, then the focus is on Start again. */
+/*
+ * From the focus on Start: sets Mode and Chars through the edit fields, then the focus is on Start again. The focus
+ * places are Mode, Chars, Portable and Start (ui-ux.md 5.23.2).
+ */
 static void set_values(bool is_tx, bool is_full) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -158,6 +166,7 @@ static void set_values(bool is_tx, bool is_full) {
   step(BUTTON_EVENT_ENTER);
   step(is_full ? BUTTON_EVENT_NEXT : BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
 }
 
@@ -263,8 +272,8 @@ static void rx_session_to_end(void) {
 
 /*
  * Q-C6, V-217: the first entry of the test process is the power-on case: RX and Learned. The step from the list
- * dirties exactly pages 0, 1, 2 and 7. Nothing runs: no player, keyer, sidetone or EEPROM access; tap mode is off.
- * It must run before any test changes Mode or Chars.
+ * dirties exactly pages 0, 1, 2, 3 and 7 (ui-ux.md 9.13). Nothing runs: no player, keyer, sidetone or EEPROM access;
+ * tap mode is off. It must run before any test changes Mode or Chars.
  */
 static void test_first_entry_has_defaults(void) {
   fake_iap_reset();
@@ -317,8 +326,9 @@ static void test_menu_and_list(void) {
 }
 
 /*
- * V-218, Q-C1, Q-C2, Q-C3: every focus step, the wrap from Start to Mode both ways, the exact frame (rows with x 0,
- * x 1, x 127 and the gap line) and the exact dirty pages. No band pixel stays after the focus leaves a row or Start.
+ * V-218 (replaced by V-270 of ui-ux.md 9.13), Q-C1, Q-C2, Q-C3: every focus step of the four focus places, the wrap
+ * from Start to Mode both ways, the exact frame (rows with x 0, x 1, x 127 and the gap line) and the exact dirty
+ * pages. No band pixel stays after the focus leaves a row or Start.
  */
 static void test_focus_steps(void) {
   power_on(0U, 0U, false, false);
@@ -328,9 +338,13 @@ static void test_focus_steps(void) {
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_MODE, false, false));
   TEST_ASSERT(step_dirty(BUTTON_EVENT_NEXT, PAGE(1) | PAGE(2)));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_CHARS, false, false));
-  TEST_ASSERT(step_dirty(BUTTON_EVENT_NEXT, PAGE(2) | PAGE(7)));
+  TEST_ASSERT(step_dirty(BUTTON_EVENT_NEXT, PAGE(2) | PAGE(3)));
+  TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_PORTABLE, false, false));
+  TEST_ASSERT(step_dirty(BUTTON_EVENT_NEXT, PAGE(3) | PAGE(7)));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_START, false, false));
-  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(2) | PAGE(7)));
+  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(3) | PAGE(7)));
+  TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_PORTABLE, false, false));
+  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(2) | PAGE(3)));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_CHARS, false, false));
   TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(1) | PAGE(2)));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_MODE, false, false));
@@ -339,7 +353,9 @@ static void test_focus_steps(void) {
   /* The same with TX and Full: the value widths differ. */
   set_values(true, true);
   TEST_ASSERT(config_is("TX", "Full", FOCUS_START, false, false));
-  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(2) | PAGE(7)));
+  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(3) | PAGE(7)));
+  TEST_ASSERT(config_is("TX", "Full", FOCUS_PORTABLE, false, false));
+  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(2) | PAGE(3)));
   TEST_ASSERT(config_is("TX", "Full", FOCUS_CHARS, false, false));
   TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, PAGE(1) | PAGE(2)));
   TEST_ASSERT(config_is("TX", "Full", FOCUS_MODE, false, false));
@@ -351,7 +367,10 @@ static void test_focus_steps(void) {
   TEST_ASSERT(config_is("TX", "Full", FOCUS_START, false, false));
 }
 
-/* V-219: a held next walks Mode -> Chars -> Start and stops; a held prev walks back to Mode and stops. */
+/*
+ * V-219 of ui-ux.md 9.13: a held next walks Mode -> Chars -> Portable -> Start and stops; a held prev walks back to
+ * Mode and stops. The first repeat comes at 400 ms, the next at 480 ms.
+ */
 static void test_repeat_stops_at_the_ends(void) {
   uint16_t start;
   power_on(0U, 0U, false, false);
@@ -363,6 +382,8 @@ static void test_repeat_stops_at_the_ends(void) {
   harness_run_to((uint16_t)(start + 100U));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_CHARS, false, false));
   harness_run_to((uint16_t)(start + 470U));
+  TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_PORTABLE, false, false));
+  harness_run_to((uint16_t)(start + 550U));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_START, false, false));
   harness_mark_frame();
   harness_run_to((uint16_t)(start + 1000U));
@@ -373,8 +394,10 @@ static void test_repeat_stops_at_the_ends(void) {
   harness_run_to((uint16_t)(start + 2000U));
   fake_button_pins_set(BUTTON_BIT_PREV);
   harness_run_to((uint16_t)(start + 2100U));
-  TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_CHARS, false, false));
+  TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_PORTABLE, false, false));
   harness_run_to((uint16_t)(start + 2470U));
+  TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_CHARS, false, false));
+  harness_run_to((uint16_t)(start + 2550U));
   TEST_ASSERT(config_is("RX", "Learned L1", FOCUS_MODE, false, false));
   harness_mark_frame();
   harness_run_to((uint16_t)(start + 3000U));
@@ -462,9 +485,11 @@ static void test_no_digit_message(void) {
   step(BUTTON_EVENT_ENTER);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
+  step(BUTTON_EVENT_NEXT);
   TEST_ASSERT(step_dirty(BUTTON_EVENT_ENTER, MESSAGE_PAGES));
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_START, false, true));
   /* A Chars step clears the message. */
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_PREV);
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_CHARS, false, true));
   step(BUTTON_EVENT_ENTER);
@@ -492,6 +517,7 @@ static void test_longest_texts(void) {
   power_on(65534U, 0U, false, false);
   open_config();
   TEST_ASSERT(config_is("RX", "Learned L65535", FOCUS_START, false, false));
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT(config_is("RX", "Learned L65535", FOCUS_CHARS, true, false));
@@ -586,9 +612,9 @@ static void test_learned_cap(void) {
 
 /*
  * M11, M16, M17, C-7, AC-T64 (2) (4) (7), V-223, F4 (configuration states): every opening has the focus on Start,
- * no edit mode and no message, keeps Mode and Chars, and dirties exactly pages 0, 1, 2 and 7. The openings: the list
- * after menu/back, after a long menu/back in browse and in edit mode, and the enter press on the free end screen
- * (not the Koch start screen: M13).
+ * no edit mode and no message, keeps Mode and Chars, and dirties exactly pages 0, 1, 2, 3 and 7 (ui-ux.md 9.13). The
+ * openings: the list after menu/back, after a long menu/back in browse and in edit mode, and the enter press on the
+ * free end screen (not the Koch start screen: M13).
  */
 static void test_openings_reset_the_screen_state(void) {
   power_on(0U, 0U, true, true);
@@ -596,6 +622,7 @@ static void test_openings_reset_the_screen_state(void) {
   /* menu/back from a Chars focus with the message: the list, then a clean opening. */
   set_values(true, false);
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_PREV);
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_CHARS, false, true));
   step(BUTTON_EVENT_MENU);
@@ -614,6 +641,7 @@ static void test_openings_reset_the_screen_state(void) {
   TEST_ASSERT(config_is("TX", "Learned L1", FOCUS_START, false, false));
 
   /* In edit mode the press ends edit mode, and the long event leaves (C-4). */
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
   step(BUTTON_EVENT_NEXT);
@@ -654,6 +682,7 @@ static void test_free_sessions_keep_progress(void) {
   uint8_t record[PROGRESS_RECORD_SIZE];
   size_t koch_items;
   unsigned item;
+  unsigned guard;
 
   power_on(30U, 5U, false, false);
   fake_koch_item_push("K");
@@ -727,7 +756,7 @@ static void test_free_sessions_keep_progress(void) {
   step(BUTTON_EVENT_PREV);
   TEST_ASSERT_EQUAL(4U, menu_cursor());
   step(BUTTON_EVENT_ENTER);
-  while (menu_cursor() != 4U) {
+  for (guard = 0U; (menu_cursor() != 4U) && (guard < MENU_STEP_GUARD); ++guard) {
     step(BUTTON_EVENT_NEXT);
   }
   TEST_ASSERT_EQUAL(0, strcmp("Reset Statistics", menu_nodes[menu_node()].items[menu_cursor()].label));
@@ -737,10 +766,10 @@ static void test_free_sessions_keep_progress(void) {
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT_EQUAL(1U, fake_stats_reset_count());
   step(BUTTON_EVENT_ENTER);
-  while (menu_node() != MENU_NODE_MAIN) {
+  for (guard = 0U; (menu_node() != MENU_NODE_MAIN) && (guard < MENU_STEP_GUARD); ++guard) {
     step(BUTTON_EVENT_MENU);
   }
-  while (menu_cursor() != 2U) {
+  for (guard = 0U; (menu_cursor() != 2U) && (guard < MENU_STEP_GUARD); ++guard) {
     step(BUTTON_EVENT_PREV);
   }
   step(BUTTON_EVENT_ENTER);

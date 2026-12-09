@@ -23,6 +23,8 @@
 #include "training_screen_internal.h"
 #include "util/rng.h"
 
+_Static_assert(TRAINING_ITEM_LEN_MAX <= PLAYER_TEXT_MAX, "the player must take every item");
+
 /* Layout of ui-ux.md sections 5.11 and 5.12.1 (UX-51, D-T29). */
 #define RX_KEY_BAR_Y 55
 #define RX_LABEL_ROW 7U

@@ -164,22 +164,38 @@ lower `TX Eff. Speed`.
 Practice amateur radio callsigns. A callsign is a real prefix, an area digit and 1 to 3 letters, for example
 `DL5ABC` or `KH6XY`. Free Training never changes your level.
 
-1. Open `Free Training`, then `Callsigns`. The configuration screen shows `Mode`, `Chars` and `Start`.
+1. Open `Free Training`, then `Callsigns`. The configuration screen shows `Mode`, `Chars`, `Portable` and `Start`.
 2. To change a value, move the highlight with `prev` and `next`, and press `enter`. Then press `prev` or `next`,
    and press `enter` again.
    - `Mode`: `RX` to copy callsigns, as in `Receiving`. `TX` to key them, as in `Sending`.
    - `Chars`: `Learned L<n>` uses the characters of your level `L<n>` in that mode. `Full` uses all letters and
      digits.
+   - `Portable`: `Off` (default) gives home callsigns only, for example `DL5ABC`. `On` gives a portable form to
+     about 1 in 4 callsigns, for example `DL/UT2UBM`, `UT2UBM/P` or `DL/UT2UBM/P`.
 3. Select `Start` and press `enter`. A session has 20 callsigns. Attempts, the skip and `Show CW Code` work as in
    `Receiving` and `Sending`.
 4. At the end, the screen shows your score, for example `Score 17/20`. There is no pass and no fail. Press `enter`
    to go back to the configuration screen, and press `enter` again to start the next session.
 
-A callsign needs a digit. With `Learned` below L25, you know no digit yet. Then a press of `Start` starts no
-session, and the screen shows `No digit learned yet` and `Use Full or reach L25`. Set `Chars` to `Full`, or train
-up to L25.
+A callsign needs a digit. With `Portable` = `Off` and `Learned` below L25, you know no digit yet. Then a press of
+`Start` starts no session, and the screen shows `No digit learned yet` and `Use Full or reach L25`. Set `Chars` to
+`Full`, or train up to L25.
 
-`Mode` and `Chars` keep their values until you switch off the trainer.
+Portable callsigns with `Portable` = `On`:
+
+- The forms prefix only, suffix only, and prefix and suffix come at 1:2:1. So half of the portable callsigns have
+  a suffix only.
+- The portable prefix comes from the prefix list. It is never the prefix of the home callsign.
+- The suffixes `/P`, `/M`, `/MM`, `/AM` and `/QRP` come equally often. With `Learned`, `/QRP` comes only from L35,
+  because `Q` comes at L35.
+- A portable callsign needs `/`, which comes at L34. With `Learned` below L34, a press of `Start` starts no session,
+  and the screen shows `No slash learned yet` and `Use Full or reach L34`. Set `Chars` to `Full`, train up to L34,
+  or set `Portable` to `Off`.
+- Items of 9 to 14 characters use a narrower spacing between the characters, so they fit the screen.
+- With `Off`, the sessions are as without the row: home callsigns only.
+
+`Mode`, `Chars` and `Portable` keep their values until you switch off the trainer. After a power-on, `Portable` is
+`Off`.
 
 | Screen | Button | Short press | Long press |
 | --- | --- | --- | --- |
@@ -205,9 +221,10 @@ Practice items at different speeds. Each item gets its own item speed, from 5 WP
    | `Content Type` | `Random`: random words. `Callsigns`: callsigns, as in `Callsigns`. | `Random` |
    | `Length` | `3` to `8`: the length of the words. | The word length of your level. At a character level, the word length of the last word level below it. At least 3, at most `Max Word Length`. |
    | `Vary Length` | `On`: each word has 3 to `Length` characters. `Off`: each word has `Length` characters. | `On` |
+   | `Portable` | Only with `Content Type` = `Callsigns`: `On` gives portable callsigns, as in `Callsigns`. With `Random`, the row shows `-`. | `Off` |
 
 2. Change a value as in `Callsigns`. With `Content Type` = `Callsigns`, `Length` and `Vary Length` show `-`, and
-   the highlight skips them.
+   the highlight skips them. With `Random`, `Portable` shows `-`, and the highlight skips it.
 3. Select `Start` and press `enter`. A session has 20 items. Attempts, the skip and `Show CW Code` work as in
    `Receiving` and `Sending`.
 4. At the end, the screen shows your score, for example `Score 17/20`. There is no pass and no fail. Press `enter`
@@ -231,8 +248,9 @@ under the item shows the same speeds, for example `50/10 WPM`:
 - The band only shows information. No button acts on it. The end screen, Koch sessions and `Callsigns` sessions
   have no band.
 
-With `Content Type` = `Callsigns`, `Learned` and a level below L25, `Start` shows `No digit learned yet`. With
-`Random`, a session always starts.
+With `Content Type` = `Callsigns`, a start can be blocked. With `Portable` = `Off`, `Learned` and a level below
+L25, `Start` shows `No digit learned yet`. With `Portable` = `On` and a level below L34, it shows
+`No slash learned yet`. With `Random`, a session always starts.
 
 The values stay until you switch off the trainer. They are separate from the values of `Callsigns`.
 The buttons work as in `Callsigns`. A long press of `menu/back` goes to the `Free Training` list.

@@ -11,6 +11,7 @@
 
 #include "buttons/buttons.h"
 #include "callsign/callsign.h"
+#include "callsign/callsign_portable.h"
 #include "gfx/gfx.h"
 #include "koch/koch.h"
 #include "lcd/lcd_fb.h"
@@ -34,14 +35,16 @@ _Static_assert((FT_SPEED_ID(TRAINING_MODE_RECEIVING) == SETTINGS_ID_RX_WPM) &&
 _Static_assert(TRAINING_VARY_WPM_MIN == PROGRESS_WPM_MIN, "the lowest item speed must be the lowest speed setting");
 
 /*
- * Configuration screens of ui-ux.md sections 5.21.2 and 5.22.2. The focus is the row number of a value row, or
- * FT_FOCUS_START. Callsigns has the rows Mode and Chars, Vary Speed all five.
+ * Configuration screens of ui-ux.md sections 5.21.2, 5.22.2 and 5.23. The focus is the row number of a value row, or
+ * FT_FOCUS_START. Callsigns has the rows Mode, Chars and Portable, Vary Speed all six.
  */
 #define FT_MODE_ROW 1U
 #define FT_CHARS_ROW 2U
 #define FT_TYPE_ROW 3U
 #define FT_LENGTH_ROW 4U
 #define FT_VARY_ROW 5U
+#define FT_PORTABLE_ROW 6U           /* the Portable row of Vary Speed (D-T172) */
+#define FT_CALLSIGNS_PORTABLE_ROW 3U /* the Portable row of Callsigns */
 #define FT_FOCUS_START TRAINING_SCREEN_LAST_ROW
 #define FT_FLAG_EDIT 0x01U
 #define FT_FLAG_MESSAGE 0x02U
@@ -62,6 +65,7 @@ static const MEM_CODE char ft_text_chars[] = "Chars";
 static const MEM_CODE char ft_text_type[] = "Content Type";
 static const MEM_CODE char ft_text_length[] = "Length";
 static const MEM_CODE char ft_text_vary[] = "Vary Length";
+static const MEM_CODE char ft_text_portable[] = "Portable";
 static const MEM_CODE char ft_text_rx[] = "RX";
 static const MEM_CODE char ft_text_tx[] = "TX";
 static const MEM_CODE char ft_text_learned[] = "Learned L";
@@ -73,14 +77,17 @@ static const MEM_CODE char ft_text_off[] = "Off";
 static const MEM_CODE char ft_text_dash[] = "-";
 static const MEM_CODE char ft_text_start[] = "Start";
 
-/* Per value row, from Mode: the label, and the column of '<'. That is 21 - fw, and 13 for Content Type (UX-95). */
-static const char MEM_CODE* const MEM_CODE ft_labels[] = {ft_text_mode, ft_text_chars, ft_text_type, ft_text_length,
-                                                          ft_text_vary};
-static const MEM_CODE uint8_t ft_marker_columns[] = {19U, 7U, 13U, 20U, 18U};
-/* The texts of the values 0 and 1 of each row. Learned gets its level, and Length is a number. */
+/*
+ * Per field, the rows of Vary Speed from Mode: the label, and the column of '<'. That is 21 - fw, and 13 for Content
+ * Type (UX-95). The Portable row of Callsigns uses the Portable field (ft_field()).
+ */
+static const char MEM_CODE* const MEM_CODE ft_labels[] = {ft_text_mode,   ft_text_chars, ft_text_type,
+                                                          ft_text_length, ft_text_vary,  ft_text_portable};
+static const MEM_CODE uint8_t ft_marker_columns[] = {19U, 7U, 13U, 20U, 18U, 18U};
+/* The texts of the values 0 and 1 of each field. Learned gets its level, and Length is a number. */
 static const char MEM_CODE* const MEM_CODE ft_value_texts[] = {
     ft_text_rx, ft_text_tx, ft_text_learned, ft_text_full, ft_text_random, ft_text_callsigns,
-    NULL,       NULL,       ft_text_on,      ft_text_off,
+    NULL,       NULL,       ft_text_on,      ft_text_off,  ft_text_off,    ft_text_on,
 };
 /*
  * Centered rows of 25 cells: column (25 - n) / 2 (ui-ux.md 5.21.2, 5.21.3). Every cell is written, so a redraw
@@ -89,19 +96,28 @@ static const char MEM_CODE* const MEM_CODE ft_value_texts[] = {
 static const MEM_CODE char ft_row_start[] = "          Start          ";
 static const MEM_CODE char ft_row_no_digit[] = "  No digit learned yet   ";
 static const MEM_CODE char ft_row_way_out[] = "  Use Full or reach L25  ";
+/*
+ * UX-109: the slash message is the digit message with these cells. L34 is the first shown level whose learned
+ * characters hold '/' (D-T170).
+ */
+#define FT_SLASH_COLUMN 5U
+#define FT_SLASH_LEVEL_COLUMN 21U
+static const MEM_CODE char ft_text_slash[] = "slash";
+static const MEM_CODE char ft_text_slash_level[] = "34";
 
 /*
- * The values of both programs stay until a power-off (D-T75, FT-13). Callsigns uses the slots 0-1, Vary Speed the
- * slots 2-6, one per row from Mode. The start-up value 0 gives RX, Learned, Random, Length not set and Vary Length
- * On. Length holds 3..8 once set.
+ * The values of both programs stay until a power-off (D-T75, FT-13). Callsigns uses the slots 0-2, Vary Speed the
+ * slots 3-8, one per row from Mode. The start-up value 0 gives RX, Learned, Random, Length not set, Vary Length On
+ * and Portable Off. Length holds 3..8 once set.
  */
 _Static_assert((TRAINING_MODE_RECEIVING == 0U) && (TRAINING_MODE_SENDING == 1U), "the Mode value is its value index");
 _Static_assert((FREE_TRAINING_PROGRAM_CALLSIGNS == 0U) && (FREE_TRAINING_PROGRAM_VARY_SPEED == 1U),
                "the program picks its first value slot");
-#define FT_VARY_FIRST_SLOT 2U
+#define FT_VARY_FIRST_SLOT 3U
 #define FT_SLOT(row) ((uint8_t)((uint8_t)(ft_program * FT_VARY_FIRST_SLOT) + (uint8_t)((row) - 1U)))
 #define FT_VARY_SLOT(row) ((uint8_t)(FT_VARY_FIRST_SLOT + (row) - 1U))
-#define FT_VALUE_SLOTS (FT_VARY_FIRST_SLOT + FT_VARY_ROW)
+#define FT_VALUE_SLOTS (FT_VARY_FIRST_SLOT + FT_PORTABLE_ROW)
+_Static_assert(FT_VARY_FIRST_SLOT == FT_CALLSIGNS_PORTABLE_ROW, "the Callsigns rows end at the Vary Speed slots");
 #define FT_LENGTH_MIN TRAINING_VARY_LENGTH_MIN
 #define FT_LENGTH_MAX KOCH_WORD_LEN_MAX
 _Static_assert(FT_LENGTH_MAX <= TRAINING_VARY_LENGTH_MASK, "Length goes to the shape as it is");
@@ -114,7 +130,10 @@ static MEM_XDATA uint8_t ft_flags;
 /* Work values in xdata, so the calls below need no internal RAM to keep them. */
 /* The row that a draw helper draws, the new focus of a focus step, or the character count of a start action. */
 static MEM_XDATA uint8_t ft_row;
-/* The shape of a start action, a value, the last focus row, or the band column of ft_draw_row(). */
+/*
+ * The shape of a start action, a value, the last focus row, the band column of ft_draw_row(), the column of
+ * ft_put_label(), or the Content Type value of a '-' row in ft_compose_value().
+ */
 static MEM_XDATA uint8_t ft_work;
 #define FT_NO_BAND 0xFFU
 
@@ -126,6 +145,22 @@ static bool ft_has_callsign_content(void) {
     return false;
   }
   return true;
+}
+
+/* The Portable value of the program: 0 is Off, 1 is On (C-25). */
+static uint8_t ft_portable(void) {
+  if (ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) {
+    return ft_values[FT_VARY_SLOT(FT_PORTABLE_ROW)];
+  }
+  return ft_values[FT_CALLSIGNS_PORTABLE_ROW - 1U];
+}
+
+/* The table index of the row ft_row: the row of Vary Speed from Mode. */
+static uint8_t ft_field(void) {
+  if ((ft_program != FREE_TRAINING_PROGRAM_VARY_SPEED) && (ft_row == FT_CALLSIGNS_PORTABLE_ROW)) {
+    return FT_PORTABLE_ROW - 1U;
+  }
+  return (uint8_t)(ft_row - 1U);
 }
 
 /* The value of the row ft_row: a value index, or the Length. */
@@ -194,12 +229,12 @@ static void ft_place_value(void) {
   } while (index != 0U);
 }
 
-/* Writes @p label over the first cells of the row in training_screen_text. */
+/* Writes @p label over the cells of the row in training_screen_text from the column ft_work. */
 static void ft_put_label(const char MEM_CODE* label) {
   uint8_t index;
 
   for (index = 0U; label[index] != '\0'; ++index) {
-    training_screen_text[index] = label[index];
+    training_screen_text[(uint8_t)(ft_work + index)] = label[index];
   }
 }
 
@@ -223,15 +258,20 @@ static void ft_fill_band(uint8_t color) {
   gfx_fill_rect((int16_t)x, (int16_t)y, (int16_t)(uint8_t)(LCD_WIDTH - x), (int16_t)height, color);
 }
 
-/* The value text of the row ft_row in training_screen_text (ui-ux.md 5.21.2, 5.22.2). */
+/* The value text of the row ft_row in training_screen_text (ui-ux.md 5.21.2, 5.22.2, 5.23.2, 5.23.3). */
 static void ft_compose_value(void) {
   training_screen_compose();
-  if ((ft_row >= FT_LENGTH_ROW) && ft_has_callsign_content()) {
+  /*
+   * Only Vary Speed has rows from FT_LENGTH_ROW. A row that the content type does not use shows '-' (UX-94, D-T172):
+   * Length and Vary Length with Callsigns (value 1), Portable with Random (value 0).
+   */
+  ft_work = (ft_row == FT_PORTABLE_ROW) ? 0U : 1U;
+  if ((ft_row >= FT_LENGTH_ROW) && (ft_values[FT_VARY_SLOT(FT_TYPE_ROW)] == ft_work)) {
     training_screen_append(ft_text_dash);
   } else if (ft_row == FT_LENGTH_ROW) {
     training_screen_append_u16(ft_value());
   } else {
-    training_screen_append(ft_value_texts[(uint8_t)((uint8_t)((uint8_t)(ft_row - 1U) * 2U) + ft_value())]);
+    training_screen_append(ft_value_texts[(uint8_t)((uint8_t)(ft_field() * 2U) + ft_value())]);
     if ((ft_row == FT_CHARS_ROW) && (ft_value() == 0U)) {
       training_screen_append_u16(koch_shown_level(ft_level()));
     }
@@ -247,12 +287,13 @@ static void ft_compose_value(void) {
 static void ft_draw_row(void) {
   ft_compose_value();
   ft_place_value();
-  ft_put_label(ft_labels[ft_row - 1U]);
+  ft_work = 0U;
+  ft_put_label(ft_labels[ft_field()]);
   ft_work = FT_NO_BAND;
   if (ft_focus == ft_row) {
     ft_work = 0U;
     if ((ft_flags & FT_FLAG_EDIT) != 0U) {
-      ft_work = ft_marker_columns[ft_row - 1U];
+      ft_work = ft_marker_columns[ft_field()];
       /* A marker shows where a step can change the value (UX-4). */
       if (ft_value() > ft_value_min()) {
         training_screen_text[ft_work] = '<';
@@ -279,10 +320,25 @@ static void ft_draw_title(void) {
                       GFX_TEXT_INVERTED);
 }
 
-/* ui-ux.md 5.21.3; Vary Speed shows it in place of the '-' rows (UX-97). */
+/*
+ * ui-ux.md 5.21.3 and 5.23.4; Vary Speed shows it in place of the '-' rows (UX-97). The text follows the Portable
+ * value: a Portable step clears the message, so the value is the one of the blocked start (C-26).
+ */
 static void ft_draw_message(void) {
-  training_screen_draw_text(FT_MESSAGE_ROW, 0U, ft_row_no_digit);
-  training_screen_draw_text(FT_MESSAGE_LAST_ROW, 0U, ft_row_way_out);
+  training_screen_compose();
+  training_screen_append(ft_row_no_digit);
+  if (ft_portable() != 0U) {
+    ft_work = FT_SLASH_COLUMN;
+    ft_put_label(ft_text_slash);
+  }
+  training_screen_draw_text(FT_MESSAGE_ROW, 0U, training_screen_text);
+  training_screen_compose();
+  training_screen_append(ft_row_way_out);
+  if (ft_portable() != 0U) {
+    ft_work = FT_SLASH_LEVEL_COLUMN;
+    ft_put_label(ft_text_slash_level);
+  }
+  training_screen_draw_text(FT_MESSAGE_LAST_ROW, 0U, training_screen_text);
 }
 
 /* The Start band of the training start screen with the focus (D-T101), else plain text. */
@@ -295,14 +351,17 @@ static void ft_draw_start(void) {
 }
 
 /*
- * UX-91, UX-99: rows 1-7 of the configuration screen. Only the pages whose bytes change get dirty: every part without
- * the focus writes its final pixels once, and the part with the focus changes at each step that redraws it. Rows 4
- * and 5 are full rows of 25 cells, so a row of Vary Speed also overwrites the message.
+ * UX-91, UX-99, UX-111: rows 1-7 of the configuration screen. Only the pages whose bytes change get dirty: every part
+ * without the focus writes its final pixels once, and the part with the focus changes at each step that redraws it.
+ * Rows 4 and 5 are full rows of 25 cells, so a row of Vary Speed also overwrites the message.
  */
 static void ft_draw_screen(void) {
   for (ft_row = FT_MODE_ROW;
-       ft_row <= (uint8_t)((ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) ? FT_VARY_ROW : FT_CHARS_ROW); ++ft_row) {
-    if ((ft_row < FT_MESSAGE_ROW) || ((ft_flags & FT_FLAG_MESSAGE) == 0U)) {
+       ft_row <=
+       (uint8_t)((ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) ? FT_PORTABLE_ROW : FT_CALLSIGNS_PORTABLE_ROW);
+       ++ft_row) {
+    if (((uint8_t)(ft_row - FT_MESSAGE_ROW) > (FT_MESSAGE_LAST_ROW - FT_MESSAGE_ROW)) ||
+        ((ft_flags & FT_FLAG_MESSAGE) == 0U)) {
       ft_draw_row();
     }
   }
@@ -345,12 +404,25 @@ static void ft_draw_opening(void) {
 }
 
 /*
- * FT-4, FT-17: a session starts, or the message of UX-87 shows. Only callsign items can block: a Random shape has its
- * Length bits set. A blocked start with the message shown redraws nothing.
+ * D-T170, 28.6: callsign items with Portable Off need a digit, with On also '/'. ft_row holds the character count;
+ * with On it also gets the TRAINING_FREE_PORTABLE flag for the session start.
+ */
+static bool ft_is_callsign_possible(void) {
+  if (ft_portable() == 0U) {
+    return callsign_is_possible(ft_row);
+  }
+  ft_row |= TRAINING_FREE_PORTABLE;
+  return callsign_portable_is_possible((uint8_t)(ft_row & (uint8_t)~TRAINING_FREE_PORTABLE));
+}
+
+/*
+ * FT-4, FT-17: a session starts, or the message of UX-87 or UX-109 shows. Only callsign items can block: a Random
+ * shape has its Length bits set. A blocked start with the message shown redraws nothing.
  */
 static void ft_start(void) {
   ft_work = ft_shape();
-  if (((ft_work & (uint8_t)~TRAINING_VARY_CALLSIGNS) == 0U) && !callsign_is_possible(ft_char_count())) {
+  ft_row = ft_char_count();
+  if (((ft_work & (uint8_t)~TRAINING_VARY_CALLSIGNS) == 0U) && !ft_is_callsign_possible()) {
     if ((ft_flags & FT_FLAG_MESSAGE) == 0U) {
       ft_flags |= FT_FLAG_MESSAGE;
       ft_draw_message();
@@ -358,7 +430,6 @@ static void ft_start(void) {
     return;
   }
   /* The entry seeds the RNG with the tick of this press, so no rng_mix() follows. */
-  ft_row = ft_char_count();
   if (ft_is_receiving()) {
     receiving_start_free(ft_row, ft_work);
   } else {
@@ -374,9 +445,9 @@ static void ft_start(void) {
  * away with no extra dirty page.
  */
 static void ft_move_focus(button_event_t event) {
-  ft_work = FT_CHARS_ROW;
+  ft_work = FT_CALLSIGNS_PORTABLE_ROW;
   if (ft_program == FREE_TRAINING_PROGRAM_VARY_SPEED) {
-    ft_work = (ft_values[FT_VARY_SLOT(FT_TYPE_ROW)] != 0U) ? FT_TYPE_ROW : FT_VARY_ROW;
+    ft_work = ft_has_callsign_content() ? FT_PORTABLE_ROW : FT_VARY_ROW;
   }
   ft_row = ft_focus;
   if (BUTTON_EVENT_CODE(event) == BUTTON_EVENT_NEXT) {
@@ -389,6 +460,10 @@ static void ft_move_focus(button_event_t event) {
       ft_row = FT_FOCUS_START;
     } else {
       ++ft_row;
+      /* Only Vary Speed has rows from FT_LENGTH_ROW: with Callsigns, Content Type is next to Portable (UX-108). */
+      if ((ft_row == FT_LENGTH_ROW) && ft_has_callsign_content()) {
+        ft_row = FT_PORTABLE_ROW;
+      }
     }
   } else if (ft_row == FT_MODE_ROW) {
     if ((event & BUTTON_EVENT_REPEAT_FLAG) != 0U) {
@@ -399,6 +474,9 @@ static void ft_move_focus(button_event_t event) {
     ft_row = ft_work;
   } else {
     --ft_row;
+    if ((ft_row == FT_VARY_ROW) && ft_has_callsign_content()) {
+      ft_row = FT_TYPE_ROW;
+    }
   }
   if (ft_focus != FT_FOCUS_START) {
     training_screen_clear_rows(ft_focus, ft_focus);
@@ -423,8 +501,8 @@ static void ft_step_value(uint8_t code) {
     ft_set_default_length();
   }
   /*
-   * The reason of the message can change with Mode, Chars or Content Type (UX-87, UX-97). The message needs
-   * Content Type Callsigns, so no Length or Vary Length step happens while it shows.
+   * The reason of the message can change with Mode, Chars, Content Type or Portable (UX-87, UX-97, UX-109). The
+   * message needs Content Type Callsigns, so no Length or Vary Length step happens while it shows.
    */
   ft_flags &= (uint8_t)~FT_FLAG_MESSAGE;
   ft_draw_screen();

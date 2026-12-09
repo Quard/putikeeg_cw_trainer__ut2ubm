@@ -155,9 +155,12 @@ add_library(koch_group STATIC ${KOCH_SOURCES} "${FIRMWARE_DIR}/src/koch/koch_ite
 target_include_directories(koch_group PUBLIC ${HOST_INCLUDE_DIRS})
 
 set(TRAINING_TEST_PATTERN "^test_(qa_)?training")
+# The callsign generator tests use the training group: it links callsign.c, callsign_portable.c, koch.c and rng.c.
+set(CALLSIGN_TEST_PATTERN "^test_(qa_)?callsign")
 add_library(training_group STATIC
     "${FIRMWARE_DIR}/src/modes/training.c"
     "${FIRMWARE_DIR}/src/callsign/callsign.c"
+    "${FIRMWARE_DIR}/src/callsign/callsign_portable.c"
     ${KOCH_SOURCES}
     "${FIRMWARE_DIR}/src/koch/koch_item.c"
     ${PROGRESS_SOURCES}
@@ -221,6 +224,7 @@ add_library(menu_group STATIC
     "${FIRMWARE_DIR}/src/modes/training.c"
     "${FIRMWARE_DIR}/src/modes/training_screen.c"
     "${FIRMWARE_DIR}/src/callsign/callsign.c"
+    "${FIRMWARE_DIR}/src/callsign/callsign_portable.c"
     ${KOCH_SOURCES}
     fakes/fake_koch_item.c
     ${PROGRESS_SOURCES}
@@ -250,7 +254,7 @@ set(MODULE_TEST_PATTERNS
     GFX_TEST_PATTERN EEPROM_TEST_PATTERN SETTINGS_TEST_PATTERN BUTTONS_TEST_PATTERN BACKLIGHT_TEST_PATTERN
     MENU_TEST_PATTERN SIDETONE_TEST_PATTERN KEYER_TEST_PATTERN MORSE_TEST_PATTERN FREE_INPUT_TEST_PATTERN
     TIMING_TEST_PATTERN RNG_TEST_PATTERN KOCH_TEST_PATTERN PROGRESS_TEST_PATTERN
-    PLAYER_TEST_PATTERN TRAINING_TEST_PATTERN MODES_TEST_PATTERN)
+    PLAYER_TEST_PATTERN TRAINING_TEST_PATTERN CALLSIGN_TEST_PATTERN MODES_TEST_PATTERN)
 set(KEYER_TEST_PATTERN_LIBRARIES keyer_group)
 set(TIMING_TEST_PATTERN_LIBRARIES timing_group)
 set(RNG_TEST_PATTERN_LIBRARIES rng_group)
@@ -258,6 +262,7 @@ set(KOCH_TEST_PATTERN_LIBRARIES koch_group)
 set(PROGRESS_TEST_PATTERN_LIBRARIES progress_group)
 set(PLAYER_TEST_PATTERN_LIBRARIES player_group)
 set(TRAINING_TEST_PATTERN_LIBRARIES training_group)
+set(CALLSIGN_TEST_PATTERN_LIBRARIES training_group)
 set(MORSE_TEST_PATTERN_LIBRARIES morse_group)
 set(FREE_INPUT_TEST_PATTERN_LIBRARIES free_input_group)
 set(SIDETONE_TEST_PATTERN_LIBRARIES sidetone_group)

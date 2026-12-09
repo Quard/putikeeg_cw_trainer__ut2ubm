@@ -49,6 +49,10 @@
 #define SCREEN_CODE_CHAR_GAP 9U /* 3 mark gaps, as 3 units between CW characters (ui-ux.md UX-67) */
 #define SCREEN_NUMBER_SIZE ((2U * GFX_U16_TEXT_SIZE) + 1U) /* "100/100" and room for two numbers */
 _Static_assert(SCREEN_NUMBER_SIZE >= MORSE_TEXT_SIZE, "the number buffer also holds the text of one character");
+/* Items of 9 to 14 characters (D-T171): x = 64 - (p (n - 1) + 8) / 2 + p k, p from screen_narrow_pitches. */
+#define SCREEN_WIDE_PITCH_LEN_MAX 8U
+#define SCREEN_NARROW_CENTER_X 64U
+#define SCREEN_NARROW_CELL_WIDTH 8U
 
 MEM_XDATA char training_screen_text[TRAINING_SCREEN_COLUMNS + 1U];
 static MEM_XDATA uint8_t screen_length;
@@ -117,8 +121,23 @@ void training_screen_draw_centered(uint8_t row) {
   training_screen_draw_text(row, (uint8_t)((TRAINING_SCREEN_COLUMNS - screen_length) / 2U), training_screen_text);
 }
 
+/* The pitch p of an item of 9 to 14 characters: the largest p with p (n - 1) + 8 <= 125 (D-T181, ui-ux.md UX-106). */
+static const MEM_CODE uint8_t screen_narrow_pitches[] = {14U, 13U, 11U, 10U, 9U, 9U};
+_Static_assert(sizeof(screen_narrow_pitches) == (TRAINING_ITEM_LEN_MAX - SCREEN_WIDE_PITCH_LEN_MAX),
+               "every item length above 8 must have a pitch");
+
 static int16_t screen_slot_x(uint8_t slot, uint8_t count) {
-  return (int16_t)(SCREEN_SLOT_BASE_X - (int16_t)(8U * count) + (int16_t)(16U * slot));
+  uint8_t pitch;
+  uint8_t x;
+
+  if (count <= SCREEN_WIDE_PITCH_LEN_MAX) {
+    return (int16_t)(SCREEN_SLOT_BASE_X - (int16_t)(8U * count) + (int16_t)(16U * slot));
+  }
+  pitch = screen_narrow_pitches[(uint8_t)(count - (SCREEN_WIDE_PITCH_LEN_MAX + 1U))];
+  /* Each value fits 8 bits: p (n - 1) is at most 117, and x is at most 126. */
+  x = (uint8_t)(pitch * (uint8_t)(count - 1U));
+  x = (uint8_t)(SCREEN_NARROW_CENTER_X - (uint8_t)((uint8_t)(x + SCREEN_NARROW_CELL_WIDTH) / 2U));
+  return (int16_t)(uint8_t)(x + (uint8_t)(pitch * slot));
 }
 
 /* Selects FONTS_ID_8X16, draws @p text in normal video from pixel (@p x, 24), then selects FONTS_ID_5X8 again. */
