@@ -67,22 +67,6 @@ static void callsign_set_count(uint8_t char_count) {
 }
 
 /*
- * Fair pick (D-T94): replaces n in callsign_work with 0..n-1, each with the same chance. The limit is a multiple of
- * n, so each result gets 255 / n of the accepted high bytes. n = 0 stays 0 and reads no RNG.
- */
-static void callsign_pick(void) {
-  uint8_t value;
-
-  if (callsign_work == 0U) {
-    return;
-  }
-  do {
-    value = (uint8_t)(rng_next() >> 8);
-  } while (value >= (uint8_t)(callsign_work * (uint8_t)((uint8_t)CALLSIGN_SCAN_ALL / callsign_work)));
-  callsign_work = (uint8_t)(value % callsign_work);
-}
-
-/*
  * The scans walk the allowed items in list order or in Koch order. Each allowed item counts callsign_work down by
  * one; the scan stops on the allowed item where callsign_work is 0. So CALLSIGN_SCAN_ALL counts the items, and a
  * pick k finds the k-th item.
@@ -154,7 +138,7 @@ static uint8_t callsign_count_chars(uint8_t family) {
 /* Puts a character of @p family, each with the same chance, in callsign_work. */
 static void callsign_pick_char(uint8_t family) {
   callsign_work = callsign_count_chars(family);
-  callsign_pick();
+  callsign_work = rng_fair_below(callsign_work);
   callsign_index &= CALLSIGN_SCAN_LETTERS;
   callsign_scan_chars();
 }
@@ -178,7 +162,7 @@ bool callsign_is_possible(uint8_t char_count) {
 uint8_t callsign_make(uint8_t char_count, char MEM_XDATA* MEM_XDATA text) {
   callsign_set_count(char_count);
   callsign_work = callsign_count_prefixes();
-  callsign_pick();
+  callsign_work = rng_fair_below(callsign_work);
   callsign_scan_prefixes();
   callsign_position = 0U;
   do {
@@ -195,12 +179,12 @@ uint8_t callsign_make(uint8_t char_count, char MEM_XDATA* MEM_XDATA text) {
   callsign_pick_char(CALLSIGN_SCAN_LETTERS);
   callsign_put(text);
   callsign_work = CALLSIGN_SECOND_LETTER_PICK;
-  callsign_pick();
+  callsign_work = rng_fair_below(callsign_work);
   if (callsign_work != 0U) {
     callsign_pick_char(CALLSIGN_SCAN_LETTERS);
     callsign_put(text);
     callsign_work = CALLSIGN_THIRD_LETTER_PICK;
-    callsign_pick();
+    callsign_work = rng_fair_below(callsign_work);
     if (callsign_work != 0U) {
       callsign_pick_char(CALLSIGN_SCAN_LETTERS);
       callsign_put(text);

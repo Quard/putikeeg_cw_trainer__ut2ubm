@@ -93,14 +93,20 @@ static bool config_is(const char* mode, const char* chars, int focus, bool is_ed
          (training_phase() == TRAINING_PHASE_IDLE);
 }
 
-/* FTLIST: the title and the one row, with no value and no marker (M10). */
-static bool list_is(void) {
+/*
+ * FTLIST, or FTLIST2 with the cursor on Vary Speed (ui-ux.md 9.10, AC-T75 (3)): the title and the two rows, with no
+ * value and no marker (M10).
+ */
+static bool list_at(uint8_t cursor) {
   frame_clear();
   frame_title("Free Training");
-  frame_list_row(1, "Callsigns", NULL, false, true);
+  frame_list_row(1, "Callsigns", NULL, false, cursor == 0U);
+  frame_list_row(2, "Vary Speed", NULL, false, cursor == 1U);
   return frame_matches("FTLIST") && (menu_screen() == MENU_SCREEN_LIST) && (menu_node() == MENU_NODE_FREE_TRAINING) &&
-         (menu_cursor() == 0U);
+         (menu_cursor() == cursor);
 }
+
+static bool list_is(void) { return list_at(0U); }
 
 /* MAIN of ui-ux.md 5.21.1 with the levels @p rx and @p tx and the cursor on item @p selected. */
 static bool main_is(const char* rx, const char* tx, int selected) {
@@ -280,8 +286,9 @@ static void test_first_entry_has_defaults(void) {
 }
 
 /*
- * V-216, M10, UX-83: the main menu with levels, the Free Training list with no level on Callsigns, the list ignores
- * prev, next and a held next, menu/back goes to the main menu on Free Training with no EEPROM access.
+ * V-216, M10, UX-83, UX-92: the main menu with levels, the Free Training list with no level on its items. A prev or
+ * next press moves the cursor to the other item (a wrap, AC-T75 (3)). A held next stops on Vary Speed. menu/back
+ * goes to the main menu on Free Training with no EEPROM access.
  */
 static void test_menu_and_list(void) {
   power_on(30U, 5U, false, false);
@@ -291,12 +298,18 @@ static void test_menu_and_list(void) {
   TEST_ASSERT(main_is("L31", "L6", 2));
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT(list_is());
-  TEST_ASSERT(step_dirty(BUTTON_EVENT_PREV, 0U));
-  TEST_ASSERT(step_dirty(BUTTON_EVENT_NEXT, 0U));
+  step(BUTTON_EVENT_PREV);
+  TEST_ASSERT(list_at(1U));
+  step(BUTTON_EVENT_NEXT);
+  TEST_ASSERT(list_is());
+  harness_pins_for(BUTTON_BIT_NEXT, 60U);
+  TEST_ASSERT(list_at(1U));
   harness_mark_frame();
-  harness_pins_for(BUTTON_BIT_NEXT, 1000U);
+  harness_pins_for(BUTTON_BIT_NEXT, 940U);
   harness_pins_for(0U, 100U);
   TEST_ASSERT(dirty_is(0U));
+  TEST_ASSERT(list_at(1U));
+  step(BUTTON_EVENT_PREV);
   TEST_ASSERT(list_is());
   step(BUTTON_EVENT_MENU);
   TEST_ASSERT(main_is("L31", "L6", 2));

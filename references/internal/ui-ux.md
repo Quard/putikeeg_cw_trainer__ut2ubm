@@ -34,6 +34,10 @@ Status of the content:
     UX-74 to UX-78). The Sending bar with `TX Char Marker` (section 5.13.5, UX-79 to UX-82).
   - The `Free Training` menu and its program `Callsigns` (section 5.21, UX-83 to UX-91): the configuration screen,
     the session header and the free end screen. A free session never changes the learning progress.
+  - The second Free Training program `Vary Speed` (section 5.22, UX-92 to UX-100). Each item has its own item speed.
+    Its configuration screen has the rows `Mode`, `Chars`, `Content Type`, `Length` and `Vary Length`.
+  - The speed band of Vary Speed sessions (section 5.22.9, UX-101 to UX-105): the speed pair of the item under the
+    item, in inverted video.
 - Out of scope in this version: statistics other than the training levels, any sound other than the two previews,
   the keyer sidetone (Free Input and Sending) and the CW playback in Receiving. A level above the earned level
   cannot be selected (section 5.16).
@@ -67,6 +71,8 @@ Status of the content:
 | Plan "Unlimited attempts and word skip in the training modes" (approved by the user, 2026-11-02) | User decisions: a new `Settings > Training` section holds `RX Attempts`, `TX Attempts` (3 or unlimited, per mode), `Max Word Length` and `Show CW Code`. The last two move from `Settings` and keep their stored values. A long `next` skips the current item in Receiving and Sending, with any attempt setting. The skip ends the item as the third wrong attempt does. The score and the level logic do not change. `ui-ux-embedded-designer` chose the labels, the choice texts, the status texts and the skip screens (UX-74 to UX-78). |
 | Plan "`TX Char Marker` setting for the Sending bar" (approved by the user, 2026-11-03) | User decisions: the label `TX Char Marker`, the choice texts `Off` and `On`, default `On`. It is the last item of `Settings > Training`, after `Show CW Code`. Sending only. With `Off`, the bar under the next character of a word item does not show while the user keys. A result with a wrong check (a wrong character, `Wrong: pause too long`, the third wrong attempt, a skip) always shows the bar under the failed character. A correct result and a character item show no bar. The setting is read once at the mode start. Storage: one bit that means "marker hidden", so 0 gives `On` (`menu_subsystem_spec.md` section 20). `ui-ux-embedded-designer` chose the choice order, the field width and the screens (UX-79 to UX-81). The user changed the Item rule of `Off` on 2026-11-04 (next row, UX-82). |
 | User feedback on the device for `TX Char Marker` (2026-11-04) | Verbatim: "At least for me not really clear when I can start my retry of wrong sending, moving the char indicator to the first char was totally clear for me. I suggest to always show the indicator for the first char." User decision: with `Off`, Sending shows the bar under the first character of a word item while the user has keyed no character of the attempt (Item, nothing accepted yet). This covers the start of every word item and every retry after a wrong result. After the first correct character, the bar goes off for the rest of the attempt. `On`, the result rules, character items and Receiving do not change (UX-82). |
+| User decisions of 2026-11-11 (grilling session, `training_spec.md` section 24, D-T105 to D-T125) | The Free Training program `Vary Speed`. Its place is under `Callsigns`. The decisions give the title, the rows, their values and defaults, and the `-` rows with Content Type `Callsigns`. They give the Length default and its reset at each Mode step. The "no digit learned" rule applies to Callsigns content only. The item speed is 5 WPM to the speed setting. The header shows `Vary Speed` and the item speed pair. The free end screen is that of Callsigns. `ui-ux-embedded-designer` chose the layout, the message place, the header columns and the `Content Type` pixels (UX-92 to UX-100). |
+| User decision of 2026-11-13 (`training_spec.md` section 27, D-T155 to D-T157) | The default `Length` of the Vary Speed screen at a character level. It comes from the last word level at or below the level: for index 3g or 3g + 1 with g >= 1, the word level 3g - 1. `Max Word Length` still clamps it, and it is never below 3. Index 0 and 1 give 3. Word levels and the final word phase do not change. So only the character levels with index 15 to 61 (L16 to L62) change. Each `Mode` step and the first opening after a power-on still set `Length` (D-T108, R-T27). Cause: a user report. At TX level L31, a `Mode` step from `RX` to `TX` changed `Length` from 6 to 3. No layout, text, control or redraw rule changes (U-59, section 5.22.2, V-243, V-265). |
 | `references/internal/training_spec.md` (owner `architector`) | Interface contract of the training modes: Koch tables, level model, item generation, player, progress record, session engine. This file gives the visible and audible behaviour. If the two differ, report it to `architector`. |
 | `firmware/inc/buttons/buttons.h` | Button events: press, repeat (`prev`, `next`), long (`menu/back`, `prev`, `next`, and `enter` in tap mode only, `training_spec.md` D-T28). There is no release event. In tap mode, the press event comes at the release. |
 | `firmware/inc/cw/keyer.h`, `firmware/inc/cw/morse.h` | Keyer events (DIT and DAH at the end of a mark, CHAR_GAP, WORD_GAP, OVERFLOW). Prosign codes and `morse_format()` texts. |
@@ -191,6 +197,9 @@ tops of `l`, `t` and `h` join the gap line. The letters stay readable on the moc
 There is exactly one highlight band on a screen at a time. The highlight is the only focus indicator. Colour does
 not exist on this display. The band is a shape, not a shade.
 
+The header of the training screens (section 5.11.1) and the speed band of Vary Speed sessions (section 5.22.9,
+UX-101) are inverted too. They are information areas, not highlight bands. They never show the focus.
+
 ### 4.3 Text rules
 
 - Item labels, screen titles and choice values use Title Case: `Show CW Code`, `Iambic B`. Sentences in dialogs use
@@ -237,7 +246,7 @@ This is the first window of the CW list (8 items, section 5.5). `Paddle` is item
 - Value item: value right-aligned, last character in column 22.
 - Submenu item: `>` in column 24, no value.
 - Mode item: `Receiving` and `Sending` show the earned level `L<n>`, right-aligned, last character in column 22
-  (section 5.16.6, UX-57). `Free Input`, `Callsigns`, `About` and the action item: label only, no marker. The `>`
+  (section 5.16.6, UX-57). `Free Input`, `Callsigns`, `Vary Speed`, `About` and the action item: label only, no marker. The `>`
   marker means "opens a list" (UX-61). `Free Training` is a submenu item: it shows `>` (UX-83).
 - Selected row: highlight band over x 0-127. The label, value and marker of that row are inverted.
 - Rows below the last item are blank (all pixels off).
@@ -253,6 +262,7 @@ the value changes.
 | Main | `Sending` | mode, read-only level | `L1` .. `L65535`: the earned level at `TX Speed` (section 5.16.6) | 6 | `L1` |
 | Main | `Free Training` | submenu (section 5.21.1, UX-83) | - | - | - |
 | Free Training | `Callsigns` | mode (section 5.21, UX-83) | - | - | - |
+| Free Training | `Vary Speed` | mode (section 5.22, UX-92) | - | - | - |
 | Main | `Free Input` | mode | - | - | - |
 | Main | `Settings` | submenu | - | - | - |
 | Main | `About` | info screen (section 5.18) | - | - | - |
@@ -276,6 +286,11 @@ the value changes.
 | CW | `Paddle` | choice | `Normal`, `Reversed` | 8 | `Normal` |
 | Display | `Backlight` | value | `Off` (level 0), `1` .. `10` | 3 | `8` |
 | Display | `Contrast` | value | `0` .. `63`, step 1 | 2 | `32` |
+| Vary Speed screen | `Mode` | choice (section 5.22.2, UX-93) | `RX`, `TX` | 2 | `RX` (user) |
+| Vary Speed screen | `Chars` | choice (UX-86, UX-93) | `Learned L<n>`, `Full` | 14 | `Learned L<n>` (user) |
+| Vary Speed screen | `Content Type` | choice (UX-93, UX-95) | `Random`, `Callsigns` | 9 | `Random` (user) |
+| Vary Speed screen | `Length` | value (UX-93, UX-94) | `3` .. `8`, step 1. `-` with Content Type `Callsigns` | 1 | max(Koch word length of the length level, 3) of the Mode. At a character level, the length level is the last word level below it (user, `training_spec.md` D-T108, D-T155, section 5.22.2) |
+| Vary Speed screen | `Vary Length` | choice (UX-93, UX-94) | `On`, `Off`. `-` with Content Type `Callsigns` | 3 | `On` (user) |
 
 Order of the items in each list is the order in this table. Choice order (prev = towards the first entry, next =
 towards the last entry) is the order in the "Values shown" column.
@@ -285,6 +300,13 @@ row above passes. The main menu levels have no edit mode, but they pass too: `Re
 `TX Eff. Speed` (13 of 14 allowed) and `Prosigns` (8 of 9 allowed). `Paddle` uses 6 of 12 allowed. `Ramp` uses 4 of
 15 allowed. `Max Word Length` uses 15 of 19, `Show CW Code` 12 of 17 and `TX Char Marker` 14 of 17 in the Training
 list.
+
+The Vary Speed screen rows are rows of a mode screen, not a list (section 5.22.2). The Callsigns screen rows
+`Mode` and `Chars` are in section 5.21.2. Fit rule on the Vary Speed screen: `Mode` uses 4 of 18 allowed, `Chars` 5
+of 6, `Length` 6 of 19 and `Vary Length` 11 of 17. `Content Type` (12 characters, fw 9) does not pass: 11 are
+allowed. This is the only exception in the device. UX-95 gives this row the marker place of fw 8, so the label
+keeps its blank column before `<` (12 of 12 allowed). The cost: in edit mode, `<` stands next to `Callsigns` with no
+blank column (section 5.22.3). The label is a user decision (`training_spec.md` D-T124, Q-T4).
 
 `TX Char Marker` (UX-79) lists `On` first. This is the opposite order of `Show CW Code` (`Off`, `On`). The default
 is the first value, as for `RX Attempts` and `TX Attempts`. In edit mode, `On` shows only `>` and `Off` shows only
@@ -326,6 +348,8 @@ number after one space (section 4.3), in lower case, as the SI symbol. The value
   Condition for `>`: next can change the value (value < its current maximum, or not the last choice).
   At a limit the marker cell is blank but stays inside the highlight.
 - In browse mode both marker cells are blank and are not highlighted separately (the row highlight covers them).
+- Exception: the `Content Type` row of the Vary Speed screen (UX-95, section 5.22.3). Its value field has fw 9, but
+  its markers and its band use fw 8: `<` in column 13, band x 66-127.
 
 Examples at the limits:
 
@@ -347,10 +371,10 @@ Examples at the limits:
 
 ### 5.5 Scrolling (decision UX-5, UX-72)
 
-Item counts in this version: main 6, Free Training 1, Settings 5, CW 8, Training 5, Display 2 (UX-74, UX-81,
-UX-83). Only CW has more than 7 items, so only CW scrolls (UX-72). The other lists show all items at once, with
+Item counts in this version: main 6, Free Training 2, Settings 5, CW 8, Training 5, Display 2 (UX-74, UX-81,
+UX-83, UX-92). Only CW has more than 7 items, so only CW scrolls (UX-72). The other lists show all items at once, with
 no `i/n` mark: the main menu uses 6 rows, and row 7 stays blank. Settings and Training use 5 rows, and rows 6
-and 7 stay blank. Free Training uses row 1, and rows 2-7 stay blank. The rule applies
+and 7 stay blank. Free Training uses rows 1 and 2, and rows 3-7 stay blank. The rule applies
 to every list with more than 7
 items, also to a later one.
 
@@ -806,10 +830,14 @@ attempts) are in section 5.15 and in `training_spec.md`.
 | Answer code | row 5, y 40-47 | marks (section 5.13) | Sending only. |
 | Key bars | y 55, four segments: x 2-26, 30-54, 58-82, 87-126 | 1 px lines | Receiving only. One segment above each label field (section 5.12.1, UX-51). All other pixels of row 6 are off. |
 | Bottom row | row 7, y 56-63 | 5 x 8, normal, or marks | Receiving: group labels. Sending: keyed code. |
+| Speed band | Vary Speed sessions only. Receiving: row 5, y 40-47. Sending: row 6, y 48-55. | 5 x 8, inverted, gap line off | The speed pair of the item (section 5.22.9, UX-101). |
 
 - Rows 2 and 6 hold no text. Each area stays inside its own LCD pages, so a status change dirties page 1 only, and an
-  item change dirties pages 3 and 4 only.
-- The training screens have no highlight band. The block mark (section 5.11.2) is the only focus mark. The start
+  item change dirties pages 3 and 4 only. Exception: in a Vary Speed session, Sending row 6 holds the speed band
+  (section 5.22.9).
+- The training screens have no highlight band. The speed band of a Vary Speed session is an information area, not a
+  highlight band (UX-101). In a Vary Speed session, Receiving row 5 holds the speed band, so it is not blank. Koch
+  and Callsigns sessions do not change. The block mark (section 5.11.2) is the only focus mark. The start
   screen has one highlight band, on `Start` (section 5.16.1). The session end screen has one highlight band, on `OK`
   (section 5.15).
 - The start screen uses the same frame in a different way (UX-65): the selector in row 1, a label in row 2, the
@@ -1400,6 +1428,10 @@ first character until the first correct character of the attempt, then no bar (U
 for both values. Every result with a wrong check shows the bar at the same place for both values (section 5.13.5,
 UX-80).
 
+In a Vary Speed session, the speed band (section 5.22.9) is the same in every row of this table: Receiving row 5,
+Sending row 6, the pair of the item. The band does not depend on the state, so the table has no band column (UX-103).
+Sending row 5 keeps the answer code (UX-104).
+
 Longest status texts: `Skipped. The answer is:` (23 cells, start column 1, UX-78), `Wrong. The answer is:` (21 cells), `Wrong: pause too long` (21 cells, start column 2) and
 `Wrong: <KN/(>` (13 cells). All fit the 25 cells.
 
@@ -1484,7 +1516,8 @@ Blank moment (both modes):
 
 1. At its start: rows 1-5 of the body go off (status, item line, row 5). Sending also clears row 7. Receiving keeps
    the key bars and the labels of the whole set. The header shows the next item number. After the answer state,
-   the labels of the whole set come back in row 7 in this redraw, in place of `Next` (UX-64).
+   the labels of the whole set come back in row 7 in this redraw, in place of `Next` (UX-64). In a Vary Speed
+   session, the speed band shows the pair of the next item in this redraw (UX-103).
 2. For the gap time (500 ms in Receiving, 300 ms in Sending) the item line stays blank.
 3. At its end: the next item appears. Receiving: empty slots with the block, and the playback starts at once.
    Sending: the next item text.
@@ -2445,6 +2478,8 @@ The reference character is the character under the bar. The bar does not move at
 - A character in progress at the skip is dropped. Its later elements draw no mark, and its CHAR_GAP gives no check
   (section 5.13.2). Elements in the 2500 ms are dropped, as in every delay. The keyer and its sidetone run on.
 - The blank moment clears rows 1-7, as after every result.
+- In a Vary Speed session, the speed band stays in row 6 with no change during the skip result. Row 5 holds the code
+  as above (UX-104, section 5.22.9.4).
 
 Word `KMRS`. The user keyed K, then gave a long `next` in Item (`Show CW Code` = `On`). The screen is the same for
 both `TX Char Marker` values:
@@ -2524,7 +2559,7 @@ callsign, learned characters, mode.
 The user decisions that this section takes as fixed:
 
 - Main menu order: `Receiving`, `Sending`, `Free Training`, `Free Input`, `Settings`, `About` (D-T74).
-- Free Training holds one program: `Callsigns`.
+- Free Training holds the program `Callsigns`. Section 5.22 adds the second program `Vary Speed` (UX-92).
 - The configuration screen has the rows `Mode` (RX or TX, default RX) and `Chars` (Learned or Full, default
   Learned) and a start action. The rows work as the choice rows of Settings. The values stay in RAM until a
   power-off (D-T75).
@@ -2569,9 +2604,9 @@ Six items fit the 7 rows, so the main menu does not scroll and shows no `i/n` ma
 ```
     0         1         2
     0123456789012345678901234
-0  |Free Training            | title bar, inverted: 13 characters, no i/n mark (1 item)
+0  |Free Training            | title bar, inverted: 13 characters, no i/n mark (2 items)
 1  |Callsigns                | selected: highlight x 0-127, y 9-15. No value, no marker
-2  |                         | blank
+2  |Vary Speed               | the second program (section 5.22.1, UX-92). No value, no marker
 3  |                         | blank
 4  |                         | blank
 5  |                         | blank
@@ -2582,9 +2617,9 @@ Six items fit the 7 rows, so the main menu does not scroll and shows no `i/n` ma
 | Item | Value |
 | --- | --- |
 | Title | `Free Training`, the label of the item that opened the list (section 5.1). |
-| Items | `Callsigns` only. Kind: mode. It opens a screen, so it has no `>` (UX-61). It shows no level (D-T96). |
-| Cursor | The list opens with the cursor on `Callsigns`. A `prev` or `next` press wraps from the item to the same item. So a press or a repeat changes nothing: no redraw, no dirty page. |
-| `enter`, or the paddle tip | The configuration screen of Callsigns (section 5.21.2). |
+| Items | `Callsigns`, then `Vary Speed` (UX-92). Kind: mode. Each opens a screen, so it has no `>` (UX-61). It shows no level (D-T96). |
+| Cursor | The list opens with the cursor on `Callsigns`. A `prev` or `next` press moves the cursor and wraps. A repeat stops at `Callsigns` or `Vary Speed` (section 5.22.1). |
+| `enter`, or the paddle tip | The configuration screen of the selected program: Callsigns (section 5.21.2) or Vary Speed (section 5.22.2). |
 | `menu/back` | The main menu, with the cursor on `Free Training`. No EEPROM access. |
 | Long events | Nothing, as in every list (section 6.1). |
 
@@ -2826,11 +2861,13 @@ press:
 
 #### 5.21.6 Redraw budget (UX-91)
 
-An opening of the configuration screen draws the whole screen. A step inside the screen can draw only the rows that
-it changes. The frame after a step must be equal to a whole-screen draw of the new state. The byte rule of UX-70
-makes dirty only the pages whose bytes change. No screen code marks a page dirty by hand.
+An opening of the configuration screen draws the whole screen. A step inside the screen draws only the parts that
+it changes. The frame after a step must be equal to a whole-screen draw of the new state. No screen code marks a page
+dirty by hand. The framebuffer makes a page dirty at each byte change. A later write of the same step can give the
+old byte back, but the page stays dirty (`training_spec.md` D-T103 (1)). So a step does not clear or draw again a part
+whose pixels do not change. The table gives the dirty pages after each step. They are binding.
 
-| Step | Pages whose bytes change |
+| Step | Dirty pages after the step |
 | --- | --- |
 | Open from the Free Training list | 0, 1, 2 and 7 |
 | Open from the free end screen (`enter`) | 0, 1, 2 and 7. Pages 3-6 are blank on both screens. |
@@ -2854,8 +2891,12 @@ makes dirty only the pages whose bytes change. No screen code marks a page dirty
 Source: `training_spec.md` section 23 (owner `architector`), read on 2026-11-03.
 
 - C-1. `free_training_render()` draws the whole screen for the current state after the clear of `menu_render()`.
-  A step inside the screen can redraw only the changed rows (section 5.21.6). The framebuffer marks a page dirty
-  only at a byte change (`lcd_fb.h`). So UX-91 needs no page list.
+  A step inside the screen draws only the parts that it changes (section 5.21.6). The framebuffer marks a page dirty
+  at each byte change (`lcd_fb.h`). The page stays dirty until the flush. A later write that gives the old byte back
+  does not clean it. So a clear and a new draw of the same pixels make the page dirty (`training_spec.md` D-T103 (1)). A full
+  redraw at each step does not meet UX-91. A part with no change keeps its pixels: no clear and no new draw. A part
+  without the focus is written with its final pixels only, with no clear first. The vectors V-216 to V-234 give the
+  binding pixels and dirty pages.
 - C-2. The data of row 2 is `koch_shown_level(progress_level(mode, speed))`, with the speed of the mode of row 1
   (section 23.5). The start action computes the count of FT-3 and calls `callsign_is_possible()`.
 - C-3. The screen state fits FT-1: the focus (3 values), the edit flag and the message flag. One byte holds all of
@@ -2872,9 +2913,806 @@ Source: `training_spec.md` section 23 (owner `architector`), read on 2026-11-03.
   (FT-6). Both set the focus to `Start` and clear the edit flag and the message flag. Neither changes Mode or Chars.
   Both clear rows 0-7 with pixel writes. `lcd_fb_clear()` marks every page dirty, so it breaks UX-91.
 
+### 5.22 Free Training: the Vary Speed program (decision UX-92 to UX-105)
+
+Purpose: the user copies or keys items, and each item comes at its own item speed. A free session never changes the
+learning progress. Source: the user decisions of 2026-11-11 and `training_spec.md` section 24 (D-T105 to D-T125,
+FT-12 to FT-20, owner `architector`). This section is task D11. It closes the open items U-45 to U-50 of
+`training_spec.md` section 24.12. Section 5.22.9 (the speed band) is task D12. It closes U-51 to U-58 of
+`training_spec.md` section 26.3. The terms are those of `GLOSSARY.md`: program, item, content type, Vary Speed,
+item speed, character set, mode.
+
+The user decisions that this section takes as fixed:
+
+- `Vary Speed` is the second item of the Free Training list, under `Callsigns` (D-T106). The title of its screen is
+  `Vary Speed`.
+- The rows come in this order, then `Start` (D-T107):
+  - `Mode`: `RX`, `TX`. Default `RX`.
+  - `Chars`: `Learned L<n>`, `Full`. Default Learned. It is the row of Callsigns.
+  - `Content Type`: `Random`, `Callsigns`. Default `Random`.
+  - `Length`: `3` to `8`.
+  - `Vary Length`: `On`, `Off` in this order. Default `On`.
+- With Content Type `Callsigns`, `Length` and `Vary Length` show `-`, and the focus skips them (D-T109).
+- The default Length is max(Koch word length of the length level, 3). The length level comes from the level of the
+  Mode at its speed. At a word level, it is that level. At a character level, it is the last word level below it
+  (D-T155, user decision 2026-11-13). L1 and L2 have no word level below them, so they give 3. Each `Mode` step sets
+  `Length` again. The first opening after a power-on sets it (D-T108). All values stay in RAM until a power-off.
+  They are separate from the values of Callsigns (D-T107).
+- With Learned, no digit learned and Content Type `Callsigns`, the start is blocked. The message is the two lines of
+  UX-87. Random never blocks (D-T112).
+- Each item gets an item speed from 5 WPM to the speed setting of the mode. A replay and a retry keep it
+  (D-T113, D-T114).
+- A session is a free session of 20 items, as in Callsigns (D-T117). The header shows `Vary Speed` and the item
+  speed pair (D-T125).
+- A session shows the speed band: the speed pair under the item, on a black background. The header keeps its pair.
+  The band shows only in Vary Speed sessions (D-T136 to D-T138, user decision 2026-11-12).
+- The free end screen is that of Callsigns. `enter` opens the Vary Speed screen with the same values. `menu/back`
+  opens the Free Training list with the cursor on `Vary Speed`. A long `menu/back` opens that list from every state
+  (D-T117).
+
+Screen flow:
+
+```text
+Free Training list --enter on 'Vary Speed'--> Vary Speed configuration screen
+configuration screen --enter on 'Start'--> start pause -> 20 items (RX or TX session screens) -> free end screen
+configuration screen --enter on 'Start', Learned, no digit, Content Type 'Callsigns'--> the same screen with the message
+free end screen --enter--> configuration screen (same values, focus on 'Start')
+free end screen --menu/back--> Free Training list, cursor on 'Vary Speed'
+configuration screen --menu/back--> Free Training list, cursor on 'Vary Speed'
+every Vary Speed state --long menu/back--> Free Training list, cursor on 'Vary Speed'
+```
+
+#### 5.22.1 Free Training list with two items (UX-92)
+
+The list holds `Callsigns` in row 1 and `Vary Speed` in row 2. The list opens with the cursor on `Callsigns`. Left:
+the opening. Right: after one `next`, or after a leave from the Vary Speed screen:
+
+```
+    0         1         2                0         1         2
+    0123456789012345678901234            0123456789012345678901234
+0  |Free Training            |       0  |Free Training            |
+1  |Callsigns                | sel   1  |Callsigns                |
+2  |Vary Speed               |       2  |Vary Speed               | sel
+3  |                         |       3  |                         |
+4  |                         |       4  |                         |
+5  |                         |       5  |                         |
+6  |                         |       6  |                         |
+7  |                         |       7  |                         |
+```
+
+| Item | Value |
+| --- | --- |
+| Title | `Free Training`. No `i/n` mark: the list has 2 items (section 5.5). |
+| Items | Row 1 `Callsigns`, row 2 `Vary Speed` (10 cells, x 2-51). Mode items: no value, no marker, no level (D-T96). |
+| Selected row | Band x 0-127, y 9-15 (row 1) or y 17-23 (row 2). The label is inverted. |
+| `prev`, `next` press | The cursor moves to the other item. A press wraps, so each press moves the cursor (section 6.3). |
+| `prev`, `next` repeat | `next` stops on `Vary Speed`, `prev` stops on `Callsigns`. No wrap. |
+| `enter`, or the paddle tip | The configuration screen of the selected program: Callsigns (section 5.21.2) or Vary Speed (section 5.22.2). |
+| `menu/back` | The main menu, with the cursor on `Free Training`. No EEPROM access. |
+| Return from a program | The cursor is on the item that opened the program (menu stack, `training_spec.md` 24.7). |
+| Long events | Nothing, as in every list (section 6.1). |
+
+A cursor move changes the pixels of rows 1 and 2 only. The list code (`menu_render()`) does not change in this work.
+The vectors do not check its dirty pages, except for a press with no effect (no dirty page).
+
+#### 5.22.2 Configuration screen (UX-93, UX-94, UX-96)
+
+The screen is the first state of the Vary Speed mode screen. The engine phase is IDLE. No session runs: no player,
+no keyer, no sound. Tap mode is off. The tip of the paddle socket is `enter`.
+
+First entry after a power-on. The RX level is L1 (index 0, a character level with no word level below it), so the
+default Length is 3. The
+focus is on `Start`:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Vary Speed               | title bar, inverted: 'Vary Speed' in columns 0-9 (x 2-51)
+1  |Mode                 RX  | 'RX' in columns 21-22
+2  |Chars        Learned L1  | 'Learned L1' in columns 13-22
+3  |Content Type     Random  | 'Random' in columns 17-22 (x 87-116)
+4  |Length                3  | '3' in column 22 (x 112-116)
+5  |Vary Length          On  | 'On' in columns 21-22
+6  |                         | blank
+7  |          Start          | 'Start' in columns 10-14, band x 47-81, y 57-63
+```
+
+Content Type `Callsigns`, Mode TX, Chars Full. The focus is on `Content Type`:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Vary Speed               |
+1  |Mode                 TX  |
+2  |Chars              Full  |
+3  |Content Type  Callsigns  | selected: highlight x 0-127, y 25-31. 'Callsigns' in columns 14-22 (x 72-116)
+4  |Length                -  | '-' in column 22: ink x 112-115, y 36. Normal video
+5  |Vary Length           -  | '-' in column 22: ink x 112-115, y 44. Normal video
+6  |                         |
+7  |          Start          | normal video, no band
+```
+
+| Row | Pixels | Content | Rule |
+| --- | --- | --- | --- |
+| 0 | y 0-7 | `Vary Speed` | Title bar (section 5.1): the label of the item that opened the screen. Inverted. Drawn only at an opening. |
+| 1 | y 8-15 | `Mode` and `RX` or `TX` | Choice row, fw 2, as in Callsigns. |
+| 2 | y 16-23 | `Chars` and `Learned L<n>` or `Full` | Choice row, fw 14, as in Callsigns (UX-86). `n` is the shown level of the Mode of row 1 at its speed. |
+| 3 | y 24-31 | `Content Type` and `Random` or `Callsigns` | Choice row, fw 9. Edit mode: the exception of UX-95 (section 5.22.3). |
+| 4 | y 32-39 | `Length` and `3` to `8`, or `-` | Value row, fw 1. `-` with Content Type `Callsigns` (UX-94). The message line 1 replaces this row (section 5.22.4). |
+| 5 | y 40-47 | `Vary Length` and `On` or `Off`, or `-` | Choice row, fw 3. `-` with Content Type `Callsigns` (UX-94). The message line 2 replaces this row (section 5.22.4). |
+| 6 | y 48-55 | Blank | All pixels off. |
+| 7 | y 56-63 | `Start` | As in Callsigns (section 5.21.2): columns 10-14, band x 47-81, y 57-63 with the focus. |
+
+Value texts:
+
+| Row | Label | Values in order | fw | Default |
+| --- | --- | --- | --- | --- |
+| 1 | `Mode` | `RX`, `TX` | 2 | `RX` |
+| 2 | `Chars` | `Learned L<n>`, `Full` | 14 | `Learned L<n>` |
+| 3 | `Content Type` | `Random`, `Callsigns` | 9 | `Random` |
+| 4 | `Length` | `3`, `4`, `5`, `6`, `7`, `8` | 1 | From the level of the Mode, see "Default `Length`" below (FT-14, D-T155) |
+| 5 | `Vary Length` | `On`, `Off` | 3 | `On` |
+
+- `Random`: random words of the characters of `Chars`. `Callsigns`: callsigns of section 5.21. The value
+  `Callsigns` is a content type here. The title `Vary Speed` tells the user which program is open.
+- `Length` is the length of each word with `Vary Length` `Off`. With `On`, it is the longest length, and each word
+  gets 3 to `Length` characters. The screen has no extra text for this. The user manual explains it (W12).
+- Fit rule (section 5.3): `Mode` 4 of 18, `Chars` 5 of 6, `Length` 6 of 19, `Vary Length` 11 of 17 allowed.
+  `Content Type` is the exception of UX-95.
+
+Default `Length` (`training_spec.md` D-T108, D-T155, FT-14, user decision 2026-11-13):
+
+- L is the earned level of the `Mode` at the speed of that mode. The length level is L itself at a word level or in
+  the final word phase. At a character level (index 3g or 3g + 1, g >= 1), it is the word level 3g - 1. That is the
+  last word level below L.
+- The default is the Koch word length of the length level. `Max Word Length` clamps it, and it is at least 3.
+  L1 and L2 (index 0 and 1) have no word level below them. They give 3.
+- Examples with `Max Word Length` 8: L1 gives 3. L15 and L16 give 4. L30, L31 and L32 give 6. L33 gives 7. L62
+  gives 8. With `Max Word Length` 4, L31 gives 4.
+- So the default at a character level is never shorter than the words of the word level before it.
+
+`-` for a row that the content type does not use (UX-94):
+
+- With Content Type `Callsigns`, rows 4 and 5 show their label and `-` in column 22, right-aligned as a value
+  (section 4.3). The `-` uses the field of the value: x 112-116. Its ink is one line, y `8r + 4`, x 112-115.
+- The label stays in normal video. The row never gets the focus, so it never gets a band.
+- The stored values do not change. A step back to `Random` shows them again. A `Mode` step still sets `Length` to the
+  default of the new mode. The user sees that value after the step back to `Random`.
+- `-` is not a value. The edit order of the row has no `-`.
+
+Focus (UX-93):
+
+- The focus has six places: `Mode`, `Chars`, `Content Type`, `Length`, `Vary Length` and `Start`. With Content Type
+  `Callsigns`, `Length` and `Vary Length` are not places. Then four places remain: `Mode`, `Chars`,
+  `Content Type` and `Start`. There is exactly one highlight band (UX-2).
+- On a row, the band covers the whole row (x 0-127). On `Start`, it covers only the button (x 47-81).
+- At each opening, the focus is on `Start`, edit mode is off and no message shows. The openings are the entry from
+  the Free Training list, the `enter` press on the free end screen, and a new entry after a long `menu/back`.
+- `next` moves the focus down through the places, `prev` moves it up. A press wraps: `next` on `Start` goes to
+  `Mode`, and `prev` on `Mode` goes to `Start`. A repeat stops at `Mode` or `Start` and does not wrap (UX-13).
+- With `Callsigns`, `next` on `Content Type` goes to `Start`, and `prev` on `Start` goes to `Content Type`.
+
+Value controls (UX-96). These are the controls of Callsigns (UX-85) and of a list row in edit mode (section 5.4):
+
+- `enter` on a row starts edit mode. The band shrinks to the value field, and the markers show the possible steps.
+- In edit mode, `prev` gives the previous value and `next` the next value. A step stops at the first and the last
+  value, with no wrap (UX-13). The new value is in RAM at once.
+- `enter` or `menu/back` ends edit mode and keeps the value. A `menu/back` press in edit mode does not leave the
+  screen.
+- A `Mode` step redraws, in the same frame: the `Mode` value, the level in `Learned L<n>` (with Learned), and the
+  `Length` value (with `Random`). `Length` always gets the default of the new mode ("Default `Length`" above). The
+  default of the new mode can equal the value before the step. Then row 4 does not change (V-265). A value that the
+  user set is
+  lost.
+- A `Content Type` step redraws rows 4 and 5 in the same frame: their values, or `-`.
+- The stored `Length` does not follow a later level change in Koch training. Only a `Mode` step or the first
+  opening after a power-on sets the default (`training_spec.md` R-T27).
+
+Edit mode of `Length` (fw 1: `<` in column 20, value in column 22, `>` in column 24, band x 101-127, y 33-39):
+
+```
+    0         1         2
+    0123456789012345678901234
+4  |Length                3 >|   3, the minimum: only '>'
+4  |Length              < 5 >|   4 to 7: both markers
+4  |Length              < 8  |   8, the maximum: only '<'
+```
+
+Edit mode of `Vary Length` (fw 3: `<` in column 18, value in columns 20-22, `>` in column 24, band x 91-127,
+y 41-47). `On` comes first, as in `TX Char Marker` (UX-79):
+
+```
+    0         1         2
+    0123456789012345678901234
+5  |Vary Length          On >|   On, the first value: only '>'
+5  |Vary Length       < Off  |   Off, the last value: only '<'
+```
+
+Edit mode of `Mode` and `Chars`: as in Callsigns (section 5.21.2): band x 96-127 and x 36-127.
+
+Start action (UX-97):
+
+- `enter` (or the tip) with the focus on `Start` acts at the press. It computes the character count of FT-3 with the
+  Mode and Chars of Vary Speed.
+- Content Type `Random`: a session starts.
+- Content Type `Callsigns`: if `callsign_is_possible()` returns true, a session starts. Else no session starts, and
+  the message of section 5.22.4 shows. The focus stays on `Start`.
+- At a session start, the screen of section 5.22.5 shows, and the start pause runs (1000 ms).
+- The `enter` press that opens the screen gives one event only. So it does not start a session.
+
+#### 5.22.3 `Content Type` row: the exception of the fit rule (UX-95)
+
+`Content Type` has 12 characters. Its longest value `Callsigns` has 9 (fw 9). The fit rule of section 5.3 allows 11.
+The label and the values are user decisions (`training_spec.md` D-T124), so the exception is in the pixels.
+
+Browse mode has no problem. The label uses columns 0-11 (x 2-61). `Callsigns` uses columns 14-22. Columns 12 and 13
+stay blank.
+
+Edit mode with the standard field of fw 9 puts `<` in column 12 and starts the band at x 61. The `e` of `Type` has
+ink up to x 60. So the band touches the label, with no blank pixel between them.
+
+Decision: the row uses the marker place and the band of fw 8. The value text keeps fw 9 and ends in column 22.
+
+| Part | Cells | Pixels |
+| --- | --- | --- |
+| Label `Content Type` | 0-11 | x 2-61, normal video. Ink ends at x 60. |
+| Blank between the label and the band | 12 | x 62-66 off in y 24-31. With x 61 (the blank glyph column of `e`), 5 px stay off between the label ink and the band. |
+| Band | 13-24 | x 66-127, y 25-31. The gap line y 24 is off for x 66-127. This is `EDIT(3, 8)` of section 9. |
+| `<` | 13 | x 67-71, inverted. Glyph ink x 68-70. |
+| Value `Random` | 17-22 | x 87-116, inverted. Cells 14-16 blank inside the band. |
+| Value `Callsigns` | 14-22 | x 72-116, inverted. No blank cell between `<` and `C`: 1 px of band (x 71) separates their ink. |
+| `>` | 24 | x 122-126, inverted. |
+
+```
+    0         1         2
+    0123456789012345678901234
+3  |Content Type     Random >|   Random, the first value: only '>'. Band x 66-127
+3  |Content Type <Callsigns  |   Callsigns, the last value: only '<', next to the value
+```
+
+- The label keeps the blank column before `<` that the fit rule protects. The cost is the blank cell between `<` and
+  the value: it is gone only for `Callsigns`. There, `<` and `C` stand as two letters of a word stand.
+- `<` shows only with `Callsigns`, and it means "prev gives `Random`". The user reads it as the marker because the
+  band starts one cell before it, as in every edit field.
+- This is an explicit exception. No other row of the device uses it. V-32 checks the fit rule with the marker width
+  of this row: 12 <= 20 - 8.
+- `training_spec.md` Q-T4 asks the user whether to keep the label. If the user picks a label of 11 characters or
+  fewer, the row uses the standard field of fw 9, and this exception goes away.
+
+#### 5.22.4 "No digit learned" message (UX-97)
+
+The message can show only with Content Type `Callsigns`, because Random never blocks. With `Callsigns`, rows 4 and 5
+show only `-`. So the message uses rows 4 and 5, in place of the `Length` and `Vary Length` rows. The text, the rows
+and the columns are those of Callsigns (section 5.21.3). Mode TX, TX level L1, Content Type `Callsigns`:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Vary Speed               |
+1  |Mode                 TX  |
+2  |Chars        Learned L1  |
+3  |Content Type  Callsigns  |
+4  |  No digit learned yet   | 20 cells, column 2 (x 12-111), in place of the 'Length' row
+5  |  Use Full or reach L25  | 21 cells, column 2 (x 12-116), in place of the 'Vary Length' row
+6  |                         |
+7  |          Start          | the focus stays on Start: band x 47-81
+```
+
+| Item | Value |
+| --- | --- |
+| Text | The two lines of UX-87, with no change. Normal video, centered. |
+| When it shows | An `enter` press (or a tip closure) on `Start` with Learned, Content Type `Callsigns` and `callsign_is_possible()` false (D-T112). |
+| How long | No time limit. |
+| What clears it | A value step of `Mode`, `Chars` or `Content Type` (FT-16), or any exit from the screen. Then rows 4 and 5 show their rows again: `-` with `Callsigns`, the values with `Random`. A focus step and the start or end of edit mode keep it. A second blocked start keeps it and redraws nothing. |
+| Focus | The rows under the message are not focus places. So the message never covers the focus. |
+| State | The message flag of FT-15. Each opening clears it. |
+
+- `Use Full or reach L25` is true for Vary Speed too: the `Chars` row and the rule of `callsign_is_possible()` are
+  those of Callsigns. A third way out exists: `Random`. The text does not name it. The `Content Type` row is on the
+  same screen, next to the message, and the text is fixed by the user decision.
+- No sound. The two lines are the only feedback.
+
+#### 5.22.5 Session screens and header (UX-98)
+
+From the start action to the end screen, the screens are those of a Receiving or Sending word session. Sections 5.11
+to 5.14 and 5.20 apply. Only the header, the speed band (section 5.22.9) and the end screen differ.
+
+Header (section 5.11.1). The program field shows `Vary Speed`. The speed field shows the item speed pair:
+
+```
+    0123456789012345678901234
+0  |RX 23/23 Vary Speed  1/20|   start pause and item 1: item speed 23, RX Eff. Speed 23 or more
+0  |RX 50/10 Vary Speed 12/20|   item 12: item speed 50, RX Eff. Speed 10
+0  |TX 5/5   Vary Speed 20/20|   item 20 at 5 WPM: the speed field is 3 cells wide
+0  |RX 50/50 Vary Speed 20/20|   the longest header: 25 cells
+```
+
+| Field | Cells | Text |
+| --- | --- | --- |
+| Mode tag | 0-1 | `RX` or `TX`, the Mode of the session. |
+| Speed | from column 3, left-aligned, 3 to 5 cells (columns 3-7) | `<w>/<e>`. `w` is the item speed, 5 to the speed setting of the mode. `e` is min(`RX Eff. Speed` or `TX Eff. Speed`, `w`) (D-T115, D-T125). No leading zeros. |
+| Program | columns 9-18 (x 47-96) | `Vary Speed`, 10 cells. Fixed for the whole session. |
+| Item | right-aligned, last character in column 24, 4 or 5 cells | `<i>/20`, as in Callsigns. The start pause shows `1/20`. |
+
+- Column 8 is always blank: the speed field ends in column 7 at most. A change of the speed field width never moves
+  the program name.
+- Between the program and the item: 1 blank cell (column 19, x 97-101) at `10/20` to `20/20`, 2 blank cells
+  (columns 19-20) at `1/20` to `9/20`.
+- The longest header is `RX 50/50 Vary Speed 20/20` (or `TX`): 2 + 1 + 5 + 1 + 10 + 1 + 5 = 25 cells.
+- The 1 blank cell is the most that the 25 columns allow with the fixed name and the fixed item column. The name has
+  letters, and the item has digits and `/`. D-61 checks that the user reads them as two fields.
+- When the pair changes: at the start of the pause before an item, in the same redraw as the item number (D-T120).
+  The start pause shows the pair of item 1. The pair does not change in ITEM, in a result, at a retry, at a replay,
+  in the answer state or at a skip (D-T114). The speed band changes in the same redraw (UX-103).
+- The free end screen keeps the header of item 20: its pair and `20/20`.
+- In a Koch or a Callsigns session, `w` is the speed setting and `e` the effective setting. So their header does not
+  change (D-T125, D-T118).
+
+Session body: the rules of Receiving and Sending apply with no change. In short:
+
+- RX: the group keyboard with the character set of `Chars`. Random words have 3 to 8 slots, callsigns 3 to 6. With
+  `Vary Length` `On`, the slot count can change from item to item. The item line places of section 5.11.2 hold for
+  every length up to 8.
+- RX: the item, the replay (long `enter`) and the answer replay play at the item speed `w` with the effective speed
+  setting. The player uses the minimum of the two (D-T115).
+- TX: the keyer runs at the item speed. It starts again in the pause before each item (D-T116). The word-space error
+  uses the Farnsworth unit of the item. The bar, `Show CW Code` and the skip act as in Callsigns.
+- `Max Word Length` sets only the default Length. It does not limit the words of a session (D-T111).
+- No new sound. The user hears the speed change. The user sees it in the header and in the speed band under the item
+  (section 5.22.9, UX-101 to UX-105).
+
+#### 5.22.6 Free end screen (UX-100)
+
+The free end screen of Callsigns (section 5.21.5, UX-89) with the header of the Vary Speed session:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |RX 17/17 Vary Speed 20/20| header of the session that ended: the pair of item 20
+1  |                         | blank
+2  |       Score 17/20       | column 7
+3  |                         | blank
+4  |                         | blank
+5  |                         | blank
+6  |                         | blank
+7  |           OK            | 'OK' in columns 11-12, band x 52-71, y 57-63, always focused
+```
+
+| Event | Effect |
+| --- | --- |
+| `enter` press, or a paddle tip closure | The Vary Speed configuration screen with the same values, focus on `Start`, no message. No session starts. `Length` keeps its value: the screen is not a first opening. |
+| `menu/back` press | The Free Training list, with the cursor on `Vary Speed`. No EEPROM access. |
+| `prev` or `next`, press or repeat | Nothing. |
+| Long `menu/back` | Nothing. The press of the same hold already opened the Free Training list. |
+| Long `prev`, long `next` | Nothing. |
+| Long `enter` | No event (tap mode is off). |
+| Ring (P5.5) | Nothing. |
+
+#### 5.22.7 Redraw budget (UX-99)
+
+An opening draws the whole screen. A step draws only the parts that it changes. The frame after a step must be equal
+to a whole-screen draw of the new state. A page that a step changes stays dirty. A later write of the same step
+that gives the old byte back does not clean it (`training_spec.md` D-T103 (1)). So the rules for the draw are:
+
+- A row without the focus is written as a full row of 25 cells with its final pixels, with no clear first. If its
+  pixels do not change, its page stays clean.
+- The row that loses the focus is cleared and drawn plain. The row with the focus is cleared and drawn with its band.
+  Both change in every step that draws them.
+- Rows 4 and 5 are always written as full rows of 25 cells: the value rows, the `-` rows or the message rows.
+- Only an opening draws the title. A blocked start draws only rows 4 and 5.
+
+| Step | Dirty pages after the step |
+| --- | --- |
+| Open from the Free Training list | 0, 1, 2, 3, 4, 5 and 7. Page 6 is blank on both screens. |
+| Open from the free end screen (`enter`) | 0, 1, 2, 3, 4, 5 and 7. Page 6 is blank on both screens. |
+| Focus step `Mode` - `Chars` | 1 and 2 |
+| Focus step `Chars` - `Content Type` | 2 and 3 |
+| Focus step `Content Type` - `Length` (`Random`) | 3 and 4 |
+| Focus step `Length` - `Vary Length` (`Random`) | 4 and 5 |
+| Focus step `Vary Length` - `Start` (`Random`) | 5 and 7 |
+| Focus step `Content Type` - `Start` (`Callsigns`, the skip) | 3 and 7 |
+| Focus step `Start` - `Mode` (a wrap) | 1 and 7 |
+| Start or end of edit mode | The page of the row: 1, 2, 3, 4 or 5 |
+| `Mode` step | 1. Chars Learned and two different levels: also 2. Content Type `Random` and a new default that differs from the `Length` before the step: also 4. With the message: also 4 and 5. |
+| `Chars` step | 2. With the message: also 4 and 5. |
+| `Content Type` step | 3, 4 and 5 |
+| `Length` step | 4 |
+| `Vary Length` step | 5 |
+| Blocked start, no message yet | 4 and 5 |
+| Blocked start, message already shown | None |
+| Step at a limit, a repeat at `Mode` or `Start`, or a press with no effect | None |
+| Session start | The pages whose bytes change, at most 0-7 |
+
+- The message shows only with `Callsigns`. So a `Mode` step never has both the Length change and the message.
+- A step changes at most 4 pages: a `Mode` step with Learned and the message (1, 2, 4 and 5). With `Random`, a
+  `Mode` step changes at most 3 pages (1, 2 and 4). A focus step changes 2 pages. D-63 measures the time.
+
+#### 5.22.8 Contract facts that this section assumes
+
+Source: `training_spec.md` section 24 (owner `architector`), read on 2026-11-11.
+
+- C-8. `free_training_enter(program)` opens the screen of the program (FT-12). The rows, the focus places and the
+  start action follow the program. The Callsigns screen does not change (D-T118).
+- C-9. The screen state holds the focus (6 places), the edit flag and the message flag in at most 2 B of xdata
+  (FT-15). The message flag is set only by a blocked start, so only with Content Type `Callsigns`.
+- C-10. The row helper of D-T102 draws every row. For `Content Type`, it puts `<` in column 13 and starts the band
+  at x 66 (UX-95). For the other rows, `<` is in column `21 - fw`, and the band starts at x `106 - 5 * fw`.
+- C-11. `training_screen_draw_header()` shows `training_item_wpm()` and min(effective speed setting,
+  `training_item_wpm()`). In a session where `training_is_vary_speed()` holds, it shows `Vary Speed` in column 9
+  (24.6).
+- C-12. The engine draws the item speed at the start of the pause before the item (D-T120). The mode draws the
+  header at that time. So the header of a pause shows the number and the speed of the next item.
+- C-13. A leave restores the list cursor on the item that opened the screen (24.7). So `menu/back` and the long
+  `menu/back` show the list with the cursor on `Vary Speed` with no extra code.
+
+#### 5.22.9 Speed band (decision UX-101 to UX-105)
+
+Purpose: in a Vary Speed session, each item has its own item speed. The user must see the speed of the next item at
+a glance, before the item starts. The header shows the speed pair, but in small text between other fields. The
+speed band shows the same speed pair a second time, under the item, on a black background. Source: the user request
+of 2026-11-12 and `training_spec.md` section 26 (D-T136 to D-T147, owner `architector`). This subsection is task D12.
+It closes U-51 to U-58 of `training_spec.md` 26.3.
+
+The user decisions that this subsection takes as fixed:
+
+- The band shows only in Vary Speed sessions, in Receiving and Sending, for both content types. Koch sessions,
+  Callsigns sessions, the Koch start screen, the configuration screens and the Free Training list do not change
+  (D-T137).
+- The header keeps its speed pair. UX-98 does not change (D-T138).
+- `ui-ux-embedded-designer` decides the place of the band and what it does in Sending while row 5 holds the answer
+  code (D-T141).
+
+##### 5.22.9.1 Place (UX-101, U-51)
+
+| Mode | Text row | Band (inverted) | Gap line (off) | LCD page |
+| --- | --- | --- | --- | --- |
+| Receiving | 5 | y 41-47 | y 40 | 5 |
+| Sending | 6 | y 49-55 | y 48 | 6 |
+
+The x range follows the text (section 5.22.9.2). Every pixel of the band and its gap line has y 40 or more, and each
+band stays inside one LCD page.
+
+Receiving, word item of 4 characters, item 5, item speed 23, `RX Eff. Speed` 23 or more, after two picks (`K`, `M`):
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |RX 23/23 Vary Speed  5/20| header, inverted, no change (UX-98)
+1  |                         | status
+2  |                         |
+3  |      K  M  #  _         | item line (illustrative)
+4  |                         |
+5  |       [23/23 WPM]       | speed band: inverted, band cells 7-17 (x 37-91), text cells 8-16
+6  |_____ _____ ____ ________| four key bars, y 55, no change
+7  |A-J    K-T  U-3       4-/| labels of the whole set, no change
+```
+
+`[` and `]` mark the two blank margin cells of the band. On the glass they are part of the black band. The mockups
+are illustrative.
+
+Sending, word item `KMRS`, item 7, item speed 50, `TX Eff. Speed` 10, the user keyed K:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |TX 50/10 Vary Speed  7/20| header, inverted, no change
+1  |                         | status
+2  |                         |
+3  |      K  M  R  S         | item line (illustrative)
+4  |         ==              | bar under M
+5  |                         | blank: the answer code shows here after the last wrong attempt or a skip
+6  |       [50/10 WPM]       | speed band: inverted, y 49-55, gap line y 48
+7  |-- - --                  | keyed code: the marks of K (illustrative)
+```
+
+Why these rows:
+
+- Receiving uses row 5. It is the only row under the item line that is free and inside one page. Page 6 holds the
+  key bars at y 55. A band of 7 pixel rows in page 6 must use y 49-55 or y 48-54. The first covers the key bars. The
+  second touches them, and the key bars then join the band.
+- Sending uses row 6. Row 5 holds the answer code after the last wrong attempt and after a skip. Row 6 is blank in
+  every state of Sending. So the band in row 6 never shares a row with another element. It never moves and never
+  hides (UX-104).
+- The two modes use different rows. A session has one mode, so the band has one fixed place for the whole session.
+  In both modes the band is under the item and above row 7.
+
+These elements stay where they are:
+
+- The header (page 0) and the status row 1.
+- The item line y 24-39 with its block and bar marks.
+- The Receiving key bars at y 55.
+- Row 7: the labels, `Next`, `Finish` and the keyed code.
+- The Sending answer code in row 5 (y 43-44).
+
+Distances to the other elements:
+
+- Receiving: the block and the bars end at y 39. The gap line y 40 is off. So one off pixel row separates the marks
+  and the band. This is the distance of UX-2 between the title bar and a selected row 1. D-65 checks that the user
+  still tells the bars of the empty slots from the band.
+- Sending: the item marks end at y 39. The answer code is on y 43-44, so 4 off pixel rows (y 45-48) separate the
+  code and the band. The marks of row 7 are on y 59-60, so 3 off pixel rows (y 56-58) separate the band and the
+  marks.
+
+Frame of section 5.11 in a Vary Speed session:
+
+- Receiving row 5 is not blank: it holds the band.
+- Sending row 6 holds the band. This is the only exception of "rows 2 and 6 hold no text".
+- Pixels x 0, 1 and 127 stay off in rows 1-7. The band uses x 37-91 at most. No exception.
+
+The band is not a focus mark (UX-2, section 5.11):
+
+- UX-2 defines the highlight band as the focus indicator, one per screen. The speed band is not a highlight band. It is
+  an information area in inverted video, of the same kind as the header (section 5.11.1). So a training screen still
+  has no highlight band, and the block stays the only focus mark of Receiving.
+- The user does not read the band as a focus mark, for these reasons:
+  1. It holds a measured value with its unit (`23/23 WPM`), the same numbers as the header. A focus band holds a
+     command or a choice: `Start`, `OK`, a menu row.
+  2. No input acts on it. No button moves it, opens it or changes it. A button press moves a focus mark. The band
+     never moves in a session.
+  3. The bands of `Start` and `OK` are always in row 7, the row of the buttons. The speed band is never in row 7.
+  4. A session screen has nothing to select on the screen. The user meets the band only in a session.
+- Accepted risk (`training_spec.md` R-T28): the band has the shape of the `Start` and `OK` bands (text with one blank
+  cell on each side). D-67 asks the user.
+
+##### 5.22.9.2 Video, shape and text (UX-101, UX-102, U-52, U-53)
+
+Text: `<w>/<e> WPM`.
+
+- `w` and `e` are the numbers of the header speed field (section 5.22.5): `w` = `training_item_wpm()`, `e` =
+  min(`RX Eff. Speed` or `TX Eff. Speed`, `w`). Both numbers always show. Equal numbers show twice: `23/23`. No
+  leading zeros. The band and the header always show the same two numbers (D-T139).
+- One space, then the unit `WPM` (section 4.3). The fixed text ` WPM` is a `MEM_CODE` constant. ASCII 0x20-0x7E only.
+- Font: the 5 x 8 font (`FONTS_ID_5X8`). The text uses one text row. Its cell top is y = 8r: r = 5 in Receiving,
+  r = 6 in Sending.
+- Length n: 7 cells (`5/5 WPM` to `9/9 WPM`), 8 cells (`10/5 WPM` to `50/9 WPM`), 9 cells (`10/10 WPM` to
+  `50/50 WPM`). The longest text is `50/50 WPM`: 9 cells. A speed value is 5 to 50 WPM, and `e` <= `w`.
+
+Why the unit `WPM`:
+
+- The form `<a>/<b>` also shows the item number (`12/20` in the header) and the score (`Score 17/20`). A bare `12/20`
+  under the word can read as an item count. `WPM` tells at a glance that the numbers are speeds.
+- A value with a unit does not look like a command, so the band looks less like a button (R-T28).
+- The row has room: the band uses at most 11 of 25 cells.
+- The cost is a 5-byte constant and one append.
+
+Rejected texts: the pair only (the item-count confusion above). `wpm` in lower case (section 4.3 uses `WPM`). A label
+such as `Speed 23/23` (longer, and the users know the unit WPM).
+
+Position: centered, with the rule of the status row (section 5.11). Start column c = floor((25 - n) / 2).
+
+Shape: the band follows the text width. It is the text plus one blank cell on each side, as the `Start` and `OK`
+bands (sections 5.15 and 5.16.1). It covers the cells c - 1 to c + n. Its pixels are x = 5c - 3 to 5c + 5n + 6.
+
+| Text | n | c | Text x | Band x |
+| --- | --- | --- | --- | --- |
+| `5/5 WPM` to `9/9 WPM` | 7 | 9 | 47-81 | 42-86 |
+| `10/5 WPM` to `50/9 WPM`, for example `23/5 WPM` | 8 | 8 | 42-81 | 37-86 |
+| `10/10 WPM` to `50/50 WPM`, for example `23/23 WPM`, `50/10 WPM`, `50/50 WPM` | 9 | 8 | 42-86 | 37-91 |
+
+Video (UX-2):
+
+- Inside the band x range, the pixel rows 8r + 1 to 8r + 7 are inverted: background on, glyph ink off.
+- Gap line: the pixel row 8r is off across the band x range, also where a glyph has ink in cell row 0. So `/` loses
+  its top pixel, as `l`, `t` and `h` do in a highlight band (UX-2). `W`, `P`, `M` and the digits have no ink in cell
+  row 0.
+- Outside the band x range, every pixel of row r is off.
+
+Why the shape follows the text width:
+
+- A full-width band (x 0-127) looks like the selected row of a list (UX-2), so it reads as a focus mark. It is also a
+  heavy black bar that pulls the eye away from the item.
+- A fixed width of 11 cells gives a 7-cell text 2 cells of margin on each side, and an 8-cell text one and a half
+  cells. The margins are not equal.
+- The text width keeps one shape rule for all bands of the training screens. `training_spec.md` 26.4 allows a form
+  of `training_screen_draw_band()` with a row parameter.
+- The width changes only in the pause, together with the numbers. So a width change is one more sign that the speed
+  changed. It changes by at most 2 cells (10 px). The center stays at x 61.5 to 64, under the center of the item line
+  (x 64).
+
+##### 5.22.9.3 Visibility in each state (UX-103, U-54)
+
+Rule: in a Vary Speed session, the band shows from the session start to the end of the last result. It always shows
+the header pair. The pair changes only at the start of a pause: the start pause and each blank moment. It changes in
+the same redraw as the header (D-T120, C-12). The free end screen has no band.
+
+| State | Receiving (row 5) | Sending (row 6) | Pair in the band |
+| --- | --- | --- | --- |
+| Start pause (1000 ms) | Shown | Shown | Item 1. Drawn at the session start. |
+| Item: playing or waiting (RX), keying (TX) | Shown | Shown | No change |
+| A narrowing tap, a pick, a long `prev` (RX). A keyed element, a correct character, a dropped event (TX) | Shown | Shown | No change |
+| Replay with a long `enter` (RX, Item and the answer state) | Shown | - | No change |
+| `Correct` | Shown | Shown | No change |
+| `Wrong` (RX). `Wrong: <character>` and `Wrong: pause too long` (TX). Attempts left. | Shown | Shown | No change |
+| Retry moment: `Try 2 of 3`, `Try 3 of 3` or `Try <N>` | Shown | Shown | No change |
+| Answer state after the third wrong attempt or a skip (RX), with `Next` or `Finish` in row 7 | Shown | - | No change |
+| Failed result after the last wrong attempt, and the skip result (TX). Row 5 shows the answer code (UX-104). | - | Shown | No change |
+| Blank moment | Shown | Shown | The next item. Changes at the start of the blank moment, with the header. |
+| Free end screen | Not shown | Not shown | None. The header keeps the pair of item 20 (UX-100). |
+| After a long `menu/back` (the Free Training list) | Not shown | Not shown | None |
+
+- No setting changes the place, the text or the visibility of the band. This holds for each value of:
+  - `RX Attempts` and `TX Attempts`: `3` and `Unlimited`.
+  - `Show CW Code` and `TX Char Marker`: `On` and `Off`.
+  - `Prosigns`, `Content Type`, `Length` and `Vary Length`.
+- With `Unlimited`, the answer state and the failed result come only after a skip (section 5.20.1). The band shows
+  there too.
+- Two items in a row can have the same speed pair (D-T113). Then the band shows the same pixels in the next pause.
+- Koch sessions and Callsigns sessions never show the band. Receiving row 5 and Sending row 6 stay blank there, as in
+  section 5.11.
+
+Why the band shows in the pause: the user must know the speed before the item plays (RX) or before the user keys it
+(TX). The header and the band change together at the start of the pause. So the user sees the new speed for the
+whole pause: 500 ms in RX, 300 ms in TX, 1000 ms before item 1.
+
+Why the band shows in the results: the user can link a result to its speed, for example "I failed this word at
+45 WPM". The pair does not change before the next pause, so the band and the header agree in every result.
+
+Why the free end screen does not change (UX-100): the session is over, and no next item has a speed. The header keeps
+the pair of item 20. `OK` is the only highlight and the focus of the end screen. A second inverted band there
+competes with it. The free end screens of Callsigns and Vary Speed stay one screen.
+
+##### 5.22.9.4 Sending answer-state rule (UX-104, U-55)
+
+Rule: in a Vary Speed Sending session, the band is in row 6 in every state. In the failed result and in the skip
+result, row 5 keeps the answer code at its place of section 5.13.3. Koch and Callsigns sessions use the same place. The code is
+the centered marks of one character on y 43-44. Nothing moves and nothing hides. A step that draws or clears the code does not
+write row 6.
+
+The rule is the same in each case:
+
+| Case | Row 5 | Row 6 |
+| --- | --- | --- |
+| Last wrong attempt, wrong character (`TX Attempts` `3`) | The code of the expected character (section 5.14) | The band, no change |
+| Last wrong attempt, pause too long (`TX Attempts` `3`) | The code of the next character (section 5.14) | The band, no change |
+| Skip in Item, with no correct character or after correct characters (`3` and `Unlimited`) | The code of the character under the bar (section 5.20.4) | The band, no change |
+| Skip in a `Wrong: <character>` result (`3` and `Unlimited`) | The code of the expected character at that position | The band, no change |
+| Skip in a `Wrong: pause too long` result (`3` and `Unlimited`) | The code of the next character | The band, no change |
+| Each case with `Show CW Code` `On` and `Off` | The code shows for both values (sections 5.14, 5.20.4). Row 7 follows the setting. | The band, no change |
+| Each case with `TX Char Marker` `On` and `Off` | No change. The bar follows section 5.13.5. | The band, no change |
+| The blank moment after the result | Off | The band of the next item |
+
+Failed result after the third wrong attempt. Word `KMRS`, item speed 50, `TX Eff. Speed` 10, `Show CW Code` `On`.
+The user keyed N in the place of R:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |TX 50/10 Vary Speed  7/20| header, inverted, no change
+1  |        Wrong: N         | status
+2  |                         |
+3  |      K  M  R  S         | item line
+4  |            ==           | bar under R, the failed character
+5  |           - -- -        | the code of R, centered, as in Koch and Callsigns (illustrative)
+6  |       [50/10 WPM]       | speed band, no change
+7  |-- -                     | row 7: the marks of N (illustrative)
+```
+
+Reasons:
+
+- The band and the code each keep one fixed place for the whole session: the speed in row 6, the answer code in
+  row 5. The user never looks for a moved element.
+- The code stays where Koch and Callsigns sessions show it (D-T137). The user does not learn a second place for it.
+- The code stays right under the item, next to the character that it belongs to.
+- The speed stays visible while the user reads a failed answer.
+- No step of this rule writes page 6, so the rule adds no page transfer (D-T144).
+
+Rejected options:
+
+1. The band in row 5 in Sending too, and it hides while row 5 holds the code. The speed goes away at the moment of
+   the failure, which the user then reads. One place holds two meanings. The user learns one more rule.
+2. The band in row 5, and it moves to row 6 in the answer state. An element that moves is hard to follow. The fail
+   step and the next pause each change two pages.
+3. The answer code moves to row 6 in Vary Speed sessions only. The code place differs between programs, and the band
+   stands between the item and its code.
+4. The band in row 6 in both modes. The Receiving key bars are at y 55 (section 5.22.9.1).
+5. The band above the item (row 2). Against D-T140 (y 40 or more) and against the user request ("under the word").
+
+##### 5.22.9.5 Redraw budget (UX-105, U-56)
+
+Rules:
+
+- The byte rule holds: only a byte change makes a page dirty, and no screen code marks a page dirty by hand
+  (`training_spec.md` D-T49 (1)). A clear and a redraw of the same bytes in one step keep the page dirty (D-T103 (1)).
+- The band is drawn only at the session start, at the GAP step (the start of a blank moment), and by a whole-screen
+  render of a session state. No other step writes a pixel of the band row (Receiving row 5, Sending row 6). So the
+  clears of the other steps must not include the band row. In Sending, the clear at the ITEM and RETRY steps covers
+  row 7 only, not row 6 (C-20, `training_spec.md` D-T149 (1)).
+- Same pair: the new pair can equal the pair before. At the GAP step, the band page is dirty in that case too. The
+  step clears the band row and draws the band again. Reasons: a check of the old pair needs a stored copy, and the xdata target
+  of `training_spec.md` 26.5 is +0 B. The cost is one page transfer in a pause of 300 ms or 500 ms. The LCD gets the
+  same bytes, so the glass shows no change. The draw ends inside one main-loop pass, before `lcd_flush_step()` sends a
+  page, so the cleared row never reaches the glass (C-18).
+- End: the free end screen clears rows 1-7, so the band page changes from the band to blank. This is one page more
+  than without the band. D-T148 allows it at END and at the leave to the Free Training list (C-22).
+
+The table gives the dirty pages after each step of a Vary Speed session. "Baseline" is the same step without the
+band, from the code at commit `5c62558` (2026-11-12). It is for information. The binding rule:
+
+- In a row marked "+5" or "+6", the dirty pages are the baseline pages and the band page.
+- In every other row, the dirty pages are the baseline pages.
+- A frame after a step equals a whole-screen render of the new state.
+
+In the table, "code" means that row 5 holds an answer code before the step. "Marks" means that row 7 holds keyed
+marks before the step.
+
+| Step | RX baseline | RX with the band | TX baseline | TX with the band |
+| --- | --- | --- | --- | --- |
+| Session start (`enter` on `Start`) | 0-7 | 0-7. Page 5 changes in both cases (row 5 of the configuration screen to blank or to the band). | 0-5, 7 | 0-7 (+6) |
+| Start pause to item 1, blank moment to item n (ITEM) | 3, 4, 7 | Same | 3, 4 | Same |
+| RX narrowing tap | 7 | Same | - | - |
+| RX pick, not the last one | 3, 4, 7. In a retry attempt also 1. | Same | - | - |
+| RX long `prev` | 7 (group back) or 3, 4 (undo) | Same | - | - |
+| RX check: `Correct`, `Wrong`, the answer state | 1, 3, 4, 7 | Same | - | - |
+| RX skip (Item or `Wrong` result) | 1, 3, 4, 7 | Same | - | - |
+| RX retry moment | 1, 3, 4, 7 | Same | - | - |
+| Replay (RX long `enter`), a press with no effect | None | None | None | None |
+| TX keyed element | - | - | 7 with `Show CW Code` `On`, none with `Off` | Same |
+| TX correct character, not the last one | - | - | 3, 4 | Same |
+| TX `Correct`, `Wrong: <character>`, `Wrong: pause too long` | - | - | 1, 3, 4 | Same |
+| TX retry moment | - | - | 1, 3, 4. With marks: also 7. | Same |
+| TX failed result and skip result (the steps of UX-104) | - | - | 1, 3, 4, 5 | Same: page 6 stays clean |
+| TX dropped event, OVERFLOW | - | - | None | None |
+| GAP (start of the blank moment), new pair | 0, 1, 3, 4, 7 | 0, 1, 3, 4, 5, 7 (+5) | 0, 1, 3, 4. With a code: also 5. With marks: also 7. | Baseline and 6 (+6) |
+| GAP, the same pair as the item before | 0, 1, 3, 4, 7 | 0, 1, 3, 4, 5, 7 (+5) | As the row above | Baseline and 6 (+6) |
+| END (the free end screen) | 0, 1, 2, 3, 4, 6, 7 | 0-7 (+5) | 0, 1, 2, 3, 4, 7. With a code: also 5. | Baseline and 6 (+6) |
+| Long `menu/back` to the Free Training list | The pages whose bytes change | The pages whose bytes change, the band page included | As RX | As RX |
+
+- The band adds a page only at the session start (TX), the GAP step and END. The steps of UX-104 add no page.
+- The most pages in one step with the band: 8 at the session start and at END, 6 at a Receiving GAP, 7 at a Sending
+  GAP (0, 1, 3, 4, 5, 6, 7).
+
+##### 5.22.9.6 LCD transfer (UX-105, U-57)
+
+Each dirty page is one page transfer of 128 bytes. `lcd_flush_step()` sends at most one page per main-loop pass
+(`training_spec.md` 26.5), in a round from the page after the last one that it sent. So the count of page transfers
+of a step is the count of its dirty pages:
+
+| Step | RX without the band | RX with the band | TX without the band | TX with the band |
+| --- | --- | --- | --- | --- |
+| Session start | 8 | 8 | 7 | 8 |
+| ITEM (the item shows) | 3 | 3 | 2 | 2 |
+| GAP (new pair or same pair) | 5 | 6 | 4 to 6 | 5 to 7 |
+| END | 7 | 8 | 6 or 7 | 7 or 8 |
+| Every other step | 0 to 4 | Same | 0 to 4 | Same |
+
+Limit (UX-16): the band and the header show the new pair within 100 ms of the start of the pause. The end of the
+result delay is the start of the pause. In the worst case, page 0 or the band page is the last of the 6 (RX) or 7 (TX) pages of
+the GAP step. The full-screen transfer time is not measured yet (O-1). D-66 measures the GAP step with the band on the
+LCD pins. If a step passes 100 ms, D-66 records it for `architector` (AGENTS.md: split the transfer).
+
+##### 5.22.9.7 Controls and contract facts
+
+Controls: the band takes no input. The control tables of section 6.1 and sections 6.8 and 6.9 do not change. Every
+button and paddle event of a Vary Speed session acts as in a Callsigns session.
+
+Contract facts that this subsection assumes. Source: `training_spec.md` section 26 (owner `architector`), read on
+2026-11-12.
+
+- C-14. The band uses the data of the header: `training_item_wpm()`, `training_is_vary_speed()` and the effective
+  speed setting of the mode (D-T142, C-11). No engine change and no new engine state.
+- C-15. One `static` helper of `training_screen.c` composes the pair `<w>/<e>` for the header and for the band
+  (D-T139). The band appends ` WPM`. The header pixels do not change.
+- C-16. `training_screen.c` draws the band only in a Vary Speed session. Outside one, the band function returns and
+  draws nothing (D-T150 (5)). `receiving.c` and `sending.c` call it in three places: the session start (the render
+  functions), the GAP step and a whole-screen render of a session state (D-T143). They call it in no other step.
+- C-17. The engine draws the item speed at the start of the pause before the item (D-T120, C-12). So the pair can
+  change only at the session start and at the GAP step.
+- C-18. The byte rule and D-T103 (1) hold (D-T144). A step and its draws end inside one main-loop pass. Then
+  `lcd_flush_step()` sends at most one page (`main.c`, 26.5). A clear followed by a draw in the same step never
+  reaches the glass.
+- C-19. No new internal RAM, and the xdata target is +0 B: the band uses `training_screen_text` and the work bytes
+  that exist (D-T145, 26.5). So the screen keeps no copy of the old pair, and the same-pair rule of section 5.22.9.5
+  follows.
+- C-20. In Sending, the ITEM and RETRY steps clear row 7 only, so the band in row 6 stays (D-T149).
+- C-21. `free_training.c` does not change. The session start draws through the render functions of the modes
+  (D-T143).
+- C-22. `training_screen_draw_end()` clears rows 1-7. So the free end screen has no band, with no change of the end
+  screen code. The END step and the leave to the Free Training list change the band page (section 5.22.9.5). D-T148
+  allows it.
+
 ## 6. Control mapping
 
-### 6.1 Per state (decision plan + UX-9, UX-23, UX-24, UX-59, UX-62, UX-64, UX-69, UX-84, UX-85, UX-90)
+### 6.1 Per state (decision plan + UX-9, UX-23, UX-24, UX-59, UX-62, UX-64, UX-69, UX-84, UX-85, UX-90, UX-93, UX-96, UX-100)
 
 `press` = a debounced press event. `repeat` = an auto-repeat event (prev and next only, section 6.2). `long` = a
 long-press event (`menu/back`, `prev` and `next`, and `enter` in tap mode only, section 6.6). Tap mode is on only in
@@ -2885,7 +3723,7 @@ Short presses and repeats:
 
 | State | `prev` press | `next` press | `prev`/`next` repeat | `enter` | `menu/back` |
 | --- | --- | --- | --- | --- | --- |
-| List, browse | Cursor up. Wraps from first to last. In CW the window follows the cursor (section 5.5). | Cursor down. Wraps from last to first. In CW the window follows the cursor. | Same as press, but stops at the first/last item (no wrap) | Mode: open the mode screen (Receiving, Sending, Free Input or Callsigns). Submenu: open the list, cursor on its first item. Value/choice: enter edit mode. Action: open the dialog. Info screen: open the `About` screen (section 5.18). | Main menu: nothing (no redraw). Settings list: go to the main menu with the cursor on `Settings`. Save under the rule in section 7 (UX-15). CW or Display list: go to Settings with the cursor on `CW` or `Display`. No save. Free Training list: go to the main menu with the cursor on `Free Training`. No save. |
+| List, browse | Cursor up. Wraps from first to last. In CW the window follows the cursor (section 5.5). | Cursor down. Wraps from last to first. In CW the window follows the cursor. | Same as press, but stops at the first/last item (no wrap) | Mode: open the mode screen (Receiving, Sending, Free Input, Callsigns or Vary Speed). Submenu: open the list, cursor on its first item. Value/choice: enter edit mode. Action: open the dialog. Info screen: open the `About` screen (section 5.18). | Main menu: nothing (no redraw). Settings list: go to the main menu with the cursor on `Settings`. Save under the rule in section 7 (UX-15). CW or Display list: go to Settings with the cursor on `CW` or `Display`. No save. Free Training list: go to the main menu with the cursor on `Free Training`. No save. |
 | List, edit | Decrease the value by one step, or the previous choice. Stops at the limit. Applies at once. | Increase, or the next choice. Stops at the limit. Applies at once. | Same as press, stops at the limit | Leave edit mode, keep the value. Cursor stays on the row. | Leave edit mode, keep the value (same as `enter`). Does not leave the list. |
 | Placeholder (no screen uses it in this version) | nothing | nothing | nothing | nothing | nothing |
 | Free Input | nothing | nothing | nothing | No event. The keyer owns P3.2: the `enter` button keys like the tip contact (section 6.7). | nothing |
@@ -2898,7 +3736,10 @@ Short presses and repeats:
 | Callsigns configuration screen, browse (section 5.21.2, UX-84, UX-85) | Focus up: `Start`, `Chars`, `Mode`, then a wrap to `Start`. | Focus down: `Mode`, `Chars`, `Start`, then a wrap to `Mode`. | Same as press, but stops at `Mode` or `Start` (no wrap) | At the press. On `Mode` or `Chars`: edit mode. On `Start`: a session starts, or the message of section 5.21.3 shows. The paddle tip does the same. | The Free Training list, cursor on `Callsigns`, at the press. |
 | Callsigns configuration screen, edit | The previous value. Stops at the first value. Applies at once. | The next value. Stops at the last value. Applies at once. | Same as press, stops at the limit | End edit mode, keep the value. The focus stays on the row. | End edit mode, keep the value (same as `enter`). The screen stays. |
 | Callsigns session (RX or TX), all states but the end screen (section 5.21.4) | As Receiving or Sending in the same state. | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending |
-| Free end screen (section 5.21.5, UX-90) | nothing | nothing | nothing | The configuration screen with the same Mode and Chars, focus on `Start`, at the press. No session starts. The paddle tip does the same. | The Free Training list, cursor on `Callsigns`, at the press. |
+| Vary Speed configuration screen, browse (section 5.22.2, UX-93, UX-97) | Focus up: `Start`, `Vary Length`, `Length`, `Content Type`, `Chars`, `Mode`, then a wrap to `Start`. With Content Type `Callsigns`: `Start`, `Content Type`, `Chars`, `Mode`, then a wrap. | Focus down in the opposite order, then a wrap to `Mode`. | Same as press, but stops at `Mode` or `Start` (no wrap) | At the press. On a row: edit mode. On `Start`: a session starts. With Content Type `Callsigns` only, the message of section 5.22.4 can show in its place. The paddle tip does the same. | The Free Training list, cursor on `Vary Speed`, at the press. |
+| Vary Speed configuration screen, edit (UX-96) | The previous value. `Length`: minus 1. Stops at the first value (`Length` 3). Applies at once. | The next value. `Length`: plus 1. Stops at the last value (`Length` 8). Applies at once. | Same as press, stops at the limit | End edit mode, keep the value. The focus stays on the row. | End edit mode, keep the value (same as `enter`). The screen stays. |
+| Vary Speed session (RX or TX), all states but the end screen (section 5.22.5) | As Receiving or Sending in the same state. | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending |
+| Free end screen (sections 5.21.5 and 5.22.6, UX-90, UX-100) | nothing | nothing | nothing | The configuration screen of the same program with the same values, focus on `Start`, at the press. No session starts. The paddle tip does the same. | The Free Training list, cursor on the program item (`Callsigns` or `Vary Speed`), at the press. |
 | Dialog | Focus `No` (no wrap) | Focus `Yes` (no wrap) | Same as press | Activate the focused button. `No`: back to Settings. `Yes`: reset statistics, show the message screen. | Same as `No`. |
 | Message | nothing | nothing | nothing | `Statistics reset`: back to Settings, cursor on `Reset Statistics`. `Display Defaults`: the main menu, cursor on `Receiving`. | Same as `enter`. |
 | Startup screen (section 5.17) | End the startup screen. Nothing else. | Same as `prev`. | Same as a press: end the startup screen, nothing else. | End the startup screen, at the press. Nothing else. The paddle tip does the same. | Same as `enter`. |
@@ -2921,6 +3762,9 @@ Long presses:
 | Callsigns configuration screen, browse | Nothing: the press of the same hold already opened the Free Training list. | no event (tap mode off) | nothing (the repeats of the hold act) | nothing (the repeats of the hold act) |
 | Callsigns configuration screen, edit | The press of the same hold ends edit mode. At 800 ms: the Free Training list, cursor on `Callsigns` (D-T97). | no event (tap mode off) | nothing (the repeats of the hold act) | nothing (the repeats of the hold act) |
 | Callsigns session (RX or TX), all states but the end screen | Stop the player (RX) or the keyer (TX). Drop the session. The Free Training list, cursor on `Callsigns` (D-T97). No EEPROM access. | As Receiving or Sending in the same state | As Receiving or Sending in the same state | As Receiving or Sending in the same state: the skip in Item and in a `Wrong` result |
+| Vary Speed configuration screen, browse | Nothing: the press of the same hold already opened the Free Training list. | no event (tap mode off) | nothing (the repeats of the hold act) | nothing (the repeats of the hold act) |
+| Vary Speed configuration screen, edit | The press of the same hold ends edit mode. At 800 ms: the Free Training list, cursor on `Vary Speed` (D-T117). | no event (tap mode off) | nothing (the repeats of the hold act) | nothing (the repeats of the hold act) |
+| Vary Speed session (RX or TX), all states but the end screen | Stop the player (RX) or the keyer (TX). Drop the session. The Free Training list, cursor on `Vary Speed` (D-T117). No EEPROM access. | As Receiving or Sending in the same state | As Receiving or Sending in the same state | As Receiving or Sending in the same state: the skip in Item and in a `Wrong` result |
 | Free end screen | Nothing: the press of the same hold already opened the Free Training list. | no event (tap mode off) | nothing | nothing |
 | Startup screen | End the startup screen. Nothing else. In practice, the press of the same hold already ended it. | no event (tap mode off) | Same as long `menu/back`. | Same as long `menu/back`. |
 | About | nothing | no event (tap mode off) | nothing | nothing |
@@ -2957,7 +3801,8 @@ Other rules:
   their short-press behaviour without a change.
 - Short presses act in the mode screens only in Receiving (the keyboard, UX-43), on the training start screen (UX-55)
   and on the session end screen. The end screen uses only `enter` and `menu/back` (UX-69). Callsigns adds two such
-  screens: the configuration screen (UX-84, UX-85) and the free end screen (UX-90). Free Input and the session
+  screens: the configuration screen (UX-84, UX-85) and the free end screen (UX-90). Vary Speed uses the same two
+  kinds of screen (UX-93, UX-96, UX-100). Free Input and the session
   states of Sending ignore them (UX-24).
 
 ### 6.2 Button timing (decision UX-12)
@@ -3432,6 +4277,7 @@ with the `+/- 2 ms` tolerance of section 6.2. A visible change can lag by one ma
 | Configuration screen | Row 0: title `Callsigns`. Row 1: `Mode` (fw 2). Row 2: `Chars` (fw 14). Rows 3 and 6: blank. Rows 4-5: message or blank. Row 7: `Start`, band x 47-81 with the focus, plain text without it | Section 5.21.2, UX-84. |
 | Blocked start message | `No digit learned yet` (row 4, column 2). `Use Full or reach L25` (row 5, column 2) | Section 5.21.3, UX-87. |
 | Free end screen | Row 0: header with `20/20`. Row 2: `Score <c>/20`, column 7. Row 7: `OK`. Rows 1 and 3-6: blank | Section 5.21.5, UX-89. |
+| Speed band | Vary Speed sessions only. `<w>/<e> WPM`, 5 x 8, from column c = floor((25 - n) / 2). Band cells c - 1 to c + n, inverted. Receiving: row 5, band y 41-47, gap line y 40. Sending: row 6, band y 49-55, gap line y 48 | Section 5.22.9, UX-101, UX-102. |
 
 ## 7. Feedback
 
@@ -3489,7 +4335,7 @@ with the `+/- 2 ms` tolerance of section 6.2. A visible change can lag by one ma
 | Power-on | The startup screen: `Putikeeg`, `CW Trainer` in the large font, `mod by UT2UBM` and the version. After 5 s, the main menu. No sound. | UX-58, UX-59 |
 | Button during the startup screen | The main menu at once (or the `Display Defaults` message on a recovery start). The button has no other effect. | UX-59, UX-60 |
 | `About` | The `About` screen with the name, the mod, the version and the link. `enter` or `menu/back` goes back to the main menu with the cursor on `About`. | UX-61, UX-62 |
-| `Free Training` in the main menu | Row 3 with `>`. `enter` opens a list with one item, `Callsigns`. | UX-83 |
+| `Free Training` in the main menu | Row 3 with `>`. `enter` opens a list with two items, `Callsigns` and `Vary Speed`. | UX-83, UX-92 |
 | Callsigns configuration screen | The title `Callsigns`, the rows `Mode` and `Chars` with their values, and `Start`. The focus is on `Start` at each opening. No sound. | UX-84 |
 | Focus step on the configuration screen | The band moves between the `Mode` row, the `Chars` row and the `Start` button. | UX-84 |
 | `Mode` or `Chars` edit | The band shrinks to the value field, with `<` and `>`. A step changes the value at once. With Learned, a Mode step also changes the level in `Learned L<n>`. Nothing sounds. | UX-85, UX-86 |
@@ -3497,6 +4343,13 @@ with the `+/- 2 ms` tolerance of section 6.2. A visible change can lag by one ma
 | Free session | The Receiving or Sending session screens, with `Callsigns` in place of the level and `<i>/20` in the header. | UX-88 |
 | Free session end | `Score <c>/20` and a focused `OK`. No pass or fail text, no `Not saved`. The levels do not change. | UX-89 |
 | `enter` or the tip on the free end screen | The configuration screen with the same values and the focus on `Start`. A second `enter` starts the next session. | UX-90 |
+| Vary Speed configuration screen | The title `Vary Speed`, five rows with their values, and `Start`. The focus is on `Start` at each opening. No sound. | UX-93 |
+| `Content Type` step | To `Callsigns`: in the same redraw, `Length` and `Vary Length` show `-`, and the focus skips them. To `Random`: the two rows show their kept values again. Nothing sounds. | UX-94 |
+| `Content Type` edit | The band starts one cell before `<` at x 66, so a blank stays after the label. With `Callsigns`, `<` stands next to the value. | UX-95 |
+| `Mode` step on the Vary Speed screen | With Learned, the level in `Learned L<n>` changes. With `Random`, `Length` shows the default of the new mode, in the same redraw. A `Length` that the user set is lost. | UX-96 |
+| Blocked start on the Vary Speed screen | Only with Content Type `Callsigns`. `No digit learned yet` and `Use Full or reach L25` in rows 4 and 5, in place of the `-` rows. No session, no sound. A step of `Mode`, `Chars` or `Content Type` removes the lines, and the rows come back. | UX-97 |
+| Vary Speed session | The Receiving or Sending session screens. The header shows `Vary Speed`, the item speed pair and `<i>/20`. At the start of each pause, the pair changes with the item number. The item plays, or the keyer keys, at that speed. A replay, the answer replay and a retry keep the speed. | UX-98 |
+| Vary Speed session end | The free end screen with the score and `OK`. `enter` opens the Vary Speed screen with the same values. `menu/back` opens the list, cursor on `Vary Speed`. | UX-100 |
 | Response time | Target: the change is visible within 100 ms after the press event (unverified, D-6). A redraw can be slower than 80 ms during auto-repeat. Then the screen skips an intermediate value, but no step is lost. The value advances once per event, and the last value shows within 100 ms after release. | UX-16 |
 
 ## 8. Start-up, faults and recovery
@@ -3650,7 +4503,7 @@ button event instead, because the result is the same (UX-59). Section 9.5 tests 
 | V-37 | Recovery start as V-33. Change Tone 600 -> 610, leave Settings. Re-init without P0.2 low. | One save. After re-init: Tone 610 Hz, contrast 32, backlight 8. |
 | V-38 | Recovery start as V-33. In Display, change Contrast 32 -> 33 -> 32, leave Settings. | One save (an edit step happened and the values differ from the stored record). After re-init: contrast 32, backlight 8. |
 | V-39 | P3.2 (enter) low at start-up for 60 ms, P0.2 high. | Normal start, stored contrast and backlight, no message screen. |
-| V-32 | Render every screen in this file. | No string reaches past column 24. Every value-row label satisfies `len(label) <= 20 - fw`. Every list with more than 7 items has `len(title) <= 24 - len("n/n")`, so no title is cut (section 5.1). Only ASCII 0x20-0x7E is used. |
+| V-32 | Render every screen in this file. | No string reaches past column 24. Every value-row label satisfies `len(label) <= 20 - fw`. The `Content Type` row of the Vary Speed screen uses its marker width 8 in place of fw (UX-95). Every list with more than 7 items has `len(title) <= 24 - len("n/n")`, so no title is cut (section 5.1). Only ASCII 0x20-0x7E is used. |
 
 ### 9.1 Tone preview tests (section 6.5)
 
@@ -4035,7 +4888,8 @@ Notation:
 - `EARN(m, i)`, `TIP(t, d)`, `LONG(X)`, `HDR(s)`, `STATUS(s)`, `BODYOFF(a, b)`, `STARTBTN`, `OKBTN`, `KEYS` and
   `PLOG`: as in sections 9.2 and 9.4. `EARN` comes before the power-on of `FTL`.
 - `FTLIST`: `TITLE`, `TEXT(0,0,"Free Training",inv)`, and the cells (0,13) to (0,24) are blank inside the title bar.
-  `SEL(1)`, `TEXT(1,0,"Callsigns",inv)`, the cells (1,9) to (1,24) are blank inside the band. `BODYOFF(2,7)`.
+  `SEL(1)`, `TEXT(1,0,"Callsigns",inv)`, the cells (1,9) to (1,24) are blank inside the band. `PLAIN(2)`,
+  `TEXT(2,0,"Vary Speed")`, the cells (2,10) to (2,24) are blank. `BODYOFF(3,7)` (UX-92).
 - `CROW(r, l, v, s)`: `TEXT(r,0,l)` and `TEXT(r, 23 - len(v), v)`. If `s` is true, both are inverted. Every other
   cell of row r is blank. `s` true: `SEL(r)`. `s` false: `PLAIN(r)`.
 - `CFGV(m, c, f)`: `TITLE`, `TEXT(0,0,"Callsigns",inv)`, and the cells (0,9) to (0,24) are blank inside the title
@@ -4053,7 +4907,7 @@ Notation:
 
 | ID | Setup / action | Expected result |
 | --- | --- | --- |
-| V-216 | `FTL`. Then `prev`, `next`, `next` held for 1000 ms. Then `menu/back`. | After `enter` on `Free Training`: `FTLIST`. `prev`, `next` and the hold: no change, `DIRTY()`. After `menu/back`: `MAIN(3)` with `TEXT(3,0,"Free Training",inv)` and `TEXT(3,24,">",inv)`. No EEPROM access. (UX-83) |
+| V-216 | `FTL`. Then `prev`, `next`, `next` held for 1000 ms. Then `menu/back`. | After `enter` on `Free Training`: `FTLIST`. `prev`: `FTLIST2` (a wrap). `next`: `FTLIST` (a wrap). The hold: `FTLIST2` at the press. The repeats and the long event: no change, `DIRTY()`. After `menu/back`: `MAIN(3)` with `TEXT(3,0,"Free Training",inv)` and `TEXT(3,24,">",inv)`. No EEPROM access. `FTLIST2`: section 9.10. (UX-83, UX-92) |
 | V-217 | `CFG`, as the first entry of the test process. | `CFGV("RX","Learned L1",START)`: the start-up values of Mode and Chars (D-T75). The step from `FTLIST` gives `DIRTY(0,1,2,7)`. Engine phase IDLE. No player call, no keyer start, no sidetone call, no EEPROM access. Tap mode off. (UX-84, UX-91) |
 | V-218 | `CFG`. `next`, `next`, `next`. Then `prev`, `prev`, `prev`. | `next`: `CFGV("RX","Learned L1",MODE)`, `DIRTY(1,7)`. `next`: `CHARS`, `DIRTY(1,2)`. `next`: `START`, `DIRTY(2,7)`. `prev`: `CHARS`, `DIRTY(2,7)`. `prev`: `MODE`, `DIRTY(1,2)`. `prev`: `START` (a wrap), `DIRTY(1,7)`. (UX-84) |
 | V-219 | `CFG`. `next` (focus `Mode`). Hold `next` from t = 0 for 1000 ms. Release. Hold `prev` from t = 2000 for 1000 ms. | At 0: `CHARS`. At 400: `START`. The repeats from 480 and the long event at 800: no change, `DIRTY()`. At 2000: `CHARS`. At 2400: `MODE`. The later repeats: no change, no wrap. (UX-84, UX-13) |
@@ -4072,6 +4926,121 @@ Notation:
 | V-232 | `EARN(RX, 30)`, `EARN(TX, 5)`. Free sessions in both modes, with Learned and with Full. Cover all correct, all wrong and skips. Then go back to the main menu. Then `Reset Statistics` `Yes`, `OK`, and `CFG` again. | After the sessions: `MAIN(3)` with `TEXT(1,20,"L31")`, `TEXT(2,21,"L6")`. Row 3 shows no level. `NOIAP`. After the reset: `TEXT(1,21,"L1")`, `TEXT(2,21,"L1")`. The configuration screen shows the Mode and Chars of before the reset. (D-T90, D-T91, UX-83) |
 | V-233 | Render every screen of section 5.21 with the longest texts: `EARN(RX, 65534)` for `Learned L65535`, the header at 50/50 WPM with `20/20`, `Score 20/20`, the message, and the `Chars` edit with `Learned L65535`. | `TEXT(2,9,"Learned L65535")`. In edit mode: `EDIT(2,14)`. `TEXT(2,0,"Chars")` in normal video uses only cells 0-4 (x 2-26), and the pixels of x 27-35 in y 16-23 are off. No string reaches past column 24. Only ASCII 0x20-0x7E. (V-32) |
 | V-234 | For each mode `m` (RX, TX): `EARN(m, 23)` and `EARN(m, 24)` in two runs. `CFG` with Mode `m`, then `enter` on `Start`. New run: index 0 with `CHARS FULL`. New run: RX index 30 and TX index 0. | Index 23: `Learned L24`, `NODIGIT`. Index 24: `Learned L25`, a session starts. Full at index 0: a session starts. RX index 30 starts in RX and blocks in TX. So `L25` in `NODIGIT` is the shown level of the first index that starts. (UX-87, D-T77, `training_spec.md` AC-T64 (3)) |
+
+### 9.10 Vary Speed tests (section 5.22)
+
+These tests use the probes and the notation of sections 9, 9.2, 9.4 and 9.9, and the seams of `training_spec.md`
+section 24.9. Item texts and item speeds come from the real engine. A test that checks them reads
+`training_item_text()` and `training_item_wpm()`, or the reference model of `training_spec.md` 24.9.
+
+The Callsigns vectors V-217 to V-234 do not change. V-216 and `FTLIST` show the second list item (UX-92).
+
+Notation:
+
+- `FTLIST2`: `TITLE`, `TEXT(0,0,"Free Training",inv)`, and the cells (0,13) to (0,24) are blank inside the title
+  bar. `PLAIN(1)`, `TEXT(1,0,"Callsigns")`, the cells (1,9) to (1,24) are blank. `SEL(2)`,
+  `TEXT(2,0,"Vary Speed",inv)`, the cells (2,10) to (2,24) are blank inside the band. `BODYOFF(3,7)`.
+- `VSL`: `FTL`, then `next`. `FTLIST2` shows.
+- `VCFG`: `VSL`, then `enter`. The Vary Speed screen shows.
+- `VCFGV(m, c, t, l, v, f)`: `TITLE`, `TEXT(0,0,"Vary Speed",inv)`, and the cells (0,10) to (0,24) are blank inside
+  the title bar. `CROW(1,"Mode",m, f = MODE)`, `CROW(2,"Chars",c, f = CHARS)`, `CROW(3,"Content Type",t, f = TYPE)`,
+  `CROW(4,"Length",l, f = LENGTH)`, `CROW(5,"Vary Length",v, f = VARY)`, `BODYOFF(6,6)`. If `f` = `START`:
+  `STARTBTN`. Else `STARTTXT`. With `t` = `"Callsigns"`, `l` and `v` are `"-"`.
+- `DASH(r)`: `TEXT(r,22,"-")`. The pixels (x, 8r + 4) are on for x 112-115. All other pixels of x 112-116 in row r
+  are off.
+- `VNODIGIT`: `NODIGIT` of section 9.9 in rows 4 and 5. With `VNODIGIT`, `VCFGV` checks rows 0-3, 6 and 7 only.
+- `CTEDIT(t)`: the edit field of `Content Type` (UX-95). `TEXT(3,0,"Content Type")` in normal video. The pixels x 62-65
+  in y 24-31 are off. For y 25-31: (65, y) is off, and (66, y) and (127, y) are on. The pixels with y = 24 are off for
+  x 66-127. This is `EDIT(3,8)`. `TEXT(3, 23 - len(t), t, inv)`. `t` = `"Random"`: the cell (3,13) is blank inside
+  the band, and `TEXT(3,24,">",inv)`. `t` = `"Callsigns"`: `TEXT(3,13,"<",inv)`, and the cell (3,24) is blank inside
+  the band.
+- `VHDR(m, i)`: `HDR(s)`. Let `w` = `training_item_wpm()` and `e` = min(the effective speed setting of the mode, `w`).
+  `s` starts with `m`, a blank and `<w>/<e>`. Blanks follow up to column 9. Then come `Vary Speed`, blanks, and
+  `<i>/20` with its last character in column 24.
+- Focus macros on the Vary Speed screen. Each starts and ends with the focus on `Start`:
+  - `VMODE TX`: `next`, `enter`, `next`, `enter`, `prev`.
+  - `VCHARS FULL`: `next`, `next`, `enter`, `next`, `enter`, `prev`, `prev`.
+  - `VTYPE CS` (from `Random`): `prev`, `prev`, `prev`, `enter`, `next`, `enter`, `next`.
+  - `VTYPE RANDOM` (from `Callsigns`): `prev`, `enter`, `prev`, `enter`, `next`, `next`, `next`.
+  - `VLEN(n)` (with `Random`): `prev`, `prev`, `enter`, then `next` or `prev` presses up to `n`, `enter`, `next`,
+    `next`.
+  - `VVARY OFF` (with `Random`): `prev`, `enter`, `next`, `enter`, `next`.
+
+| ID | Setup / action | Expected result |
+| --- | --- | --- |
+| V-235 | `VSL`, as the first entry of the test process. Then `enter`. Then `menu/back`. Then `prev`, `enter`, `menu/back`. | After `VSL`: `FTLIST2`. After `enter`: `VCFGV("RX","Learned L1","Random","3","On",START)`, `DIRTY(0,1,2,3,4,5,7)`. Engine phase IDLE. No player call, no keyer start, no sidetone call, no EEPROM access. Tap mode off. After `menu/back`: `FTLIST2`. After `prev`: `FTLIST`. After `enter`: `CFGV("RX","Learned L1",START)`: the Callsigns screen does not change. After `menu/back`: `FTLIST`. (UX-92, UX-93, D-T106, D-T107) |
+| V-236 | `VCFG`. `next` 6 times. Then `prev` 6 times. | `next`: `MODE`, `DIRTY(1,7)`. `CHARS`, `DIRTY(1,2)`. `TYPE`, `DIRTY(2,3)`. `LENGTH`, `DIRTY(3,4)`. `VARY`, `DIRTY(4,5)`. `START`, `DIRTY(5,7)`. `prev`: `VARY`, `DIRTY(5,7)`. `LENGTH`, `DIRTY(4,5)`. `TYPE`, `DIRTY(3,4)`. `CHARS`, `DIRTY(2,3)`. `MODE`, `DIRTY(1,2)`. `START` (a wrap), `DIRTY(1,7)`. Each frame is `VCFGV("RX","Learned L1","Random","3","On",f)` with the named focus. (UX-93, UX-99) |
+| V-237 | `VCFG`. `next` (focus `Mode`). Hold `next` from t = 0 for 1000 ms. Release. Hold `prev` from t = 2000 for 1000 ms. | At 0: `CHARS`. At 400: `TYPE`. At 480: `LENGTH`. At 560: `VARY`. At 640: `START`. The repeats from 720 and the long event at 800: no change, `DIRTY()`. At 2000: `VARY`. At 2400: `LENGTH`. At 2480: `TYPE`. At 2560: `CHARS`. At 2640: `MODE`. The later repeats: no change, no wrap. (UX-93, UX-13) |
+| V-238 | `VCFG`. `next`, `next`, `next` (focus `Content Type`). `enter`. `prev`. `next`. `next`. `enter`. `next`. `prev`. | After `enter`: `CTEDIT("Random")`, `DIRTY(3)`. `prev`: no change, `DIRTY()`. `next`: `CTEDIT("Callsigns")`, `CROW(4,"Length","-",false)`, `CROW(5,"Vary Length","-",false)`, `DASH(4)` and `DASH(5)` in the same frame, `DIRTY(3,4,5)`. Second `next`: `DIRTY()`. `enter`: `CROW(3,"Content Type","Callsigns",true)`, `DIRTY(3)`. `next`: `VCFGV("RX","Learned L1","Callsigns","-","-",START)` (the skip), `DIRTY(3,7)`. `prev`: `TYPE`, `DIRTY(3,7)`. (UX-94, UX-95, D-T109) |
+| V-239 | `VCFG`. `VTYPE CS`. `next` 4 times. `prev` 4 times. Hold `next` from t = 0 for 1000 ms. Release. Hold `prev` from t = 2000 for 1000 ms. Release. Then `VTYPE RANDOM`. | `next`: `MODE`, `DIRTY(1,7)`. `CHARS`, `DIRTY(1,2)`. `TYPE`, `DIRTY(2,3)`. `START`, `DIRTY(3,7)`. `prev`: `TYPE`, `DIRTY(3,7)`. `CHARS`, `DIRTY(2,3)`. `MODE`, `DIRTY(1,2)`. `START` (a wrap), `DIRTY(1,7)`. Hold `next`: at 0 `MODE` (a press wraps), at 400 `CHARS`, at 480 `TYPE`, at 560 `START`. Later: no change, `DIRTY()`. Hold `prev`: at 2000 `TYPE`, at 2400 `CHARS`, at 2480 `MODE`. Later: no change. The focus is never on row 4 or 5: no `SEL(4)`, no `SEL(5)`. After `VTYPE RANDOM`: `VCFGV("RX","Learned L1","Random","3","On",START)`. Its `Content Type` step gives `DIRTY(3,4,5)`. (UX-93, UX-94, FT-15, `training_spec.md` M30) |
+| V-240 | `VCFG`. `prev`, `prev` (focus `Length`). `enter`. `prev`. `next` 5 times. `next`. Hold `prev` from t = 0 for 1000 ms. Release. `enter`. | After `enter`: `EDIT(4,1)` (band x 101-127, y 33-39, the pixels with y = 32 off for x 101-127). `TEXT(4,0,"Length")` in normal video. `TEXT(4,22,"3",inv)`, the cell (4,20) is blank inside the band, `TEXT(4,24,">",inv)`. `DIRTY(4)`. `prev`: `DIRTY()`. The 5 `next`: `4`, `5`, `6`, `7`, `8`, each `DIRTY(4)`. At `4` to `7`: `TEXT(4,20,"<",inv)` and `TEXT(4,24,">",inv)`. At `8`: `TEXT(4,20,"<",inv)`, and the cell (4,24) is blank inside the band. Sixth `next`: `DIRTY()`. Hold: at 0 `7`, at 400 `6`, at 480 `5`, at 560 `4`, at 640 `3`, later no change. `enter`: `CROW(4,"Length","3",true)`, `DIRTY(4)`. Rows 1-3 and 5 never change. (UX-96, FT-16) |
+| V-241 | `VCFG`. `prev` (focus `Vary Length`). `enter`. `next`. `next`. `prev`. `next`. `menu/back`. | After `enter`: `EDIT(5,3)` (band x 91-127, y 41-47, the pixels with y = 40 off for x 91-127). `TEXT(5,0,"Vary Length")` in normal video. `TEXT(5,21,"On",inv)`, the cell (5,18) is blank inside the band, `TEXT(5,24,">",inv)`, `DIRTY(5)`. `next`: `TEXT(5,20,"Off",inv)`, `TEXT(5,18,"<",inv)`, the cell (5,24) is blank inside the band, `DIRTY(5)`. Second `next`: `DIRTY()`. `prev`: `On`. `next`: `Off`. `menu/back`: `CROW(5,"Vary Length","Off",true)`, `DIRTY(5)`. The screen stays. No EEPROM access. (UX-96, UX-79) |
+| V-242 | `EARN(RX, 14)`, TX index 0 at `TX Speed`. `VCFG`, as the first entry of the test process. `VLEN(7)`. `next` (focus `Mode`), `enter`, `next`, `prev`, `enter`, `prev`. `VTYPE CS`. `next`, `enter`, `next`, `enter`, `prev`. `VTYPE RANDOM`. | Opening: `VCFGV("RX","Learned L15","Random","4","On",START)`. Index 14 is a word level with Koch word length 4. After `VLEN(7)`: `CROW(4,"Length","7",false)`. Mode `next`: `TEXT(1,21,"TX",inv)`, `CROW(2,"Chars","Learned L1",false)` and `CROW(4,"Length","3",false)` in the same frame, `DIRTY(1,2,4)`. `prev`: `RX`, `Learned L15` and `Length` `4` (not `7`), `DIRTY(1,2,4)`. `enter`: `DIRTY(1)`. After `VTYPE CS`: rows 4 and 5 show `-`. The Mode step to TX: `Learned L1`, rows 4 and 5 stay `-`, `DIRTY(1,2)`. After `VTYPE RANDOM`: `CROW(4,"Length","3",false)`, the default of TX, and `CROW(5,"Vary Length","On",false)`. (UX-96, D-T108, FT-14, `training_spec.md` M26) |
+| V-243 | Default `Length` at the first entry of a test process, Mode RX. Each line is a new run: `EARN(RX, 0)`. `EARN(RX, 2)`. `EARN(RX, 14)`. `EARN(RX, 29)` with `Max Word Length` 5, and with 8. `EARN(RX, 30)` with `Max Word Length` 8, and with 4. `EARN(RX, 31)` with `Max Word Length` 8. `EARN(RX, 61)` with `Max Word Length` 8. `EARN(RX, 65534)` with `Max Word Length` 8, and with 4. New run: `EARN(TX, 20)`, `EARN(RX, 0)`, `VCFG`, `VMODE TX`. | `CROW(4,"Length",l,false)`. Index 0: `l` = `3` (a character level with no word level below it). Index 2: `3` (word length 2, the floor of 3). Index 14: `4`. Index 29: `5`, and `6` with 8. Index 30 (a character level, length level 29): `6` with 8, and `4` with 4. Index 31 (a character level, two steps down to 29): `6`. Index 61 (a character level, length level 59, word length 11): `8`. Index 65534: `8`, and `4` with 4. `Chars` shows `Learned L1`, `L3`, `L15`, `L30`, `L31`, `L32`, `L62` and `L65535`. Last run: `3` at the opening, `5` after `VMODE TX`. (FT-14, D-T108, D-T155, `training_spec.md` AC-T88, M27, M53, M55, M56) |
+| V-244 | `VCFG`. `VMODE TX`, `VCHARS FULL`, `VLEN(6)`, `VVARY OFF`. `menu/back`. `enter`. `menu/back`. `prev`. `enter`. `MODE TX` (Callsigns). `menu/back`. `next`. `enter`. `VTYPE CS`. `menu/back`. `enter`. | First `menu/back`: `FTLIST2`. `enter`: `VCFGV("TX","Full","Random","6","Off",START)`. `menu/back`: `FTLIST2`. `prev`: `FTLIST`. `enter`: `CFGV("RX","Learned L1",START)`. After `MODE TX` and `menu/back`: `FTLIST`. `next`, `enter`: `VCFGV("TX","Full","Random","6","Off",START)`: the Callsigns step changed no Vary Speed value. Last `enter`: `VCFGV("TX","Full","Callsigns","-","-",START)`. No EEPROM erase or write. D-64 checks the reset at a power-off. (D-T107, FT-13, `training_spec.md` M29) |
+| V-245 | Each run starts in a new test process. `VCFG` (RX index 0). `VTYPE CS`. `enter`. `enter`. `prev`. `enter`. `prev`. `enter`. `next`, `next`, `next`. `enter`. Run 2: `VCFG`, `VTYPE CS`, `enter`. `next`, `enter`, `next`. `enter`, `prev`, `enter`. Run 3: `VCFG`, `VTYPE CS`, `enter`. `next`, `next`, `enter`, `next`. `enter`, `prev`, `prev`, `enter`. | First `enter`: rows 0-3 as `VCFGV("RX","Learned L1","Callsigns","-","-",START)`, `VNODIGIT`, `STARTBTN`, `DIRTY(4,5)`. Engine phase IDLE. No player call, no keyer start. Tap mode off. Second `enter`: `DIRTY()`. `prev`: focus `TYPE`, `VNODIGIT` stays, `DIRTY(3,7)`. `enter`: `CTEDIT("Callsigns")`, `VNODIGIT` stays, `DIRTY(3)`. `prev`: `CTEDIT("Random")`, `CROW(4,"Length","3",false)`, `CROW(5,"Vary Length","On",false)`, `DIRTY(3,4,5)`. `enter`: `DIRTY(3)`. The `enter` on `Start`: a session starts (`Random` never blocks). `VHDR("RX",1)`, `KEYS("K","M","","")`. Tap mode on. Run 2: the Mode step to TX: rows 4 and 5 show `-` again, row 2 stays `Learned L1`, `DIRTY(1,4,5)`. The `enter` on `Start`: `VNODIGIT`, `DIRTY(4,5)` (TX index 0 blocks too). Run 3: the `Chars` step to `Full`: rows 4 and 5 show `-`, `DIRTY(2,4,5)`. The `enter` on `Start`: a session with callsign items starts, `VHDR("RX",1)`, `KEYS` of the whole set of 40 characters. (UX-97, D-T112, FT-16, FT-17, `training_spec.md` F13, M25) |
+| V-246 | Each run starts in a new test process. For each mode `m` (RX, TX): `EARN(m, 23)` and `EARN(m, 24)` in two runs. `VCFG`, Mode `m`, `VTYPE CS`, then `enter` on `Start`. New run: `EARN(m, 23)` with `Random`, `enter`. | Index 23: `Learned L24`, `VNODIGIT`. Index 24: `Learned L25`, a session starts. Index 23 with `Random`: a session starts. So `L25` in `NODIGIT` holds for Vary Speed too. (UX-97, D-T112) |
+| V-247 | `RX Speed` 5, `RX Eff. Speed` 5. `VCFG`, `VCHARS FULL`. `enter` at t = 0. Answer the 20 items, 17 right on the first attempt. | At 0: `HDR("RX 5/5   Vary Speed  1/20")`, `STATUS()`, `BODYOFF(2,4)`, `SPEEDBAND(5,5,5)` (section 9.11, UX-103), `KEYS` of the whole set of 40 characters. Tap mode on. At 1000: the first item, one `player_start()` at 5 WPM and 5 WPM, 3 slots (`Length` 3). Item 12: `HDR("RX 5/5   Vary Speed 12/20")`. After the last check: `HDR("RX 5/5   Vary Speed 20/20")`, `STATUS()`, `TEXT(2,7,"Score 17/20")`, `BODYOFF(3,6)`, `OKBTN`. No `Not saved`, `Passed` or `Not passed`. Tap mode off. `NOIAP`. (UX-98, UX-100, D-T113, `training_spec.md` F10) |
+| V-248 | `RX Speed` 50, `RX Eff. Speed` 10. `VCFG`, `VCHARS FULL`. `enter` at t = 0. Item 1: one wrong answer, then a long `enter` (replay) in the retry, then the right answer. Items 2 to 20: right. | From 0 to the end of the `Correct` result of item 1: `VHDR("RX",1)` and `VBAND("RX")` (section 9.11), and pages 0 and 5 do not change. `e` = 10 for `w` > 10, and `e` = `w` for `w` <= 10. Every `player_start()` of item 1 (the item, the retry, the replay) gets the same `w` and the effective speed 10. At the RESULT to GAP step: `VHDR("RX",2)` in the same frame as `BODYOFF(1,4)` and `VBAND("RX")` with the pair of item 2 (UX-103). The same for each item. Every `w` is in 5..50 and equals the reference model for the seed. (UX-98, D-T114, D-T115, D-T120, `training_spec.md` F11, M20, M21) |
+| V-249 | `TX Speed` 20, `TX Eff. Speed` 20. `VCFG`, `VMODE TX`, `VCHARS FULL`. `enter` at t = 0. Key item 1 wrong once, then right. Key items 2 and 3 right. | At 0: `VHDR("TX",1)` with `e` = `w`, and `VBAND("TX")` (section 9.11). One `keyer_start()` with the `w` of item 1 and 20. The retry gives no `keyer_start()`, and page 0 does not change. At the GAP before item 2: `VHDR("TX",2)`, `VBAND("TX")` of item 2 and one `keyer_start()` with the `w` of item 2 in the same poll. The same before item 3. `enter` is disabled. Row 7 is off. (UX-98, D-T116, `training_spec.md` M22) |
+| V-250 | `RX Speed` 50, `RX Eff. Speed` 50. A seed for which the reference model gives 50 WPM to item 20. `VCFG`, `VCHARS FULL`, `VLEN(8)`, `VVARY OFF`. `enter`. Answer all 20 items right. | Each item line has 8 slots at the x of section 5.11.2 (n = 8). At item 20: `HDR("RX 50/50 Vary Speed 20/20")`: 25 cells, and the cell (0,19) is blank inside the title bar. The end screen: the same header, `STATUS()`, `TEXT(2,7,"Score 20/20")`, `BODYOFF(3,6)`, `OKBTN`. `NOIAP`. (UX-98, UX-100) |
+| V-251 | End screen of V-250 (`Length` 8, `Vary Length` `Off`). Run 1: `prev`, `next`, `next` held for 1000 ms, `prev` held for 1000 ms, P5.5 low for 100 ms. Then `enter`. Run 2: `menu/back`. Run 3: `menu/back` held for 1000 ms. Run 4: `TIP(t, 100)`. | Run 1: the first events change nothing, `DIRTY()`. `enter`: `VCFGV("RX","Full","Random","8","Off",START)`, `DIRTY(0,1,2,3,4,5,7)`. The RX default is 3, but `Length` keeps 8 (FT-18). Engine phase IDLE. No player call after the press. Run 2: `FTLIST2`. Run 3: `FTLIST2` at the press. The long event changes nothing. Run 4: as `enter` in run 1. (UX-100, D-T117) |
+| V-252 | `VCFG`, `VCHARS FULL`. A long `menu/back` in each state, each in a new run. The states: browse mode and the edit mode of `Content Type`. The start pause and Item (RX playing, TX keying). A `Wrong` result, the RX answer state and the TX failed result. The blank moment and the free end screen. After each: `enter`. | Browse mode and the end screen: `FTLIST2` at the press. Edit mode: edit mode ends at the press, `FTLIST2` at 800 ms. The session states: `FTLIST2` at the long event. RX: `stop()` in `PLOG`, tap mode off. TX: the keyer stops once, `enter` enabled. No EEPROM access. After `enter`: `VCFGV("RX","Full","Random","3","On",START)`. No session. (D-T117, UX-93, `training_spec.md` F14) |
+| V-253 | `RX Speed` 50, `RX Eff. Speed` 50. A Vary Speed RX session to item 3, then a long `menu/back`. `prev`, `enter` (Callsigns), `CHARS FULL`, `enter`. Answer 2 items. Then a long `menu/back`, `menu/back`, `menu/back`, and `enter` on `Receiving`. | Callsigns: `HDR("RX 50/50 Callsigns   1/20")`. Each `player_start()` at 50 and 50 WPM. Receiving: the start screen with `HDR("RX 50/50 L1          1/50")`. (D-T118, D-T125, `training_spec.md` F15, M32) |
+| V-254 | Render every screen of section 5.22 with the longest texts. `EARN(RX, 65534)` gives `Learned L65535`: render it in browse mode and in the `Chars` edit. Also render `CTEDIT("Callsigns")`, the `Length` edit at `8`, the `Vary Length` edit at `Off`, `VNODIGIT` and the header of V-250. | `TEXT(2,9,"Learned L65535")`. In the `Chars` edit: `EDIT(2,14)`, and the pixels x 27-35 in y 16-23 are off. In `CTEDIT("Callsigns")`: the label uses cells 0-11 only, and the pixels x 62-65 in y 24-31 are off. No string reaches past column 24. Only ASCII 0x20-0x7E. (V-32, UX-95) |
+
+### 9.11 Speed band tests (section 5.22.9)
+
+These tests use the probes and the notation of sections 9, 9.4, 9.9 and 9.10. Item texts and item speeds come from
+the real engine. A test that needs a given item speed picks a seed with the reference model of `training_spec.md`
+24.9, as V-250 does. The V-vectors and the dirty pages are binding for T23 and Q14 (`training_spec.md` 26.3).
+
+Notation:
+
+- `SPEEDBAND(r, w, e)`: the speed band of section 5.22.9.2 in row r. Let `t` = `<w>/<e> WPM`, `n` = len(`t`) and
+  `c` = floor((25 - n) / 2). Let `x0` = 5c - 3 and `x1` = 5c + 5n + 6. Then all of these hold:
+  - `TEXT(r, c, t, inv)` for the pixel rows 8r + 1 to 8r + 7.
+  - The pixels (x0, y) and (x1, y) are on for y = 8r + 1 to 8r + 7.
+  - The pixels (x0 - 1, 8r + 4) and (x1 + 1, 8r + 4) are off.
+  - The pixels with y = 8r are off for x0 to x1.
+  - All other pixels of row r outside x0 to x1 are off.
+  - Values: n = 7 gives c = 9, x 42-86. n = 8 gives c = 8, x 37-86. n = 9 gives c = 8, x 37-91.
+- `VBAND(m)`: `SPEEDBAND(5, w, e)` for `m` = `"RX"` and `SPEEDBAND(6, w, e)` for `m` = `"TX"`. `w` and `e` are the
+  numbers of `VHDR` in the same frame. So the band text is the speed field of the header, a space and `WPM`.
+- `NOBAND(m)`: `BODYOFF(5,5)` for `"RX"` and `BODYOFF(6,6)` for `"TX"`.
+- `VRX(s, f)`: `RX Speed` s, `RX Eff. Speed` f, `VCFG`, `VCHARS FULL`, then `enter` on `Start` at t = 0.
+- `VTX(s, f)`: `TX Speed` s, `TX Eff. Speed` f, `VCFG`, `VMODE TX`, `VCHARS FULL`, then `enter` on `Start` at t = 0.
+- `BANDSAME`: the band row has the same bytes as in the frame before the event.
+
+| ID | Setup / action | Expected result |
+| --- | --- | --- |
+| V-255 | `VRX(50, 10)`, `RX Attempts` 3, `VLEN(4)`, `VVARY OFF` before `Start`. A narrowing tap and a pick in item 1. Then a wrong answer. After the retry, a long `enter`. Then two more wrong answers (the answer state). A long `enter` there. Then `E` at w. | At 0: `VHDR("RX",1)`, `VBAND("RX")`, `STATUS()`, `BODYOFF(2,4)`, `KEYS` of the whole set, `DIRTY(0,1,2,3,4,5,6,7)`. At 1000: the slots and the block, `BANDSAME`, `DIRTY(3,4,7)`. Narrowing tap: `DIRTY(7)`. Pick: `DIRTY(3,4,7)`. Wrong answer: `STATUS("Wrong")`, `BANDSAME`, `DIRTY(1,3,4,7)`. Retry moment: `STATUS("Try 2 of 3")`, `BANDSAME`, `DIRTY(1,3,4,7)`. Long `enter`: replay, `DIRTY()`. Third wrong answer: `STATUS("Wrong. The answer is:")`, `KEYS("","","","Next")`, `BANDSAME`, `DIRTY(1,3,4,7)`. Long `enter`: `DIRTY()`. At w: `VHDR("RX",2)`, `VBAND("RX")` with the pair of item 2, `STATUS()`, `BODYOFF(1,4)`, top labels, `DIRTY(0,1,3,4,5,7)`. From 0 to w, every frame has the band of item 1, equal to the header pair. (UX-101, UX-103, UX-105) |
+| V-256 | `VRX(40, 40)`, `RX Attempts` `Unlimited`. Item 1: four wrong answers, then a long `next` in Item. `E`. Item 2: one wrong answer, then a long `next` in the `Wrong` result. `E`. | Item 1: `STATUS("Try 5")` after the fourth retry. The skip: `STATUS("Skipped. The answer is:")`, `KEYS("","","","Next")`, `DIRTY(1,3,4,7)`. From the first frame of item 1 to the `E` tap, the band does not change and page 5 is never dirty. The `E` tap: page 5 dirty, the band of item 2. Item 2: the same rule. The band text equals the header pair in every frame. (UX-103, UX-105) |
+| V-257 | Run 1: `VRX(50, 50)`, a seed that gives 50 WPM to item 20, as V-250. Items 1-19 right. Item 20: three wrong answers, then `E`. Run 2: the same seed. All 20 items right. | Run 1: the answer state of item 20 has `KEYS("","","","Finish")` and `SPEEDBAND(5,50,50)`: `TEXT(5,8,"50/50 WPM",inv)`, band x 37-91. At `E`: the free end screen of V-250 with `TEXT(2,7,"Score 19/20")`, `BODYOFF(3,6)`, `OKBTN`. Row 5 is all off. `DIRTY(0,1,2,3,4,5,6,7)`. Run 2: the end screen comes after the last `Correct`, row 5 is all off, and page 5 is dirty. The end screen equals the end screen of V-250 bit for bit. (UX-103, UX-100, C-22) |
+| V-258 | Run 1: `VTX(40, 10)`, `TX Attempts` 3, `Show CW Code` `On`, `TX Char Marker` `On`, `VLEN(4)`, `VVARY OFF`. A DIT in the start pause. Item 1: one correct character, then a wrong character (attempt 1). After the retry: one correct character, then a pause too long (attempt 2). After the retry: a wrong character at the first position (attempt 3). Run 2: `VTX(20, 20)`, `Show CW Code` `On`. In Item, key 14 elements of one character. One OVERFLOW event. | Run 1. At 0: `VHDR("TX",1)`, `VBAND("TX")`, `STATUS()`, `BODYOFF(1,5)`, `BODYOFF(7,7)`, `DIRTY(0,1,2,3,4,5,6,7)`. The DIT in the start pause: dropped, `DIRTY()`. At 1000: the item and `BAR` under the first character, `DIRTY(3,4)`. First element: `DIRTY(7)`. Correct character: `DIRTY(3,4)`. Wrong character: `STATUS("Wrong: <text>")`, `DIRTY(1,3,4)`. Retry moment: `STATUS("Try 2 of 3")`, `BODYOFF(7,7)`, `DIRTY(1,3,4,7)`. Pause too long: `STATUS("Wrong: pause too long")`, `DIRTY(1,3,4)`. Third wrong attempt: `CODE` of the expected character in row 5, `DIRTY(1,3,4,5)`. At the GAP 2500 ms later: `VHDR("TX",2)`, `VBAND("TX")` of item 2, `BODYOFF(1,5)`, `BODYOFF(7,7)`, `DIRTY(0,1,3,4,5,6,7)`, one `keyer_start()` with the `w` of item 2. In every frame of item 1, `BANDSAME` and the band equals the header pair. Run 2: the marks stop at 12 (`TX_CODE_MAX_MARKS`). No keyer event writes row 6: page 6 is never dirty between two GAP steps. (UX-101, UX-103, UX-105) |
+| V-259 | The rule of UX-104 in each case. Checked values: `Show CW Code` `On` or `Off`, `TX Char Marker` `On` or `Off`, `TX Attempts` `3` or `Unlimited`. Each of the 8 combinations is a new run of `VTX(30, 30)` with `VLEN(4)` and `VVARY OFF`. Each case uses its own item. Case (a): the third wrong attempt is a wrong character at the third position (`3` only). Case (b): the third wrong attempt is a pause too long after two correct characters (`3` only). Case (c): a long `next` in Item before a correct character. Case (d): a long `next` in Item after two correct characters. Case (e): a long `next` in a `Wrong: <character>` result. Case (f): a long `next` in a `Wrong: pause too long` result. Reference frame: the same item and actions under the rules of sections 5.13.5, 5.14 and 5.20.4, without the band. | In each case and each combination: row 5 shows `CODE` of the reference character of section 5.14 or 5.20.4, at the centered x of section 5.13.3. Rows 1-5 and 7 equal the reference frame. Row 6 is `VBAND("TX")` with `BANDSAME`. The step gives `DIRTY(1,3,4,5)`: page 6 stays clean. Row 7 follows `Show CW Code`. The bar follows `TX Char Marker` (section 5.13.5). After `TRAINING_FAILED_MS` (2500 ms): `BODYOFF(5,5)`, page 6 dirty, the band of the next item. (UX-104, AC-T83) |
+| V-260 | Pair equality and the text widths. Each line is a new run, in RX and in TX: (1) speed 5, eff. speed 5. (2) speed 23, eff. speed 23, a seed with `w` = 23 for item 1. (3) speed 50, eff. speed 10, a seed with `w` = 50 for item 1. (4) speed 50, eff. speed 50, a seed with `w` = 50 for item 1. (5) speed 23, eff. speed 5, a seed with `w` = 23 for item 1. | (1) Every item: `SPEEDBAND(r,5,5)`, `TEXT(r,9,"5/5 WPM",inv)`, band x 42-86. (2) Item 1: `TEXT(r,8,"23/23 WPM",inv)`, band x 37-91. (3) Item 1: `TEXT(r,8,"50/10 WPM",inv)`, band x 37-91. (4) Item 1: `TEXT(r,8,"50/50 WPM",inv)`, band x 37-91. (5) Item 1: `TEXT(r,8,"23/5 WPM",inv)`, band x 37-86. In every run and every frame, the band text equals the header speed field followed by ` WPM`. `r` = 5 in RX and 6 in TX. Only ASCII 0x20-0x7E. (UX-102, D-T139) |
+| V-261 | Width change and the same pair. In RX and in TX: speed 10, eff. speed 10. Pick a seed with these item speeds in the reference model: `w` = 10 for item 1, and a `w` below 10 for item 2. Two items k and k + 1 in a row have the same `w`. | GAP before item 2: `SPEEDBAND(r,w,w)` with n = 7: the pixels x 37-41 and x 87-91 of row r are off. No pixel of the 9-cell band stays. GAP before item k + 1: the band row has the same bytes as before, and the band page is dirty (UX-105, the same-pair rule). (UX-101, UX-105) |
+| V-262 | Koch and Callsigns sessions draw no band. Runs: the Koch Receiving setup of V-90, the Koch Sending setup of V-110, a Callsigns RX session and a Callsigns TX session (section 9.9). In each run: Item, a wrong result, a retry, the answer state or the failed result, a skip, the blank moment and the end screen. | Every frame: `NOBAND` of the mode. RX row 5 and TX row 6 stay off in every state. The frames and the dirty pages are bit-identical to the baseline goldens. The Vary Speed configuration screen and the free end screen also stay bit-identical. (D-T137, AC-T84) |
+| V-263 | Whole-screen render, for RX and TX in a Vary Speed session. States: the start pause, Item, a `Wrong` result, the retry, the RX answer state, the TX failed result, the skip result, the blank moment. In each state, clear the framebuffer and call the render of the mode. | The frame after the render equals the frame after the step, the band page included. Two exceptions come from the baseline, not from the band (`training_spec.md` D-T154): pages 3 and 4 in the RX blank moment (the render draws the last answer), and row 7 in TX with `Show CW Code` `On` (the render draws no keyed marks). The session start through `free_training.c` gives the same frame as V-255 and V-258 at 0. (C-16, C-21) |
+| V-264 | Ranges of the band. Render the band for every possible pair, `w` 5 to 50 and `e` 5 to `w`, in rows 5 and 6. | Each band uses only x 37-91 and only its own row. No pixel at x 0, 1 or 127. Each text has 7 to 9 cells and no cut. RX row 5 never writes y 55 (the key bars). (UX-101, UX-102) |
+
+Updated vectors of section 9.10 (UX-103): V-247, V-248 and V-249 now show the band. Their changes are in their rows.
+V-252 does not change: `FTLIST2` checks `BODYOFF(3,7)`, so the band is gone after the leave.
+
+### 9.12 Default `Length` tests (section 5.22.2, U-59)
+
+These tests use the probes and the notation of sections 9, 9.4, 9.9 and 9.10. The rule is `training_spec.md` D-T155
+(user decision 2026-11-13). V-243 has more first-opening values. The vectors and the dirty pages are binding for T24
+and Q15 (`training_spec.md` 27.5).
+
+The other vectors of sections 9.10 and 9.11 do not change. Except V-243, they check `Length` only at index 0 and 14,
+and at no character level from index 15 to 61. V-246 opens index 24, a character level, but with Content Type
+`Callsigns`, so `Length` shows `-` there. V-242 keeps its values: index 14 and index 0 do not change.
+
+| ID | Setup / action | Expected result |
+| --- | --- | --- |
+| V-265 | The user report (`training_spec.md` AC-T89 (1) and (2)). `Max Word Length` 8. Each run starts in a new test process. Run 1: `EARN(RX, 29)`, TX index 30 at `TX Speed`. `VCFG`. `next` (focus `Mode`), `enter`, `next`, `prev`, `enter`, `prev`. Run 2: `EARN(RX, 0)`, TX index 30 at `TX Speed`. The same steps. | Run 1. Opening: `VCFGV("RX","Learned L30","Random","6","On",START)`. Mode `next`: `TEXT(1,21,"TX",inv)`, `CROW(2,"Chars","Learned L31",false)` and `CROW(4,"Length","6",false)` in the same frame, `DIRTY(1,2)`. Index 30 is a character level. Its length level is 29, with word length 6. Row 4 keeps its bytes, so page 4 stays clean. `prev`: `TEXT(1,21,"RX",inv)`, `Learned L30` and `Length` `6`, `DIRTY(1,2)`. `enter`: `DIRTY(1)`. Run 2. Opening: `VCFGV("RX","Learned L1","Random","3","On",START)`. Mode `next`: `TX`, `Learned L31` and `Length` `6` in the same frame, `DIRTY(1,2,4)`. `prev`: `RX`, `Learned L1` and `Length` `3`, `DIRTY(1,2,4)`. `enter`: `DIRTY(1)`. The D-T108 rule gives `3` at index 30, so a firmware with that rule fails both runs. (UX-96, D-T155, D-T156, `training_spec.md` AC-T89) |
 
 ## 10. Durable decisions
 
@@ -4153,7 +5122,7 @@ Notation:
 | UX-80 | UX-82 changes the Item rule: with `Off`, the bar shows under the first character until the first correct character of the attempt, so also at the item start and after a retry. User decision (plan 2026-11-03, sections 5.11.2, 5.13.5, 5.14, 5.20.4). With `TX Char Marker` = `Off`, Sending shows no bar in Item: at the start of a word item, after each correct character and after a retry. A result with a wrong check shows the bar for both values, at the same place as with `On`. After a wrong character, the bar is under the wrong position. After `Wrong: pause too long`, it is under the next character. The third wrong attempt uses the same two rules. After a skip, the bar is under the reference character (UX-78). The bar appears in the redraw of the status text and goes off at the retry moment. A `Correct` result and a character item show no bar. Row 5, row 7, the status texts, Receiving and the start screen do not change. The mode reads the setting once at the mode start (UX-49). | The user practises keeping the place in a word with no help, as on the air. After an error, the user must see which character failed, so the bar comes back where the help is needed. One place rule for both values keeps one rule to learn and one result branch in the code. | No bar also in the result (the user does not see which character failed, and the user chose the bar). The bar after a correct character for a short time (a timed hint is the help that `Off` removes). An inverted glyph for the failed character (a new mark, and the bar already means "this character"). Live change during a session (UX-49 reads settings once). |
 | UX-81 | Sections 5.1, 5.5, 5.19. The Training list has 5 items: `RX Attempts`, `TX Attempts`, `Max Word Length`, `Show CW Code`, `TX Char Marker`. 5 items fit the window of 7 rows, so the list does not scroll and shows no `i/n` mark (UX-72). Rows 1-5 show the items, rows 6-7 stay blank. A cursor step changes the pixels of only the two row pages. The title stays `Settings > Training` (19 characters). If a later change gives the list 8 or more items, the title needs 19 + 1 + `len(i/n)` columns: 23 for `8/8`, so it fits with no cut. | Same rule as every short list (UX-72). The new item is last, so the earlier items keep their rows, and a user who knows the list finds them at the same place. | A scroll mark on a list that shows everything (UX-72 rejects it). `TX Char Marker` next to `TX Attempts` (the user chose the last place). |
 | UX-82 | User decision 2026-11-04 after a device test (sections 5.11.2, 5.13.1, 5.13.5, 5.14, 5.19, 5.20.4). Refines UX-80. With `TX Char Marker` = `Off`, Sending shows the bar under the first character of a word item while the attempt has no correct character yet (Item, empty answer). This covers the start of every word item and every retry after a wrong result: the retry moment moves the bar to the first character for both values. The check of the first correct character of the attempt turns the bar off. Then the bar stays off for the rest of the attempt, as in UX-80. The elements of the first character and a WORD_GAP before it do not turn the bar off. A wrong check at the first character keeps the bar where it is. `On`, the result rules of UX-80 (the bar under the failed character after a wrong check, no bar after `Correct`), character items, Receiving and the start screen do not change. | User feedback, verbatim: "At least for me not really clear when I can start my retry of wrong sending, moving the char indicator to the first char was totally clear for me. I suggest to always show the indicator for the first char." With UX-80, the retry changed only the status text and row 7, and with `Show CW Code` = `Off` only the status text, in row 1, away from the item. The bar move to the first character is a change at the place where the user looks, and it is the same cue as with `On`. So both values share one start screen and one retry screen. The bar under the first character gives no help inside the word: every attempt starts with the first character. So `Off` keeps its purpose after the first character. | No bar at the retry (UX-80: the user did not see when the retry starts). The bar for a fixed time after the retry, then off (a timed cue that the user can miss, and one more timer). A flash of the item line or a tone at the retry (a new signal, and a tone mixes with the sidetone). `Try 2 of 3` as the only cue (the user found it not clear). The bar off at the first element instead of the first correct check (a wrong first character then brings the bar back at the same place: a flicker). |
-| UX-83 | User decision (plan 2026-11-03, `training_spec.md` D-T74, D-T96, sections 5.16.6, 5.21.1). Main menu order: `Receiving`, `Sending`, `Free Training`, `Free Input`, `Settings`, `About` in rows 1-6. Row 7 is blank, and there is no `i/n` mark. `Free Training` is a submenu with `>` and no level. Its list has the title `Free Training` and one mode item, `Callsigns`, with no marker and no level. `menu/back` in the list opens the main menu with the cursor on `Free Training`. | The `>` marker means "opens a list" (UX-61). The program name is the item label, so a later program is one more row. Six items fit the 7 rows with no scroll. | `Callsigns` in the main menu (no room for later programs, user decision). A level on `Callsigns` (a free session has no level, D-T96). A path title such as `CW Trainer > Free Training` (26 characters do not fit, and the path rule is for Settings). |
+| UX-83 | UX-92 adds `Vary Speed` as the second item of the Free Training list. User decision (plan 2026-11-03, `training_spec.md` D-T74, D-T96, sections 5.16.6, 5.21.1). Main menu order: `Receiving`, `Sending`, `Free Training`, `Free Input`, `Settings`, `About` in rows 1-6. Row 7 is blank, and there is no `i/n` mark. `Free Training` is a submenu with `>` and no level. Its list has the title `Free Training` and one mode item, `Callsigns`, with no marker and no level. `menu/back` in the list opens the main menu with the cursor on `Free Training`. | The `>` marker means "opens a list" (UX-61). The program name is the item label, so a later program is one more row. Six items fit the 7 rows with no scroll. | `Callsigns` in the main menu (no room for later programs, user decision). A level on `Callsigns` (a free session has no level, D-T96). A path title such as `CW Trainer > Free Training` (26 characters do not fit, and the path rule is for Settings). |
 | UX-84 | Configuration screen layout and focus (U-38, section 5.21.2). Title `Callsigns`. Row 1 `Mode`, row 2 `Chars`. Rows 3-6 blank, or the message in rows 4-5. Row 7 `Start` with the band of the training start screen (x 47-81). The focus has three places: `Mode`, `Chars` and `Start`. There is one band. `prev` and `next` move the focus. A press wraps, a repeat does not. Each opening puts the focus on `Start` with edit mode off. | The most frequent task is a new session with the kept values. From the end screen, it takes `enter` and `enter`. The values change rarely and are one press away: `next` wraps to `Mode`, and `prev` goes to `Chars`. The rows look and act as Settings rows, and `Start` is the button of the training start screen. So the user knows both. | Focus on `Mode` at each opening, as a list does (three presses to start). `Start` as a third row in row 3 (it reads as a setting). A start with a long `enter` (tap mode is off, so `enter` has no long event). |
 | UX-85 | User decision (plan 2026-11-03): the rows act as the choice rows of Settings (U-38, section 5.21.2). `enter` on a row starts edit mode (UX-4). `prev` and `next` step the value and stop at the limits, with no wrap. The new value is in RAM at once. `enter` or `menu/back` ends edit mode and keeps the value. `enter` (or the tip) on `Start` starts a session at the press, or shows the message of UX-87. A `menu/back` press in browse mode opens the Free Training list. | One grammar for every choice in the device. The press acts at once, as on the training start screen (UX-55). | `prev` and `next` change the value with no edit mode (a focus step and a value step then look alike). A `menu/back` in edit mode that leaves the screen (Settings keeps the user in the list). |
 | UX-86 | `Chars` shows the level (U-40, section 5.21.2). Learned shows as `Learned L<n>`. `n` is the shown level of the mode of row 1, at the speed of that mode. Full shows as `Full`. fw 14. A Mode step changes the level in the same redraw. | The user knows levels from the main menu, the start screen and the header. The learned count shows nowhere else. The message of UX-87 names a level (`L25`), so the user compares two levels on one screen. The level follows Mode at once, so the user sees that RX and TX have their own levels. | The learned count `Learned 18` (a number the user does not know, and `18` can read as a level). No level (the user cannot see why a start blocks). A read-only row `Level L12` (it looks like a row that the focus can reach). |
@@ -4161,7 +5130,21 @@ Notation:
 | UX-88 | Header of a free session (U-41, section 5.21.4). `Callsigns` in columns 9-17 in place of `L<level>`. The item field is `<i>/20`. The worst case `RX 50/50 Callsigns  20/20` has 25 cells and 2 blank cells before the item. | The full program name fits, so no short form is necessary. The header tells the user that this is not a Koch session and that no level is at stake. | `CS` or `Calls` (new short forms). `FT` (unclear). The level of the mode (the session trains no level). |
 | UX-89 | Free end screen (U-42, section 5.21.5). The frame of UX-68: the header with `20/20`, row 2 `Score <c>/20` from column 7, rows 1 and 3-6 blank, row 7 `OK` (band x 52-71). No pass or fail text. No `Not saved`. | User decision: the score with no pass or fail. The frame and the button of the Koch end screen, so the user knows them. A blank row 3 adds no string. | A row 3 text such as `Level not changed` (the same text after each session, and the header already says `Callsigns`). A percent value (a new format). A `Start` band (no session starts at this press). |
 | UX-90 | `menu/back` on the free end screen (U-43, section 5.21.5): the Free Training list, cursor on `Callsigns`. `enter` (or the tip) opens the configuration screen. Long events, `prev`, `next` and the ring do nothing. | The Koch end screen works the same way (UX-69). `enter` means "again" and opens the screen before the session. `menu/back` leaves the mode to the list that holds it. Two buttons give two different results. The long `menu/back` has the same target (D-T97). | `menu/back` to the configuration screen (the same result as `enter`, and the user needs a second press to leave). |
-| UX-91 | Redraw budget of the configuration screen (U-38, section 5.21.6). The byte rule of UX-70. A step can redraw only the rows that it changes, but the frame must equal a whole-screen draw of the new state. A focus step changes 2 pages. A value step changes 1 to 4 pages. An opening changes pages 0, 1, 2 and 7. A press with no effect changes no page. | The rule needs no page list in the code. A step stays short during the 80 ms repeat. | Pages marked by hand (rejected in UX-70). |
+| UX-91 | C-1 of section 5.21.7 and UX-99 correct the byte rule: a clear and a new draw of the same pixels make a page dirty (`training_spec.md` D-T103 (1)). The vectors do not change. Redraw budget of the configuration screen (U-38, section 5.21.6). The byte rule of UX-70. A step can redraw only the rows that it changes, but the frame must equal a whole-screen draw of the new state. A focus step changes 2 pages. A value step changes 1 to 4 pages. An opening changes pages 0, 1, 2 and 7. A press with no effect changes no page. | The rule needs no page list in the code. A step stays short during the 80 ms repeat. | Pages marked by hand (rejected in UX-70). |
+| UX-92 | User decision (2026-11-11, `training_spec.md` D-T106, U-45, section 5.22.1). The Free Training list has 2 items: `Callsigns` in row 1 and `Vary Speed` in row 2. Both are mode items with no marker and no level. No `i/n` mark. The list opens with the cursor on `Callsigns`. A press moves the cursor and wraps. A repeat stops at the first or the last item. A leave from a program shows the list with the cursor on that program. | The list rules of section 5.2 and 6.3 apply with no change, so the user knows them. The cursor on the program that the user left makes "again with other values" one `enter` away. | A `>` on the items (the `>` means "opens a list", UX-61). The cursor always on `Callsigns` at a return (one more press after each Vary Speed session). |
+| UX-93 | Vary Speed configuration screen (U-46, section 5.22.2). Title `Vary Speed`. Rows 1-5: `Mode` (fw 2), `Chars` (fw 14), `Content Type` (fw 9), `Length` (fw 1), `Vary Length` (fw 3), in the order of D-T107. Row 6 blank, row 7 `Start` with the band of the training start screen (x 47-81). Six focus places. With Content Type `Callsigns`, four places: `Mode`, `Chars`, `Content Type`, `Start`. A press wraps, a repeat stops at `Mode` or `Start`. Each opening puts the focus on `Start` with edit mode off and no message. | The layout of Callsigns with three more rows, so the user knows the screen. Rows 1-2 are equal on both screens. `Start` stays in row 7. From the end screen, a new session is `enter` and `enter`, as in Callsigns. All rows fit in rows 1-5 with no scroll. | A scrolled list of rows (a hidden row and a scroll mark on a mode screen). `Start` in row 6 (the band of the start screen is in row 7). The focus on `Mode` at each opening (UX-84). |
+| UX-94 | Rows that the content type does not use (U-46, section 5.22.2, D-T109). With Content Type `Callsigns`, `Length` and `Vary Length` keep their label in normal video. They show `-` in column 22 (x 112-116, ink x 112-115 in y `8r + 4`). The focus skips them. The stored values stay. `-` is not a value of the edit order. | The rows keep their place, so the screen does not jump at a `Content Type` step. `-` says "not used" with one cell and no new word. The skip makes the rows unreachable, so `-` never looks like a value to edit. | A blank value (looks like a draw fault). `Off` (reads as a real value of `Vary Length`). `n/a` (a new lower-case text). Rows that go away (the rows below move, and `Start` moves). |
+| UX-95 | `Content Type` row (U-46, D-T124, section 5.22.3): the only exception of the fit rule of section 5.3. Browse mode as every row: label in cells 0-11, value right-aligned to column 22. Edit mode: the markers and the band of fw 8. `<` in column 13 (x 67-71), band x 66-127, y 25-31, gap line y 24 off for x 66-127. The pixels x 62-65 in y 24-31 stay off. The value keeps fw 9: `Callsigns` in cells 14-22, `Random` in cells 17-22. `<` (only with `Callsigns`) stands next to the value with 1 px of band between their ink. | The fit rule keeps the label apart from the band. Here it keeps 5 px of blank between the label ink (x 60) and the band (x 66). The cost moves to the marker, which is inside the band and shows only for one value. `<C` reads as a marker before a word. The label is a user decision (Q-T4). | The standard fw 9 field: band from x 61, which touches the `e` of `Type` (the label and the band merge). A band from x 62 with `<` in column 12: 1 px between the label and the band. A shorter label such as `Content` or `Items` (a user decision, Q-T4). A short value such as `Calls` (a new short form). |
+| UX-96 | Value controls of the Vary Speed screen (U-46, section 5.22.2, FT-16). The rows act as the choice rows of Callsigns (UX-85). `Length` steps by 1 in 3..8. `Vary Length` steps `On`, `Off`. No wrap. The markers follow UX-4. A `Mode` step redraws the `Mode` value, the level of `Learned L<n>` (Learned) and `Length` (`Random`) in one frame. `Length` gets the default of the new mode (section 5.22.2, D-T155). A `Content Type` step redraws rows 4 and 5 in the same frame. | One grammar for every choice in the device. The user sees each effect of a step in the frame of the step, so a changed `Length` is never a surprise later. | A `Length` that keeps the user value at a `Mode` step (the user decision D-T108). A wrap from `8` to `3` (values never wrap, UX-13). |
+| UX-97 | "No digit learned" message on the Vary Speed screen (U-47, section 5.22.4). The two lines of UX-87 with no change, in rows 4 and 5, in place of the `Length` and `Vary Length` rows. It shows only with Content Type `Callsigns`. Then those rows show only `-` and are not focus places. A value step of `Mode`, `Chars` or `Content Type`, or an exit, clears it. Then the rows show again. A focus step and edit mode keep it. No sound. | The same rows and text as in Callsigns. The message hides only rows with no information and no focus. It stays next to the three rows that can remove its reason. | Row 6 only (one line, and the text keeps two lines). A message screen with `OK` (rejected in UX-87). Rows 1-2 (they hide the values that the user must change). A shorter text (fixed by the user decision). |
+| UX-98 | Header of a Vary Speed session (U-48, section 5.22.5). `Vary Speed` in columns 9-18 in place of `L<level>`. The speed field from column 3 shows `<w>/<e>`: the item speed and min(effective speed setting, item speed), 3 to 5 cells. The item field `<i>/20` ends in column 24. Between the name and the item: 1 blank cell at `10/20` to `20/20`, 2 at `1/20` to `9/20`. The longest header `RX 50/50 Vary Speed 20/20` has 25 cells. The pair changes at the start of each pause, with the item number. | The program name keeps the place of Callsigns and the level, so the user finds it at the same place. A change of the speed field width does not move the program column. The pair is the speed that the user hears. 25 columns with the fixed name and item column give 1 blank cell at most. | The program name directly after the speed field (it moves from item to item). A short form `VarySpeed` or `Vary Spd` (the user fixed `Vary Speed`). The speed setting in place of the item speed (not the speed that plays). |
+| UX-99 | Redraw budget of the Vary Speed screen (U-49, section 5.22.7). The table of 5.22.7 is binding. A page that a step changes stays dirty. A later write of the step that gives the old byte back does not clean it (`training_spec.md` D-T103 (1)). So a step writes the parts with no change with their final pixels only, with no clear. Only the rows that gain or lose the focus are cleared. An opening changes pages 0-5 and 7. A step changes at most 4 pages. | The page list follows from the pixels, with no page list in the code. A step stays short during the 80 ms repeat. The same rule as Callsigns (UX-91, C-1). | A full clear and redraw at each step (all content pages dirty). Pages marked by hand (rejected in UX-70). |
+| UX-100 | Free end screen and leave of Vary Speed (U-50, D-T117, section 5.22.6). The free end screen of UX-89 with the header of the session (the pair of item 20, `20/20`). `enter` or the tip opens the Vary Speed screen with the same values, focus on `Start`. `Length` keeps its value. `menu/back` opens the Free Training list with the cursor on `Vary Speed`. A long `menu/back` in every state does the same. | The end screen and its buttons equal those of Callsigns (UX-90), so the user knows them. | A level or a speed summary on the end screen (new strings, and the user decision is the score only). |
+| UX-101 | Place, video and shape of the speed band (U-51, U-52, section 5.22.9.1, 5.22.9.2). Only in Vary Speed sessions. Receiving: row 5, band y 41-47, gap line y 40 off. Sending: row 6, band y 49-55, gap line y 48 off. Inverted video. The band is the text plus one blank cell on each side, centered: cells c - 1 to c + n, x 5c - 3 to 5c + 5n + 6 (x 42-86, 37-86 or 37-91). The band is an information area like the header, not a highlight band. So UX-2 (one highlight band, the focus) and the frame of section 5.11 (no highlight band) still hold. Frame exceptions: Receiving row 5 and Sending row 6 hold the band. | Receiving row 5 is the only free one-page row under the item. Page 6 has the key bars at y 55. Sending row 6 is never used, so the band never moves or hides there. A value with a unit, no input and no place in row 7 keep it apart from the `Start` and `OK` buttons. The shape follows the text, so the margins stay equal, and one band rule serves all training bands. | Row 6 in both modes (covers or touches the key bars). Row 5 in both modes (Sending row 5 holds the answer code). A full-width band (looks like a selected list row, too heavy). A fixed width of 11 cells (unequal margins). Two pages with the 8 x 16 font (D-T140: one page). |
+| UX-102 | Text of the speed band (U-53, section 5.22.9.2). `<w>/<e> WPM`, the numbers of the header speed field, both always, no leading zeros. 5 x 8 font. Centered: column floor((25 - n) / 2). n = 7, 8 or 9. The longest text is `50/50 WPM`. ` WPM` is a `MEM_CODE` constant. | The form `<a>/<b>` also shows the item number and the score. `WPM` tells at a glance that the numbers are speeds, and a value with a unit does not look like a command. The row has room. | The pair only (reads as an item count). `wpm` (section 4.3 uses `WPM`). `Speed 23/23` (longer, and the users know WPM). |
+| UX-103 | Visibility of the speed band (U-54, section 5.22.9.3). Shown from the session start to the end of the last result, in every state of RX and TX. No setting changes it: not the attempts, `Show CW Code`, `TX Char Marker` or the content values. It always shows the header pair. The pair changes only at the start of a pause, in the same redraw as the header. Not on the free end screen, which does not change (UX-100). Koch and Callsigns sessions show no band. | The user sees the new speed for the whole pause, before the item. The user can link each result to its speed. The end screen has no next item, and its only highlight is `OK`. | Hide the band in the results (the user loses the speed of a failure). The band on the free end screen (a second inverted band next to the focus `OK`). |
+| UX-104 | Sending answer-state rule (U-55, D-T141, section 5.22.9.4). In a Vary Speed Sending session, the band is in row 6 in every state. Row 5 keeps the answer code at the place of section 5.13.3 in the failed result and the skip result. This holds in every case: the third wrong attempt by a wrong character or a pause, and a skip in Item or in a `Wrong` result. It holds for each value of `Show CW Code`, `TX Char Marker` and `TX Attempts`. Nothing moves and nothing hides. These steps do not write row 6. | Two fixed places for the whole session. The code stays at its Koch and Callsigns place, right under its character. The speed stays visible during a failure. No page transfer added. | The band in row 5 that hides in the answer state. The band in row 5 that moves to row 6. The code moves to row 6 in Vary Speed only. The band in row 6 in both modes. The band above the item. |
+| UX-105 | Redraw budget and transfer of the speed band (U-56, U-57, sections 5.22.9.5, 5.22.9.6). The band is drawn only at the session start, at the GAP step and in a whole-screen render. No other step writes the band row. The band adds its page only at the session start (Sending only: page 6), at the GAP step (page 5 or 6) and at END (page 5 or 6). At the GAP step the band page is dirty also with the same pair as before. The steps of UX-104 add no page. The table of 5.22.9.5 is binding. D-66 measures the GAP step against the 100 ms limit. | Only the pair change needs the band redraw. A same-pair check needs a stored copy, and the xdata target is +0 B. One more page in a pause of 300 ms or 500 ms. The draw ends before the flush, so the glass shows no change. END must remove the band because the end screen does not change. | A stored copy of the old pair to keep the page clean (1 B xdata and more flash for no visible gain). A band redraw at every step (a page at each step, against D-T144). |
 
 ## 11. Device checks (unverified until the user tests on the device)
 
@@ -4226,6 +5209,15 @@ Notation:
 | D-57 | Free session header and end screen (UX-88, UX-89). RX and TX sessions at 20/20 and 50/50 WPM. | `Callsigns` and the item number read as two fields, also at `12/20` with 2 blank cells. The end screen with only the score does not look like an error. |
 | D-58 | Response time on the configuration screen (UX-91, D-6). Hold `next` from `Mode` in browse mode. Step `Mode` in edit mode with Learned and the message on the screen. | Each change shows within 100 ms after the press event. The repeat steps show at 12.5 per second. |
 | D-59 | Mode and Chars after a power-off (D-T75, F-28). Set Mode TX and Chars Full. Switch the device off and on. Open Callsigns. | The configuration screen shows `RX` and `Learned L<n>`. Host tests cannot show it, because a host power-on keeps the C variables (V-223). |
+| D-60 | Free Training list and the Vary Speed screen on the glass (UX-92 to UX-95). Contrast 32, backlight 8 and 0, 30-60 cm. Open the list, move to `Vary Speed`, open it. Move the focus through all places with `Random` and with `Callsigns`. Edit `Content Type` to `Callsigns` and back. | The user finds `Vary Speed` with no help. The user reads `Content Type` and its value as two parts in browse and in edit mode. In edit mode, the band (from x 66) reads as the edit of the value. `<` before `Callsigns` reads as a marker, not as part of the word. The `-` rows read as "not used". If `<Callsigns` is hard to read, report it to `architector` with Q-T4. |
+| D-61 | Vary Speed header (UX-98). RX and TX sessions at 20/20 and at 50/10. Look at the header in each pause. | `Vary Speed` and `12/20` read as two fields with 1 blank cell. The user sees the new speed pair in the pause before the item. The speed that the user hears matches the header (`training_spec.md` DC-T16). Record whether the user wants a larger gap. |
+| D-62 | The message on the Vary Speed screen (UX-97). Learned at L1, Content Type `Callsigns`, `Start`. Then step `Content Type` to `Random`. | The two lines are readable in rows 4 and 5. The user does not think that the `Length` and `Vary Length` rows are lost. After the step, the rows come back with their values. Record whether the user finds `Random` as a way out with no help. |
+| D-63 | Response time on the Vary Speed screen (UX-99, D-6). Hold `next` from `Mode` in browse mode. Step `Mode` in edit mode with Learned, `Random` and a level that changes the default Length. Step `Content Type` with the message on the screen. | Each change shows within 100 ms after the press event. The repeat steps show at 12.5 per second. |
+| D-64 | Vary Speed values after a power-off (D-T107, FT-13). Set Mode TX, Chars Full, Content Type `Callsigns`, then `Random`, Length 7, Vary Length `Off`. Switch the device off and on. Open Vary Speed. | The screen shows `RX`, `Learned L<n>`, `Random`, the default Length of RX and `On`. Host tests cannot show it, because a host power-on keeps the C variables (V-244). |
+| D-65 | Readability of the speed band (UX-101, UX-102, `training_spec.md` DC-T17). Contrast 32, backlight 8 and 0, 30-60 cm, straight and at an angle. RX and TX Vary Speed sessions at `RX Speed` and `TX Speed` 40, with the effective settings 40 and 10. Word items of 8 characters with `Vary Length` `Off`. Look at the band in each pause and during the items. | The user reads the pair in the band at a glance in each pause. The user tells `5/5 WPM` from `50/50 WPM`, and `50/10 WPM` from `50/50 WPM`. `/` without its top pixel reads as `/`. RX: the user tells the bars of the empty slots and the block from the band, with one off pixel row between them. TX: the answer code in row 5 and the marks in row 7 read as apart from the band. If the RX gap is too small, record it for `architector`. |
+| D-66 | Pause redraw time with the band (UX-105, U-57, `training_spec.md` DC-T17). Logic analyzer on P2.0 (CS1), P2.2 (A0), P2.3 (SCLK) and P2.4 (SDA). Decode the page address of each transfer. RX and TX Vary Speed sessions at 40/40 and 40/10. Answer an item right. The `Correct` burst marks the check. The pause starts 600 ms (`TRAINING_CORRECT_MS`) after it. Measure two times from the start of the pause: to the last byte of page 0, and to the last byte of the band page (5 in RX, 6 in TX). Both pages are in the GAP burst. Measure 10 pauses in each mode, also pauses with the same pair as the item before. Also measure the session start (8 pages) and the time of one page transfer. TX: key each item at once after it shows. | The header and the band show the new pair within 100 ms of the start of the pause in every measured pause. Record the page transfer time (it gives the missing value of O-1) and the gap between two pages. TX: no item that the user keyed right gives `Wrong` (no lost element). A pause over 100 ms goes to `architector` (AGENTS.md: split the transfer). |
+| D-67 | The speed band in use (UX-101, UX-103, `training_spec.md` R-T28). The user practises one RX and one TX Vary Speed session of 20 items. Then the user answers three questions. (1) Does the band help to track the speed of each item? (2) Does the band look like a button or a selected item? (3) Is `WPM` useful, or is it noise? | (1) yes and (2) no. Record the answer to (3). A "no" to (1) or a "yes" to (2) goes to `architector` and the user. |
+| D-68 | Sending answer state with the band (UX-104). Contrast 32, backlight 8 and 0, 30-60 cm. TX Vary Speed session, `TX Attempts` 3, then `Unlimited`. A third wrong attempt by a wrong character and by a pause. A skip in Item and in a `Wrong` result. Each with `Show CW Code` `On` and `Off` and `TX Char Marker` `On` and `Off`. | The user reads the code in row 5 and the speed in row 6 at once. Nothing moves. The code looks the same as in a Callsigns session. |
 
 ## 12. Open questions
 
@@ -4365,6 +5357,34 @@ section 23, UX-83 to UX-91):
   The free end screen shows only the score. `menu/back` on the end screen opens the Free Training list (U-43). Gate
   G2: the user approves this screen specification before T20 Part B starts.
 
+Resolved by the user on 2026-11-11 (grilling session, `training_spec.md` section 24, UX-92 to UX-100):
+
+- Free Training gets the second program `Vary Speed`, under `Callsigns`. Each item has its own item speed, from 5 WPM
+  to the speed setting of the mode. A replay and a retry keep the speed of the item.
+- The configuration screen has `Mode`, `Chars`, `Content Type` (`Random`, `Callsigns`), `Length` (`3` to `8`) and
+  `Vary Length` (`On`, `Off`), then `Start`. The values stay in RAM until a power-off, separate from Callsigns.
+- With Content Type `Callsigns`, `Length` and `Vary Length` show `-`, and the focus skips them.
+- The default Length comes from the Koch word length of the Mode, at least 3. Each `Mode` step sets it again. The
+  user changed the rule at a character level on 2026-11-13 (below).
+- With Learned and no digit, Callsigns content blocks with the message of Callsigns. Random never blocks.
+- The session, the free end screen and the leave paths are those of Callsigns. The header shows `Vary Speed` and the
+  item speed pair.
+- `ui-ux-embedded-designer` chose the layout, the `-` text, the message place in rows 4 and 5, the header columns
+  and the pixels of the `Content Type` row (UX-95).
+
+Resolved by the user on 2026-11-12 (`training_spec.md` section 26, UX-101 to UX-105):
+
+- A Vary Speed session shows the speed pair a second time, under the item, on a black background. The header keeps
+  its pair. Koch and Callsigns sessions do not change.
+- `ui-ux-embedded-designer` chose the rows (Receiving row 5, Sending row 6), the text `<w>/<e> WPM`, the shape and the
+  rule of the Sending answer state (UX-104).
+
+Resolved by the user on 2026-11-13 (`training_spec.md` section 27, D-T155 to D-T157, U-59):
+
+- At a character level, the default Length of Vary Speed comes from the last word level below that level.
+  `Max Word Length` clamps it, and it is at least 3. L1 and L2 give 3. Word levels and the final word phase do not
+  change. The `Mode` step and power-on rules do not change (section 5.22.2, V-243, V-265).
+
 Resolved by the user after the training specification:
 
 - Q-11: word items and the word keyboard hold no prosign (UX-48, `training_spec.md` D-T4).
@@ -4387,3 +5407,5 @@ when the version has more than 17 characters, and a compile-time check in `menu_
 | --- | --- | --- | --- |
 | Q-5 | The datasheet advises against EEPROM writes at low supply voltage. The board has no documented battery-voltage input. | A save at a low battery can corrupt the record (then F-2 applies). | `architector` |
 | Q-10 | `Show CW Code` has no effect on Free Input. Does the user want the dots and dashes of each character there later? | A second line per character halves the text area. Not in this plan. | user |
+| Q-T4 | `training_spec.md` 24.12: the label `Content Type` breaks the fit rule of section 5.3 for fw 9. Keep it with the layout of UX-95, or use a label of 11 characters or fewer? | Until the user answers, UX-95 holds. A shorter label removes the exception and uses the standard field of fw 9. D-60 gives the user the evidence. | user (through `architector`) |
+| Q-18 | `training_spec.md` D-T144 lets the speed band add a page only at the session start and the GAP step. The END step opens the free end screen, and a long `menu/back` opens the Free Training list. Both must remove the band, so both change the band page (section 5.22.9.5, C-22). | One more page transfer at END and at the leave. Both are screen changes with 7 or 8 pages already. The end screen does not change (UX-100). | Answered by `architector` at gate G3: `training_spec.md` D-T148 allows the band page at END and at the leave. |

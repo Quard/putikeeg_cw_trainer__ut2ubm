@@ -27,6 +27,16 @@
 #define TRAINING_CHAR_WORD_SPACE ' '
 #define TRAINING_FREE_ITEMS 20U /* items of a free session (D-T84) */
 
+#define TRAINING_VARY_WPM_MIN 5U        /* the lowest item speed (D-T113); equal to CW_TIMING_WPM_MIN */
+#define TRAINING_VARY_LENGTH_MIN 3U     /* the shortest Random word (D-T111) */
+#define TRAINING_VARY_LENGTH_MASK 0x0FU /* bits 0-3 of a Random shape: the Length value */
+
+/* Shapes of training_set_vary_speed() (D-T120). */
+#define TRAINING_VARY_OFF 0x00U         /* not a Vary Speed session */
+#define TRAINING_VARY_CALLSIGNS 0x40U   /* Vary Speed with callsign items */
+#define TRAINING_VARY_LENGTH_FLAG 0x80U /* Random: each word gets a length of TRAINING_VARY_LENGTH_MIN..Length */
+/* Every other value: Vary Speed with Random words; bits 0-3 hold Length, bit 7 is the Vary Length flag. */
+
 /* Delays in ms, ui-ux.md sections 5.14 and 6.10 (UX-46). -D can set each one for host tests. */
 #ifndef TRAINING_START_MS
 #define TRAINING_START_MS 1000U
@@ -93,6 +103,20 @@ void training_prepare(uint8_t mode, MEM_XDATA uint8_t wpm, MEM_XDATA uint8_t max
 void training_set_free(uint8_t char_count);
 /** True from training_set_free() to the next training_prepare(). */
 bool training_is_free(void);
+/**
+ * Right after training_set_free(): sets the Vary Speed shape of the next sessions (D-T120). TRAINING_VARY_OFF: the
+ * items of training_set_free() at training_wpm(). TRAINING_VARY_CALLSIGNS: callsign items, each with its own item
+ * speed. Else Random words of the free count, each with its own item speed. training_prepare() sets
+ * TRAINING_VARY_OFF. No phase check.
+ */
+void training_set_vary_speed(uint8_t shape);
+/** True when the shape is not TRAINING_VARY_OFF. */
+bool training_is_vary_speed(void);
+/**
+ * Character speed of the current item. Vary Speed: the item speed, TRAINING_VARY_WPM_MIN..training_wpm(), drawn
+ * when the GAP before the item started. Else training_wpm().
+ */
+uint8_t training_item_wpm(void);
 /**
  * Starts a session at training_selected_level() with the values of training_prepare(). Phase GAP, TRAINING_START_MS.
  * No phase check: the modes call it in SELECT only (D-T46).

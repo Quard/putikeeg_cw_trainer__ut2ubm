@@ -21,7 +21,7 @@ D-T63 to D-T65 (`TX Char Marker` setting, plan `glowing-inventing-horizon.md`, u
 specification published on 2026-11-03, section 17.9. D8 done, review `approved` (D-T66). T18 and Q9 done. Final
 review `approved` on 2026-11-03 after C7 (section 22.8). W9 ready to start. Change request D-T69 and D-T70 (the
 Sending bar under the first character with `TX Char Marker` `Off`, user decision 2026-11-04 after a device test):
-specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. The user answered Q-T1 and Q-T2 (section 20). Section 21
+specification published on 2026-11-04, section 17.10. D9 (UX-82) `approved` after C8 and C9 (D-T71). T19 and Q10 done. Final review `approved` on 2026-11-04 (section 22.9). W10 ready to start. Change request D-T73 to D-T98 (Free Training and the Callsigns program, plan `fluffy-rolling-gadget.md`, user decisions 2026-11-03): specification published on 2026-11-03, section 23. Gate G1 passed on 2026-11-03: the user approved the prefix list and answered Q-T3 (D-T99, section 20). Gate G2 passed on 2026-11-04: the user approved D10 (`ui-ux.md` 5.21, D-T100). T20 and Q11 done. Final review `approved` on 2026-11-04 (section 23.13, D-T104). W11 ready to start. The release notes wait for the version decision. Change request D-T105 to D-T125 (Free Training: the Vary Speed program, user decisions 2026-11-11): specification published on 2026-11-11, section 24. D11, T21 and Q12 done. Final review `approved` on 2026-11-11 (section 24.14). W12 ready to start. Change request D-T129 to D-T135 (one random word builder, and the fair pick for every item pick, user decision 2026-11-12): specification published on 2026-11-12, section 25. Final review `approved` on 2026-11-12 (section 25.9). Change request D-T136 to D-T147 (the speed band under the item in Vary Speed sessions, user request 2026-11-12): scope published on 2026-11-12, section 26. D12 done. Gate G3 passed on 2026-11-12 (D-T148 to D-T152). Final review `approved` on 2026-11-12 (section 26.11). Change request D-T155 to D-T160 (Vary Speed: the default `Length` at a character level comes from the last word level, user decision 2026-11-13): specification published on 2026-11-13, section 27. D13, T24 and Q15 done. Final review `approved` on 2026-11-13 (section 27.9). W14 can start. The user answered Q-T1 and Q-T2 (section 20). Section 21
 reconciles this contract with the final `ui-ux.md` (sections 3.3.1, 5.11-5.15, 6.8-6.10, 9.4, UX-39 to UX-50).
 Readers: `c-embedded-developer`, `qa-embedded`,
 `ui-ux-embedded-designer`, `technical-writer`.
@@ -984,15 +984,18 @@ Reference values for `KOCH_CHAR_COUNT` = 43:
 
 `koch_make_item(level, max_word_len, text)`, with `m = koch_learned_count(level)`:
 
-- CHAR level: `r = rng_below(2)`. For `r == 0` the item is `koch_char(m - 1)`. Else the item is
-  `koch_char(rng_below(m - 1))`. Length 1. So the new character has a share of 1/2, and the older characters share
-  the other half evenly. At `L = 0` this gives K and M with 1/2 each.
+Section 25 (D-T131) changes this section: every pick uses `rng_fair_below()`, and the word level uses the shared
+word builder `koch_make_word()` (D-T130).
+
+- CHAR level: `r = rng_fair_below(2)`. For `r == 0` the item is `koch_char(m - 1)`. Else the item is
+  `koch_char(rng_fair_below(m - 1))`. Length 1. So the new character has a share of exactly 1/2, and the older
+  characters share the other half with exactly equal chance. At `L = 0` this gives K and M with 1/2 each.
 - WORD level: `n = koch_alphabet_count(level)` = `min(m, KOCH_WORD_ALPHABET_MAX)`,
-  `len = koch_word_length(level, max_word_len)`. For each position
-  in order, the character is `koch_char(rng_below(n))`.
+  `len = koch_word_length(level, max_word_len)`. `koch_make_word(n, len, text)`: for each position in order, the
+  character is `koch_char(rng_fair_below(n))`.
 - Then `text[len] = '\0'`. The return value is `len`.
 
-The call order of `rng_below()` is part of the contract, so tests can predict items from a seed.
+The call order of `rng_fair_below()` is part of the contract, so tests can predict items from a seed.
 
 Seeding: `receiving_enter()` and `sending_enter()` call `rng_seed(tick_now())`. Each accepted button event in the
 modes and each keyer DIT or DAH event in Sending calls `rng_mix(tick_now())`. On the selector screens (D-T38), only
@@ -2968,7 +2971,7 @@ they differ. For a Koch session (Receiving or Sending from the main menu), nothi
 | D-T76 | Learned (Q4). Learned is the learned characters of the selected mode at the speed of that mode: `koch_learned_count(progress_level(mode, speed))`, `speed` = `RX Speed` for RX and `TX Speed` for TX. This is the earned level, the level that the start screen of Receiving or Sending preselects. The character count of the set is that count, capped at `KOCH_WORD_ALPHABET_MAX` (40), so no prosign is in the set. Full is `KOCH_WORD_ALPHABET_MAX` (40): all 26 letters, all 10 digits, and `.`, `,`, `/`, `?`. The count is read at the start action. | User decision. The cap matters at level indexes 60 and 61, where the learned count is 42 and 43. |
 | D-T77 | No digit learned blocks the start (Q5). If `callsign_is_possible(count)` returns false, the start action does not start a session. The screen shows a message (text and place: D10, U-39). Mode and Chars do not change. With the prefix list of 23.2, the first digit `0` is Koch character index 17. So Learned blocks the start at each level index below 24 (shown L1 to L24). It allows the start from index 24 (shown L25, learned count 18). Full never blocks. | User decision. One function gives the rule, so the screen and the engine cannot disagree. |
 | D-T78 | Callsign shape (Q6, Q7). A callsign is a prefix, then an area digit, then a suffix of 1 to 3 letters. The suffix length has the weights 1:2:2 (1 letter 20 %, 2 letters 40 %, 3 letters 40 %). Each suffix letter is a letter of the character set with equal chance. A callsign holds only the letters A to Z and the digits 0 to 9. It holds no `/` and no portable form. | User decision. |
-| D-T79 | Prefix pick (Q8). If every character of a prefix is in the character set, the prefix is allowed. The prefix is one of the allowed prefixes of the list, each with equal chance. The pick uses the fair pick of D-T94, not `rng_below()`. | User decision. `rng_below(100)` gives 3 of 256 high-byte values to 56 results and 2 of 256 to 44 results. That is a ratio of 3:2, not an equal chance. |
+| D-T79 | Prefix pick (Q8). If every character of a prefix is in the character set, the prefix is allowed. The prefix is one of the allowed prefixes of the list, each with equal chance. The pick uses the fair pick of D-T94, not `rng_below()`. Since D-T132, the pick is `rng_fair_below()` of `util/rng.h`, with the same results. | User decision. `rng_below(100)` gives 3 of 256 high-byte values to 56 results and 2 of 256 to 44 results. That is a ratio of 3:2, not an equal chance. |
 | D-T80 | Area digit (Q11). The area digit is one of the digits of the character set, each with equal chance. With Full, it is 0 to 9 with equal chance. | User decision. |
 | D-T81 | Own-digit prefixes (Q10). A prefix that holds its own area digit (for example `KH6`) gets no extra digit. The list holds at most 10 such prefixes. Rule of the code table: a prefix of 3 characters holds its own area digit. A prefix of 1 or 2 characters does not. A host test proves that each 3-character entry ends with a digit. | User decision. The length rule needs no flag bit and no mask in the code. A user change of the list that breaks the rule goes to `architector` first. |
 | D-T82 | Length limit (Q11). A callsign has at most 8 characters. With prefixes of at most 3 characters, a callsign has 3 to 6 characters: a 1- or 2-character prefix gives at most 2 + 1 + 3, and a 3-character prefix gives at most 3 + 3. A `_Static_assert` proves `CALLSIGN_LENGTH_MAX <= KOCH_WORD_LEN_MAX`. | User decision. The item buffer (`TRAINING_TEXT_SIZE`, 9 bytes) and the player (`PLAYER_TEXT_MAX`, 8) hold every callsign. |
@@ -2983,7 +2986,7 @@ they differ. For a Koch session (Receiving or Sending from the main menu), nothi
 | D-T91 | `Reset Statistics` does not touch Free Training (Q16). It resets the progress record only, as before. Mode and Chars are not statistics and do not change. | User decision. No code change in `stats` or `progress`. |
 | D-T92 | Prefix list (Q8, Q10). The list holds about 100 prefixes. It holds the most active entities on the air (high log counts in big contests). It holds all Ukrainian prefixes (`UR` to `UZ`, `EM` to `EO`). It holds at most 10 prefixes with their own area digit. It holds no prefix of an entity in political dispute. 23.2 gives the list. Gate G1 passed: the user approved the list as it is (D-T99). If D-T81 still holds, a change of the list after G1 changes only the table content and the test reference. | User decision. The user approved the content at G1. The rule and the format are fixed here. |
 | D-T93 | Engine free state (section 23.4). `training_set_free(char_count)` comes right after `training_prepare()`. It sets the free flag and stores the character count. `training_prepare()` clears the flag. With the flag, `training_start()` sets 20 items, and the GAP to ITEM step calls `callsign_make()`. `training_alphabet_count()` returns the stored count. The finish gives `TRAINING_OUTCOME_FREE` with no progress call. All other engine rules do not change. | `training_prepare()` keeps its signature, so no test of section 15.3 changes. The single parameter comes in a register: no new xdata parameter bytes. A Koch mode entry always calls `training_prepare()`, so the free state cannot leak into a Koch session. |
-| D-T94 | Fair pick (section 23.3). `callsign.c` has a static helper that gives 0..n-1 with exactly equal chance. It reads the high byte of `rng_next()` until the byte is below `n * (255 / n)`, then returns the byte modulo n. All picks of the generator use it, the suffix length steps too. `rng_below()` does not change. | `rng_below()` stays as it is, because its values are part of AC-T3 and of the item tests (section 7). The limit is a multiple of n, so each result gets the same count of byte values. The limit is at least 128, so a pick needs at most 2 reads on average. The RNG passes all 65 535 non-zero states, the high byte 0 is among them, and 0 is below every limit. So the loop always ends. 8-bit `DIV AB` and `MUL AB` only: no library helper. |
+| D-T94 | Fair pick (section 23.3). `callsign.c` has a static helper that gives 0..n-1 with exactly equal chance. It reads the high byte of `rng_next()` until the byte is below `n * (255 / n)`, then returns the byte modulo n. All picks of the generator use it, the suffix length steps too. `rng_below()` does not change. Changed by D-T132: `callsign.c` has no static helper and calls `rng_fair_below()` (D-T119), the same algorithm. | `rng_below()` stays as it is, because its values are part of AC-T3 and of the item tests (section 7). The limit is a multiple of n, so each result gets the same count of byte values. The limit is at least 128, so a pick needs at most 2 reads on average. The RNG passes all 65 535 non-zero states, the high byte 0 is among them, and 0 is below every limit. So the loop always ends. 8-bit `DIV AB` and `MUL AB` only: no library helper. |
 | D-T95 | Free Training mode module (section 23.5). `free_training.c` owns the menu screen `MENU_SCREEN_FREE_TRAINING`, the configuration screen, Mode and Chars. Engine phase IDLE is the configuration screen. The start action calls `receiving_start_free()` or `sending_start_free()`. During GAP, ITEM and RESULT, `free_training.c` passes polls and events to the Receiving or Sending code. In END, `free_training.c` handles the events itself. The free flow never uses phase SELECT for input, `training_select_step()`, `training_reopen_select()` or `training_screen_select_input()`. | `menu.c` knows one screen for the program. Receiving and Sending keep their session code and get only one entry function each. A new prepare at each start lets the user change Mode between sessions. The Koch start screen and its selector never show in a free session. |
 | D-T96 | Main menu levels. `draw_item_row()` in `menu_render.c` shows `L<n>` only for `MENU_MODE_RECEIVING` and `MENU_MODE_SENDING`. The test changes from `target != MENU_MODE_FREE_INPUT` to `target <= MENU_MODE_SENDING`, with the existing compile-time check of D-T41 (0 and 1). The `Free Training` row (a submenu) shows `>`. The `Callsigns` row shows no value. | Without this change, the new mode id shows a level that does not exist. |
 | D-T97 | Long `menu/back`. In every state of Callsigns, a long `menu/back` stops the session and opens the Free Training list with the cursor on `Callsigns`. The states are the configuration screen, the start pause, the item, the result, the blank moment and the end screen. `menu.c` does this as for every mode screen (section 12.1, `ui-ux.md` 6.1). If D10 needs another target, the designer reports to `architector` first. | The existing rule and code apply with no change. The user can always leave with one action. |
@@ -3177,9 +3180,9 @@ Definitions:
 - The prefix list is `static const MEM_CODE char[CALLSIGN_PREFIX_COUNT][CALLSIGN_PREFIX_SIZE]` in the order of 23.2.
   A prefix of 1 or 2 characters has `'\0'` in the unused bytes. `CALLSIGN_PREFIX_COUNT` is private to
   `callsign.c`, and a `_Static_assert` proves that it is at most 255.
-- Fair pick of n (D-T94), a static helper: for n = 0, the result is 0 and the RNG does not step. Else
+- Fair pick of n (D-T94): for n = 0, the result is 0 and the RNG does not step. Else
   `limit = n * (255 / n)` in 8 bits. Read `r = (uint8_t)(rng_next() >> 8)` again until `r < limit`. The result is
-  `r % n`.
+  `r % n`. Since D-T132, the pick is `rng_fair_below(n)` of `util/rng.h`, not a static helper.
 - The k-th allowed item is the item with k allowed items before it, in list order or Koch order.
 
 `callsign_make()` steps, with the RNG order binding (tests can predict each callsign from a seed):
@@ -3200,12 +3203,12 @@ prefixes are all above 0. With the list of 23.2, the result is false for 0 to 17
 
 Rules for the code:
 
-- The module includes `koch/koch.h` and `util/rng.h`. It calls `koch_char()`, `koch_index_of()` and `rng_next()`.
-  It does not call `rng_below()`.
+- The module includes `koch/koch.h` and `util/rng.h`. It calls `koch_char()`, `koch_index_of()` and
+  `rng_fair_below()` (D-T132). It does not call `rng_below()` or `rng_next()`.
 - Memory: at most 6 B xdata for the whole module, parameters included. No `MEM_DATA`, no `MEM_BIT`, no overlay bytes,
   no `bool` from a compare. One layout fits in 6 B. The count takes 1 B, and the `text` parameter takes 2 B. The
-  write position takes 1 B. Two work values, the loop index and the pick, take 1 B each. The fair pick reads and writes the shared
-  work value, so it needs no parameter that must live across the `rng_next()` call. The step order above needs no
+  write position takes 1 B. Two work values, the loop index and the pick, take 1 B each. The fair pick takes the shared work value
+  and its result goes back to it (`callsign_work = rng_fair_below(callsign_work)`, D-T132). The step order above needs no
   byte for the suffix length. Another layout is allowed inside the same limits.
 - Flash: below 1024 B for the module, the 300 B table included (user limit). Target: at most 700 B.
 - Time: about 4,400 loop steps of `koch_index_of()` for the first pass with Full. The estimate at 24 MHz is below 5 ms
@@ -3578,3 +3581,1522 @@ Open, not blocking:
 
 T20 is closed. W11 (`technical-writer`) can start with the scope of 23.10. The release notes entry waits for the
 version decision of the user (proposal: MINOR). Do not commit `firmware/Tests/tools/__pycache__/`.
+
+## 24. Free Training: the Vary Speed program
+
+User decisions 2026-11-11 (grilling session). The terms are those of `GLOSSARY.md`: Free Training, program, item,
+content type, Vary Speed, item speed, character set, mode, learned characters. This is a MINOR change (a new
+function). After the work, the coordinator asks the user about the version (AGENTS.md). `firmware/VERSION` does not
+change in this work.
+
+Status: specification published on 2026-11-11. D11 accepted (D-T127). T21 done, Q12 `approved`. Final review `approved` on 2026-11-11 (24.14). W12 can start.
+
+This section adds to section 23. For a Vary Speed session, this section wins where they differ. For a Callsigns
+session and for a Koch session, nothing in sections 1 to 23 changes: the items, the RNG order, the speeds, the
+screens and the pixels stay the same.
+
+### 24.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T105 | User decisions (2026-11-11). Free Training gets a second program, Vary Speed. Each item gets its own item speed. D-T106 to D-T118 record one agreed behavior each. D-T119 to D-T125 are the architecture of this document. | User decisions. They do not reopen any decision of sections 2 to 23. |
+| D-T106 | Menu placement. The Free Training list holds `Callsigns`, then `Vary Speed`. The list does not scroll (2 items). `Vary Speed` is a mode item with no value and no level (D-T96). | User decision. |
+| D-T107 | Configuration rows, in this order: `Mode` (`RX`, `TX`, default `RX`), `Chars` (`Learned L<n>`, `Full`, default Learned: the row and the character-set rule of Callsigns, D-T76, FT-3), `Content Type` (`Random`, `Callsigns`, default `Random`), `Length` (`3` to `8`, step 1), `Vary Length` (`On`, `Off` in this order, default `On`, the pattern of `TX Char Marker`, UX-79). Then `Start`. The values stay in RAM until a power-off. They are separate from the values of the Callsigns program (D-T75). No EEPROM change, no new settings id. | User decision. |
+| D-T108 | Default `Length` = max(`koch_word_length(progress_level(mode, speed), Max Word Length)`, 3). `mode` is the `Mode` value of Vary Speed, and `speed` is `RX Speed` or `TX Speed` of that mode. So a level of the character kind (word length 0) gives 3 (replaced by D-T155, section 27). Each `Mode` value step sets `Length` to the default of the new mode. The first opening of the Vary Speed screen after a power-on sets `Length` to the default of the current mode (FT-14). | User decision. The first-opening rule follows from it: the RAM start-up value 0 is not a valid length. |
+| D-T109 | With `Content Type` `Callsigns`, the rows `Length` and `Vary Length` show `-`, and the focus skips them. Their values stay in RAM, and a `Mode` step still resets `Length` (D-T108). With `Random`, they show their values again. | User decision. |
+| D-T110 | Character set. The character count is the rule of FT-3 with the `Mode` and `Chars` of Vary Speed: Full gives 40. Learned gives `koch_learned_count(progress_level(mode, speed))`, capped at 40, with the speed setting of the mode (`RX Speed` or `TX Speed`), never with an item speed. The count is read at the start action. | User decision. |
+| D-T111 | Random content. Each character of a word is one of the `count` characters of the set, with equal chance (fair pick, D-T119). With `Vary Length` `Off`, each word has exactly `Length` characters. With `On`, each word gets a length from 3 to `Length`, with equal chance. With `Length` 3, `On` and `Off` give the same lengths. `Max Word Length` only shapes the default `Length` (D-T108). It sets no other limit. | User decision. |
+| D-T112 | Callsigns content. Each item is `callsign_make(count, ...)` of section 23.3, with no change. With Learned and `callsign_is_possible(count)` false, the start action does not start a session and shows the "no digit learned" message (D-T77, UX-87, place from D11). Random content never blocks. | User decision. One function gives the rule for both programs. |
+| D-T113 | Item speed. Each item gets a whole WPM value from 5 to the top speed, with equal chance (fair pick, D-T119). The top speed is `RX Speed` or `TX Speed` of the session mode, as the session read it at its start (UX-49). Two items in a row can have the same speed. With a top speed of 5, every item has 5 WPM, and no message shows. | User decision. |
+| D-T114 | An item keeps its speed. A replay (long `enter`), the replay of the answer (D-T44), a retry after a wrong attempt and the skip result all use the speed of their item. A new speed comes only with a new item. | User decision. |
+| D-T115 | Effective speed. The effective speed of an item is min(`RX Eff. Speed` or `TX Eff. Speed` setting, item speed). The player and the keyer get the item speed and the effective speed setting. `cw_timing_compute()` clamps the effective speed to the character speed (section 9, `keyer.h`, `player.h`), so the timing uses the minimum with no new code. The header shows the minimum (24.6). | User decision. The clamp is part of the existing contract and has tests. |
+| D-T116 | TX keyer. The keyer runs at the item speed. At the start of the pause before each item, `sending.c` starts the keyer again with the new item speed (24.4). The keyer start resets the keyer queue and the contact state (`keyer_start()`). The mode also clears its drop flag, its armed flag and its pattern, as at the session start. A retry does not start the keyer again. | User decision ("restart the keyer at each item start"). The new item speed exists from the start of the pause before the item (D-T120), so the restart happens in that pause, before the user can key the item. |
+| D-T117 | Session. A Vary Speed session is a free session (section 23): 20 items, `RX Attempts` or `TX Attempts`, the long `next` skip, `Show CW Code`, the word-space error, outcome `TRAINING_OUTCOME_FREE`, the free end screen with the score only, no progress write (D-T84 to D-T91). `enter` on the end screen opens the Vary Speed configuration screen with the same values. `menu/back` on the end screen or on the configuration screen, and a long `menu/back` in every state, open the Free Training list with the cursor on `Vary Speed` (D-T97, D-T100 (2)). | User decision. |
+| D-T118 | The Callsigns program does not change: its screen, its values, its sessions, its items, its RNG order, its speeds and its pixels stay as section 23 and `ui-ux.md` 5.21 give them. | User decision. |
+| D-T119 | Fair pick in the RNG module. `util/rng.h` gets `rng_fair_below(n)`: the algorithm of D-T94. Every pick of a Vary Speed session uses it: the item speed, the Random length and the Random characters. `callsign.c` keeps its own static pick with no change (D-T118). `rng_below()` does not change. | `rng_below()` is biased up to 3:2 (D-T79), and the user asked for an equal chance. A public function lets the engine use the pick with no copy in `training.c`. The copy in `callsign.c` costs about 40 B. A change of `callsign.c` to share it needs a user decision first. The user gave it on 2026-11-12 (D-T129, D-T132). |
+| D-T120 | Engine Vary Speed state (24.2). `training_set_vary_speed(shape)` comes right after `training_set_free()`. `training_prepare()` sets the shape to `TRAINING_VARY_OFF`. At the start of the pause (GAP) before an item, the engine draws the item speed of that item: in `training_start()` for item 1, and in the RESULT to GAP step for items 2 to 20. The content of the item is drawn at the GAP to ITEM step, as before. So the header of the pause shows the number and the speed of the same item. | One flag source, the same leak protection as D-T93. The draw in GAP lets the TX keyer start again before the item shows (D-T116). |
+| D-T121 | The mode entries get the shape: `receiving_start_free(char_count, vary_shape)` and `sending_start_free(char_count, vary_shape)`. They call `training_set_vary_speed(vary_shape)` after `training_set_free()`. The Callsigns program passes `TRAINING_VARY_OFF`. | The shape must come between `training_prepare()` (inside the entry) and `training_start()`. One new parameter is the smallest change. Existing calls in the tests add `TRAINING_VARY_OFF` (AC-T74). |
+| D-T122 | One module for both programs. `free_training.c` keeps `MENU_SCREEN_FREE_TRAINING` and gets the program at `free_training_enter(program)`. The title, the rows, the focus places, the start action and the values follow the program. | `menu.c` keeps one screen and one dispatch. The row, band, focus and edit code of D-T102 serves both programs, so the second program costs only its data and its rules. |
+| D-T123 | Session RNG use. Vary Speed sessions use the RNG in this order: the speed of item 1 at `training_start()`, then for each item n: its content at GAP to ITEM, and the speed of item n + 1 at RESULT to GAP (not after item 20). A retry and a replay use no RNG. Inside a Random item: the length pick (only with `Vary Length` `On`), then one character pick per character, left to right. Callsigns content uses the order of 23.3. | Tests can predict every item and every speed from the seed (AC-T68 (4)). |
+| D-T124 | The label `Content Type` has 12 characters. With fw 9 (`Callsigns`), the fit rule of `ui-ux.md` 5.3 (`len(label) <= 20 - fw`) allows 11. The label is a user decision, so it stays. D11 specifies the pixels of this row in browse and edit mode with this label. If D11 finds no readable layout, it reports to `architector` before any other change of the label or the values. Q-T4 (section 24.12) reports the deviation to the user. | A user decision wins over an internal layout rule. The user sees the result and can still change the label. |
+| D-T125 | Header. The speed field of the header shows `training_item_wpm()` and min(effective speed setting, `training_item_wpm()`). For a Koch or a Callsigns session, `training_item_wpm()` equals `training_wpm()`, and the settings keep the effective speed at or below the speed. So their header stays bit-identical. The program field shows `Vary Speed` in a Vary Speed session (place: D11). | The same function draws every header. The minimum is the effective speed of D-T115. |
+| D-T126 | Rulings on T21 Part A (2026-11-11). `architector` read the diff. (1) Accepted: the engine has +3 B xdata, not +2 B. The Random word keeps its write position in xdata across the RNG calls. `rng_fair_below()` uses 1 B, not 2 B, so the Part A total stays at +6 B of the planned +6 B. (2) Accepted: `training.c` +239 B against the +200 B target. Part A is +382 B, inside the whole-change target. (3) AC-T68 (3) is corrected. The old bound of 0.8 to 1.2 does not catch mutant M18, the same flaw as D-T104 (1). The group ratio of AC-T68 (3) now catches it. (4) Accepted: in every Sending session, `training_start()` now runs before `keyer_start()`. So the start pause includes the timing computation of `keyer_start()`. The estimate is a few ms at most of the 1000 ms pause. It is not measured on the device (DC-T16). AC-T75 (6) allows the order change. | (1), (2) and (4) are inside the limits of 24.8. (3) A test bound must fail on the mutant that it is for. |
+| D-T127 | D11 accepted (2026-11-11). `architector` read `ui-ux.md` 5.22: UX-92 to UX-100, V-235 to V-254, D-60 to D-64, the revised list frame and V-216. (1) The message uses rows 4 and 5 in place of the `-` rows (UX-97). (2) The header puts `Vary Speed` in columns 9-18 (UX-98). (3) The `Content Type` row uses the marker column 13 and the band from x 66 (UX-95). So the row helper of FT-19 takes a marker column per row (C-10). (4) C-1 of 5.21.7 is corrected, so the open item of 23.13 on C-1 is closed. Every value fits D-T105 to D-T125 and FT-12 to FT-20. | No interface of 24.2 to 24.7 changes. |
+| D-T128 | Rulings on T21 Part B (2026-11-11). `architector` read the diff. (1) Accepted: `settings_min()` reads a table at run time, so the compile-time check of 24.2 compares `TRAINING_VARY_WPM_MIN` with `PROGRESS_WPM_MIN`, and a host test checks `settings_min()` of both speeds. (2) Accepted: every value step clears the message flag. FT-16 keeps it for `Length` and `Vary Length` steps, but the message needs Content Type `Callsigns`, where those rows are not focus places. So no input can show the difference (an equivalent mutant). (3) Accepted: `test_menu_vary_speed.c` uses `fork()` for the power-on vectors, a host-only test technique with no production seam. (4) Memory: flash 32 299 -> 33 371 B (+1072, target +1300), xdata 1845 -> 1857 B (+12, hard limit +20), internal RAM layout unchanged, stack 188 B free, deepest chain unchanged, no new library helper. (5) V-250 (a 50/50 header at item 20) has no seed-based test yet. Q12 adds it. | (1) to (3) keep the behavior of 24.5. (4) Inside 24.8. |
+
+### 24.2 Session engine: Vary Speed (`modes/training.h`, `modes/training.c`)
+
+Additions to 23.4:
+
+```c
+#define TRAINING_VARY_WPM_MIN 5U        /* the lowest item speed (D-T113); equal to CW_TIMING_WPM_MIN */
+#define TRAINING_VARY_LENGTH_MIN 3U     /* the shortest Random word (D-T111) */
+#define TRAINING_VARY_LENGTH_MASK 0x0FU /* bits 0-3 of a Random shape: the Length value */
+
+/* Shapes of training_set_vary_speed() (D-T120). */
+#define TRAINING_VARY_OFF 0x00U         /* not a Vary Speed session */
+#define TRAINING_VARY_CALLSIGNS 0x40U   /* Vary Speed with callsign items */
+#define TRAINING_VARY_LENGTH_FLAG 0x80U /* Random: each word gets a length of TRAINING_VARY_LENGTH_MIN..Length */
+/* Every other value: Vary Speed with Random words; bits 0-3 hold Length, bit 7 is the Vary Length flag. */
+
+/**
+ * Right after training_set_free(): sets the Vary Speed shape of the next sessions (D-T120). TRAINING_VARY_OFF: the
+ * items of training_set_free() at training_wpm(). TRAINING_VARY_CALLSIGNS: callsign items, each with its own item
+ * speed. Else Random words of the free count, each with its own item speed. training_prepare() sets
+ * TRAINING_VARY_OFF. No phase check.
+ */
+void training_set_vary_speed(uint8_t shape);
+/** True when the shape is not TRAINING_VARY_OFF. */
+bool training_is_vary_speed(void);
+/**
+ * Character speed of the current item. Vary Speed: the item speed, TRAINING_VARY_WPM_MIN..training_wpm(), drawn
+ * when the GAP before the item started. Else training_wpm().
+ */
+uint8_t training_item_wpm(void);
+```
+
+`_Static_assert`s: `TRAINING_VARY_WPM_MIN == CW_TIMING_WPM_MIN`. `KOCH_WORD_LEN_MAX <= TRAINING_VARY_LENGTH_MASK`.
+`(TRAINING_VARY_CALLSIGNS & TRAINING_VARY_LENGTH_MASK) == 0`. `training.c` does not include `settings/settings.h`.
+So the check against the settings minimum of `SETTINGS_ID_RX_WPM` and `SETTINGS_ID_TX_WPM` goes into
+`free_training.c`.
+
+State (`static MEM_XDATA`, plain stores): the shape (1 B) and the item speed (1 B). No new flag byte: the shape
+is the flag.
+
+Transitions of 11.2 and 23.4 for a Vary Speed session (free flag on and shape not OFF):
+
+| From | Trigger | Actions | To | Event |
+| --- | --- | --- | --- | --- |
+| any | `training_prepare(...)` | As before. Also: shape OFF. | SELECT | - |
+| any | `training_set_vary_speed(shape)` | Store the shape. Nothing else changes. | same | - |
+| any | `training_start()`, Vary Speed | As 23.4 (20 items), then draw the item speed of item 1. | GAP | - |
+| GAP | duration passed, Vary Speed | As before, but the item is the content of the shape: `callsign_make(count, item)` for `TRAINING_VARY_CALLSIGNS`, else a Random word (below). | ITEM | ITEM |
+| RESULT | duration passed, not WRONG, not the last item, Vary Speed | As before, then draw the item speed of the next item. | GAP | GAP |
+
+All other rows hold with no change. A RETRY (RESULT after WRONG to ITEM) draws nothing.
+
+Item speed draw: top = `training_wpm()`. If top >= `TRAINING_VARY_WPM_MIN`: speed = `TRAINING_VARY_WPM_MIN +
+rng_fair_below(top + 1 - TRAINING_VARY_WPM_MIN)`. A top of 5 gives a pick of 1: the RNG steps, and the speed is 5.
+Else (not possible with valid settings): speed = `TRAINING_VARY_WPM_MIN` and no RNG step.
+
+Random word: L = `shape & TRAINING_VARY_LENGTH_MASK`, clamped to `TRAINING_VARY_LENGTH_MIN..KOCH_WORD_LEN_MAX`
+(a guard: the item buffer has `TRAINING_TEXT_SIZE` bytes). If `shape & TRAINING_VARY_LENGTH_FLAG`: length =
+`TRAINING_VARY_LENGTH_MIN + rng_fair_below(L + 1 - TRAINING_VARY_LENGTH_MIN)`. Else length = L. Then for each
+position, left to right: `koch_char(rng_fair_below(count))`, count = the free count. Then the NUL.
+
+`training_item_wpm()` outside a Vary Speed session returns `training_wpm()`. In a Vary Speed session before the
+first `training_start()`, its value has no meaning, and no screen reads it.
+
+Rules: no change of the signature of any existing engine function. `training.c` includes `util/rng.h`. It does not
+call `rng_below()` for Vary Speed. `koch.c`, `koch_item.c` and `callsign.c` do not change. Target: at most +200 B
+flash and +2 B xdata.
+
+### 24.3 Fair pick: `util/rng.h`, `util/rng.c`
+
+```c
+/**
+ * Returns 0..n-1, each with the same chance (D-T94, D-T119): reads the high byte of rng_next() again until it is
+ * below n * (255 / n), then returns it modulo n. Returns 0 and does not step for n = 0.
+ */
+uint8_t rng_fair_below(uint8_t n);
+```
+
+- 8-bit `DIV AB` and `MUL AB` only: no library helper. Main loop only.
+- The value `n` and the limit live across `rng_next()`: they go to `static MEM_XDATA` bytes (at most 2 B), never to
+  internal RAM. No DSEG, OSEG or BSEG bytes.
+- The loop ends: the RNG passes all non-zero states, and the high byte 0 is below every limit (D-T94).
+- `rng_seed()`, `rng_mix()`, `rng_next()` and `rng_below()` do not change. Their tests do not change.
+- For the same RNG state and the same n, `rng_fair_below(n)` gives the same result and the same number of RNG steps
+  as the static pick of `callsign.c`. A host test proves it for n = 1 to 46 against a model in the test.
+
+### 24.4 Mode entries and the item speed in the modes
+
+Changes of 23.5 in `modes/receiving.h` and `modes/sending.h`:
+
+```c
+/**
+ * Free session entry (D-T95, D-T121). As receiving_enter(). Then training_prepare(TRAINING_MODE_RECEIVING, ...),
+ * training_set_free(@p char_count), training_set_vary_speed(@p vary_shape) and the session start. Draws nothing.
+ */
+void receiving_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape);
+/** As receiving_start_free(), for Sending: the keyer starts after training_start(), at training_item_wpm(). */
+void sending_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape);
+```
+
+`vary_shape` must live across the settings reads, as `char_count` does (23.5): an xdata parameter byte or an
+existing work value with no nested use. No internal RAM.
+
+Receiving (`receiving.c`):
+
+- Every `player_start()` of an item uses `training_item_wpm()` as the speed and `rx_eff_wpm` as the effective speed
+  (D-T115). This is the one call in `rx_play_item()`, so the item, the replay, the answer replay and the retry all use
+  it (D-T114). In a Koch or a Callsigns session, `training_item_wpm()` is `rx_wpm`, so the call does not change.
+- No other change in `receiving.c`.
+
+Sending (`sending.c`):
+
+- One static helper starts the keyer: `keyer_start(tx_key_type, tx_is_swapped, training_item_wpm(), tx_eff_wpm)`,
+  then the drop flag off, the armed flag off and the pattern empty.
+- `tx_start_session()`: `buttons_set_enter_enabled(false)`, then `training_start()`, then the helper. So the keyer of
+  item 1 runs at the item speed. For a Koch or a Callsigns session, the keyer gets the same values as before.
+- `sending_poll()`, GAP event: if `training_is_vary_speed()`, the helper runs first. Then the clear and the header,
+  as before. A Koch or a Callsigns session never starts the keyer in a GAP (D-T118).
+- No other change in `sending.c`. The keyer events of the queue are read before `training_poll()` in each poll, as
+  before, so the restart drops no event of the item that ended.
+
+No change in the ISR files: `sidetone.c`, `keyer_service.h`, `player_service.h`, `keyer.c`, `player.c`, `timing.c`.
+`keyer_start()` and `player_start()` are main-loop functions that stop the ISR part first. The three-call Timer 0
+ISR does not change (`llm.md`, `check_asm.sh` R6 and R7).
+
+### 24.5 Free Training module: two programs (`modes/free_training.h`, `modes/free_training.c`)
+
+Changes of `free_training.h`:
+
+```c
+#define FREE_TRAINING_PROGRAM_CALLSIGNS 0U
+#define FREE_TRAINING_PROGRAM_VARY_SPEED 1U
+
+/**
+ * Opens the configuration screen of @p program (another value gives Callsigns) with its values from RAM (D-T75,
+ * D-T107). training_stop(). Draws nothing.
+ */
+void free_training_enter(uint8_t program);
+```
+
+`free_training_render()`, `free_training_poll()`, `free_training_handle()` and `free_training_leave()` keep their
+signatures and act for the program of the last `free_training_enter()`. The file comment names both programs.
+
+Rules (FT-1 to FT-11 of 23.5 hold for both programs, with "Mode and Chars" read as "the values of the program"):
+
+| ID | Rule |
+| --- | --- |
+| FT-12 | Program: `free_training_enter(program)` stores the program in one `static MEM_XDATA` byte. The title row shows the program name: `Callsigns` or `Vary Speed`. The program cannot change on the screen or in a session. |
+| FT-13 | Vary Speed state, separate from the Callsigns state: Mode, Chars, Content Type, Length, Vary Length, in `static MEM_XDATA` bytes, plain stores. The start-up value 0 of each byte gives RX, Learned, Random, "Length not set" and Vary Length `On`. The Callsigns state of FT-1 does not change. One table for the values of both programs is allowed. The behavior of each program stays separate. |
+| FT-14 | Length default (D-T108; at a character level, D-T155 of section 27 replaces the formula): `koch_word_length(progress_level(mode, (uint8_t)settings_get(speed id)), (uint8_t)settings_get(SETTINGS_ID_MAX_WORD_LEN))`. A result below 3 gives 3. `free_training.c` sets `Length` to it (1) at an opening of the Vary Speed screen while `Length` is 0, and (2) at each `Mode` value step of Vary Speed, also with Content Type `Callsigns`. At no other time. |
+| FT-15 | Focus places of Vary Speed: `Mode`, `Chars`, `Content Type`, `Length`, `Vary Length`, `Start`. With Content Type `Callsigns`, `Length` and `Vary Length` are not focus places. The focus rules of UX-84 apply over the places that remain: a press wraps, a repeat stops at `Mode` or `Start`. Each opening sets the focus to `Start`. The Callsigns places stay `Mode`, `Chars`, `Start`. Screen state stays at most 2 B of xdata (FT-1). |
+| FT-16 | Value steps of Vary Speed (edit mode, UX-85): no wrap. `Length` steps by 1 inside 3..8. The two-value rows step between their two values. The markers follow UX-4. If prev can change the value, `<` shows. If next can change it, `>` shows. A step of `Mode`, `Chars` or `Content Type` clears the message flag (the reason of the message can change). A step of `Length` or `Vary Length` keeps it. |
+| FT-17 | Start action of Vary Speed: count of FT-3 with the Vary Speed Mode and Chars. Content Type `Callsigns` and `callsign_is_possible(count)` false: the message of D11, no session (D-T112). Else `receiving_start_free(count, shape)` or `sending_start_free(count, shape)`, then the clear and the render of FT-4. Shape: `TRAINING_VARY_CALLSIGNS` for Content Type `Callsigns`. For `Random`: `Length`. If Vary Length is `On`, add `TRAINING_VARY_LENGTH_FLAG`. The Callsigns program passes `TRAINING_VARY_OFF` (D-T118). |
+| FT-18 | End screen and leave: FT-5 to FT-7 and FT-9 for both programs. The `enter` press on the end screen opens the screen of the same program with its values. `Length` is not 0 then, so FT-14 (1) does not act. |
+| FT-19 | Draw: the row helper of D-T102 draws every row of both programs, with the edit band and the markers of `ui-ux.md` 5.4 for any value count. The `-` of D-T109, the row places, the message place, the `Content Type` layout (D-T124) and the redraw budget come from D11. FT-11 holds: pixel clears only, no `lcd_fb_clear()`. The pixels and the dirty pages of the D11 vectors are binding. |
+| FT-20 | Allowed includes: FT-10 does not change. |
+
+Data of the Vary Speed screen, with no new engine function: the values of FT-13, the count of FT-3, the shown level
+for `Learned L<n>`, the Length default of FT-14, and `callsign_is_possible()`.
+
+### 24.6 Shared screen code (`training_screen.c`)
+
+- `training_screen_draw_header()`: the speed field shows `training_item_wpm()`, `/` and min(effective speed setting
+  of the session mode, `training_item_wpm()`) (D-T125). If `training_is_vary_speed()`, the free
+  program field shows `Vary Speed`. Else it shows `Callsigns`. Columns, padding and the item field: D11 (U-47). In the SELECT branch
+  (Koch only), the speed field does not change.
+- `training_screen_draw_end()`: no change. The free end screen is the same for both programs (UX-89).
+- No other change. Texts are `MEM_CODE` constants or built in `training_screen_text`.
+
+### 24.7 Menu
+
+| File | Change |
+| --- | --- |
+| `src/menu/menu_internal.h` | `#define MENU_MODE_VARY_SPEED 4U`. |
+| `src/menu/menu_tree.c` | Free Training items: `Callsigns`, then `{"Vary Speed", NULL, NULL, MENU_KIND_MODE, MENU_MODE_VARY_SPEED, 0U}`. |
+| `src/menu/menu.c` | `menu_enter_item()`: `MENU_MODE_CALLSIGNS` and `MENU_MODE_VARY_SPEED` show `MENU_SCREEN_FREE_TRAINING` and call `free_training_enter()` with `FREE_TRAINING_PROGRAM_CALLSIGNS` or `FREE_TRAINING_PROGRAM_VARY_SPEED`. A form such as `free_training_enter((uint8_t)(target - MENU_MODE_CALLSIGNS))` is allowed with a compile-time check of both values. No other change: leave, handle, poll and the long `menu/back` already route to `free_training.c` by screen. |
+| `src/menu/menu_render.c` | No change. `draw_item_row()` shows a level only for targets up to `MENU_MODE_SENDING` (D-T96). |
+| `inc/menu/menu.h` | The file comment names the Free Training programs. No new constant. |
+
+Facts with no extra code: the list cursor stays on the item that opened the screen, so a leave shows the list with
+the cursor on `Vary Speed` (menu stack, 23.6). `MENU_STACK_DEPTH`, `MENU_NODE_COUNT` and the screen numbers do not
+change.
+
+### 24.8 Memory budget
+
+Baseline, measured by `architector` on 2026-11-11 with `firmware/build.sh` at commit `f0b054b`: flash 32 299 of
+61 440 B, xdata 1845 of 3072 B, stack starts at 0x44 with 188 B free, OSEG 5 B. The host tests and the `check_asm.sh`
+self-test (168 of 168) pass.
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 32 299 B | at most +1300 B | +1800 B |
+| xdata, whole change | 1845 B | +14 B: engine 2, `rng_fair_below()` 2, entry parameters 2, `free_training.c` 8 (program 1, Vary Speed values 5, work 2) | +20 B |
+| DSEG, OSEG, bit bytes | OSEG 5 B | +0 B | +0 B (user rule: no internal RAM) |
+| Stack | 188 B free | deepest main-loop chain at most +6 B | margin at least 64 B |
+| Timer 0 ISR | keyer 403, player 186, disabled 63 clocks | unchanged: no change in the ISR files | - |
+
+Flash estimate: engine (Random word, speed draw, accessors) about +180 B. `rng_fair_below()` about +45 B. Mode
+changes about +60 B. Header about +50 B. `free_training.c` (program switch, three new rows, focus skip, Length
+default, `-` values) about +800 B. Menu about +40 B. Total about +1175 B.
+
+Stack candidates: `menu_poll` -> `free_training_poll` -> `sending_poll` -> (keyer helper) -> `keyer_start` ->
+`cw_timing_compute` -> library division. `menu_poll` -> `free_training_poll` -> `receiving_poll` -> `training_poll`
+-> (Random word) -> `rng_fair_below` -> `rng_next`. And the chains of 23.7.
+
+T21 reports the 14.2 table before and after each part, the flash and xdata of each changed file, the `.sym` segments
+of `rng.c`, `training.c` and `free_training.c` (no new DSEG, OSEG or BSEG bytes), newly linked library helpers (none
+expected) and the deepest chain by name, with the summed-push bound of D-T104 (2).
+
+### 24.9 Test seams
+
+The seams of 23.8 hold (D-T98).
+
+| Seam | Entry points | Group | Files |
+| --- | --- | --- | --- |
+| RNG | `rng_fair_below()`, `rng_seed()`, `rng_next()`. | `rng_group` | Developer: `test_rng.c` (extend). QA: `test_qa_rng*.c`. |
+| Session | Engine API with `training_set_vary_speed()` and `training_item_wpm()`. Fake tick, progress fixture, real RNG, real `koch` and `callsign`. | `training_group` | Developer: `test_training_vary.c`. QA: `test_qa_training_vary*.c`. |
+| Session, through the modes | `receiving_start_free()`, `sending_start_free()` with both shapes, the poll, handle and leave functions, fake player, fake keyer. | `menu_group` | QA: `test_qa_receiving_vary*.c`, `test_qa_sending_vary*.c`. |
+| Menu | `menu_handle()`, `menu_poll()`, `menu_render()`, the LCD frame, the fakes. | `menu_group` | Developer: `test_menu_vary_speed.c`. QA: `test_qa_menu_vary_speed*.c`. |
+
+Rules: the file names match the patterns of `Tests/CMakeLists.txt` (`^test_(qa_)?(rng|training|menu|receiving|sending)`).
+No fake of `rng_fair_below()`. Each statistical test uses fixed seeds. The oracle is a reference model in the test,
+built from 24.2, 24.3 and D-T123, with the 23.3 model for callsign items.
+
+### 24.10 Acceptance criteria
+
+| ID | Criterion |
+| --- | --- |
+| AC-T68 | Engine Vary Speed (D-T111, D-T113, D-T114, D-T119, D-T120, D-T123), `test_training_vary.c` and QA. (1) `training_set_vary_speed(s)` with s not OFF gives `training_is_vary_speed()` true. `training_prepare()` gives false. Without it, `training_item_wpm()` equals `training_wpm()`. (2) For tops 5, 6, 20 and 50 and 5 seeds: every item speed is in 5..top, and it does not change from the GAP before the item to the next RESULT to GAP step (retries included). Top 5: every item is 5. (3) Over at least 20 000 items at top 50: each speed 5..50 at 0.8 to 1.2 times 1/46, as a range check only. Equal chance (D-T126 (3)): `rng_below(46)` gives 6 of 256 high bytes to 26 speeds and 5 of 256 to the other 20. The mean share of the 26 speeds, divided by the mean share of the other 20, is 0.95 to 1.05. A fair pick gives about 1.0, and a model of `rng_below()` gives about 1.2, so the test proves that the model fails (mutant M18). (4) The reference model predicts every item text and every item speed of 20-item sessions from the seed, for both content types and both Vary Length values, and for Lengths 3 and 8. (5) Random, Vary Length Off: each word has exactly Length characters. On: each length 3..Length at 0.85 to 1.15 times its equal share over at least 10 000 words. Each character of the set at 0.85 to 1.15 times 1/count, for counts 2, 18 and 40. No character with `koch_index_of() >= count`. No prosign. (6) Callsigns content: the items equal the 23.3 model with the item speed draws in between (D-T123). (7) A Callsigns program session (shape OFF) after a Vary Speed session gives the items and the RNG order of section 23 and `training_item_wpm() == training_wpm()`. A Koch session after it gives Koch items at `training_wpm()`. (8) Outcome FREE, 20 items, no IAP erase or write, as AC-T61 (4). |
+| AC-T69 | `rng_fair_below()` (D-T119). n = 0 gives 0 with no step. For n = 1 to 255 and many states: the result is below n. For n = 1 to 46: the result and the step count equal the callsign pick model of 23.3. Over 65 535 states for n = 46: each result gets exactly 5 accepted high bytes per 255 (exact count, not a sample). `rng_below()` results do not change. |
+| AC-T70 | Receiving Vary Speed, through the modes and the menu. (1) Each item gives `player_start()` with `training_item_wpm()` and `RX Eff. Speed`. A long `enter` replay, the answer replay and a retry give the same speed as the item. (2) The header of each pause and each item shows the item speed pair of 24.6 and D11. (3) Answers, retries, skips and the answer state act as in a Callsigns session. (4) After item 20, the free end screen. `enter` shows the Vary Speed screen with the same values. |
+| AC-T71 | Sending Vary Speed, through the modes and the menu. (1) `keyer_start()` gets the item speed of item 1 at the session start, and the speed of item n at the start of the GAP before item n. A retry gives no `keyer_start()`. A Koch session and a Callsigns session give exactly one `keyer_start()` per session, with `TX Speed`, as before. (2) A character keyed during RESULT, with its CHAR_GAP lost by the restart, does not drop the first character of the next item. (3) A word keyed with normal spaces gives CORRECT at the item speed, and a pause above 5 Farnsworth units of the item gives the word-space error. (4) `TX Attempts`, the skip and `Show CW Code` act as in a Callsigns session. END stops the keyer and enables `enter`. |
+| AC-T72 | Configuration screen (D-T106 to D-T110, D-T112, D-T117). (1) The Free Training list shows `Callsigns`, then `Vary Speed`, with no value. Enter on `Vary Speed` opens its screen. (2) Power-on values: RX, Learned, Random, Length = default of RX, Vary Length `On`. Changed values stay after a leave and a new entry, and they never change the Callsigns values (and the reverse). (3) Length default (replaced by AC-T88 to AC-T90, section 27): a character-kind level gives 3. A word level gives the Koch word length with `Max Word Length` 2 to 8, and a result below 3 gives 3. Each `Mode` step resets `Length` to the default of the new mode, also with Content Type `Callsigns`. (4) Content Type `Callsigns`: `Length` and `Vary Length` show `-`, and the focus skips them in both directions, with press and repeat. (5) Learned with no digit: Callsigns content blocks with the message. Random starts. Full never blocks. (6) `menu/back` on the screen and on the end screen opens the Free Training list with the cursor on `Vary Speed`. A long `menu/back` in every state does the same. (7) The D11 vectors pass: pixels and dirty pages. |
+| AC-T73 | No progress change (D-T117). As AC-T65 for Vary Speed sessions in both modes and both content types. |
+| AC-T74 | Change D-T105 to D-T125: memory within 24.8, with its report. `check_asm.sh` passes. `pre-commit run --files <changed files>` passes. New files start with the SPDX lines. No change in the ISR files of 24.4, `buttons.c`, `koch.c`, `koch.h`, `koch_item.c`, `keyboard.c`, `callsign.c`, `callsign.h`, `progress`, `settings`, `eeprom`, `stats` and `firmware/drivers/`. `firmware/VERSION` does not change. |
+| AC-T75 | Regression. All existing tests pass. Existing tests change only for these reasons. (1) The calls of `receiving_start_free()` and `sending_start_free()` add `TRAINING_VARY_OFF` (D-T121). (2) The calls of `free_training_enter()` add the program. (3) D11 revises the Free Training list frame and its vectors (a second item). (4) The item count of the Free Training node. (5) The walk tests that reach the Free Training list now also reach `Vary Speed`. (6) The order of `training_start()` and `keyer_start()` in `tx_start_session()`, only where a test checks the call order. T21 lists each changed existing test with its reason. The Callsigns goldens (V-216 to V-234) and the Koch goldens stay bit-identical. |
+
+### 24.11 Tasks
+
+Order: D11 and T21 Part A in parallel. T21 Part B after D11 and Part A. Q12 after T21 Part B. Then the final review
+by `architector`, then W12.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| D11 | `ui-ux-embedded-designer` | `ui-ux.md`: a new section 5.22 for Vary Speed with new UX decisions from UX-92 for U-45 to U-50 (24.12), inside D-T105 to D-T125 and FT-12 to FT-20. The control tables of 6.1 and the feedback rows. New V-vectors from V-235 and the revised Free Training list vectors. Device checks from D-60. The 5.3 table rows for the new labels. Also the open item of 23.13: correct C-1 of 5.21.7 (a full redraw does not keep pages clean, D-T103 (1)). A need outside these limits goes to `architector` first. | - |
+| T21 | `c-embedded-developer` | Part A: `rng_fair_below()`, the engine of 24.2, the mode changes of 24.4, the header speed field of 24.6 (the min rule only), `test_rng.c` additions and `test_training_vary.c` (AC-T68 (1) to (3), (7), AC-T69 developer level), the AC-T75 (1) and (6) test updates. Part B: `free_training.c` and `.h` (24.5) with the D11 screen, the header program field, the menu (24.7), `test_menu_vary_speed.c`, the AC-T75 developer test updates. Scope: 24.11.1. | Part A: none. Part B: Part A and D11. |
+| Q12 | `qa-embedded` | AC-T68 to AC-T75 with the reference model of 24.9, the `test_qa_*` updates of AC-T75, the fault and mutation cases below. Verdict `approved`, `changes_requested` or `blocked`. | T21 Part B |
+| W12 | `technical-writer` | `docs/user_manual.md` and `docs/quick_guide.md`: the Vary Speed program, its rows and values, the default Length, the `-` rows, the item speed (5 to the speed setting, kept for replays and retries), the header, the "no digit learned" rule for Callsigns content only. `docs/release_notes.md` waits for the version decision of the user. | `architector` approval of T21 |
+
+#### 24.11.1 Scope of T21
+
+| Part | Area | Files | Content |
+| --- | --- | --- | --- |
+| A | RNG | `inc/util/rng.h`, `src/util/rng.c` | 24.3. |
+| A | Engine | `inc/modes/training.h`, `src/modes/training.c` | 24.2. |
+| A | Modes | `inc/modes/receiving.h`, `src/modes/receiving.c`, `inc/modes/sending.h`, `src/modes/sending.c` | 24.4. |
+| A | Shared screen | `src/modes/training_screen.c` | The speed field of 24.6. |
+| A | Program, interim | `src/modes/free_training.c` | Only the new parameter `TRAINING_VARY_OFF` of the entries, so Part A builds and the Callsigns program stays as it is. |
+| A | Tests | `test_rng.c`, `test_training_vary.c`, developer tests that call the entries | AC-T68 (1) to (3) and (7), AC-T69, AC-T75 (1) and (6). |
+| B | Program | `inc/modes/free_training.h`, `src/modes/free_training.c` | 24.5 with `ui-ux.md` 5.22. |
+| B | Shared screen | `src/modes/training_screen.c` | The program field of 24.6 with the D11 layout. |
+| B | Menu | `src/menu/menu_internal.h`, `src/menu/menu_tree.c`, `src/menu/menu.c`, `inc/menu/menu.h` | 24.7. |
+| B | Tests | `test_menu_vary_speed.c`, developer test updates of AC-T75 | AC-T70 to AC-T73 at developer level, the D11 V-vectors. |
+| A, B | Report | - | AC-T74: the 24.8 table before and after each part, per-file flash and xdata, segments, deepest chain, `check_asm.sh`, `pre-commit`, the AC-T75 list. |
+
+Not in T21: a change of the files that AC-T74 protects, and a change of `test_qa_*` files (D-T43 (4)). If Part A
+must change an interface of 24.2 to 24.4, it stops and reports to `architector`.
+
+Exit rule. T21 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests of the AC-T75 list can fail. Q12 updates them. Q12 ends with `test.sh` passing in full.
+
+Q12 fault cases:
+
+| ID | Case |
+| --- | --- |
+| F10 | Top speed 5 in RX and in TX: 20 items at 5 WPM, no message, header `5/5`. |
+| F11 | Top speed 50 with effective speed 10: items above 10 show the pair `<s>/10`, items at or below 10 show `<s>/<s>`. |
+| F12 | Learned at level index 0 (count 2) with Random: only `K` and `M`. Level 65535 (count 43, capped 40) with Random: no prosign in an item or on the RX keyboard. |
+| F13 | Learned below shown L25 with Content Type `Callsigns`: blocked with the message. A step to `Random` clears the message, and the start works. |
+| F14 | Both modes: a long `menu/back` in every phase of a Vary Speed session, then a new entry: the screen with the kept values, no session, keyer and player off, tap mode off, `enter` enabled. |
+| F15 | A Vary Speed session, then the Callsigns program, then Receiving and Sending from the main menu: fixed speeds, the `Callsigns` header and the Koch start screen. |
+| F16 | TX: a paddle held closed across the GAP restart: no element and no character from the held contact until it opens (keyer reseed), and the first character of the item is not dropped. |
+| F17 | A random walk of at least 500 sessions over the program, Mode, Chars, Content Type, Length, Vary Length, the settings speeds and seeds: 20 items each, outcome FREE, no IAP write, every item valid for its shape and count, every item speed in 5..top. |
+| F18 | `Length` at 3 and 8 with `Vary Length` On and Off. A `Mode` step at a level that changes the default from 8 to 3 and back. |
+| F19 | `enter` held from the last RESULT across END: no configuration screen until a new press (B-1). |
+
+Q12 mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M18 | The item speed uses `rng_below()`. |
+| M19 | The speed range is 5..top-1, 6..top or 5..top+1. |
+| M20 | A retry or a replay draws a new item speed. |
+| M21 | The header shows the speed setting in place of the item speed, or the effective setting in place of the minimum. |
+| M22 | TX does not start the keyer again at the GAP, or starts it at the setting speed. |
+| M23 | The keyer restart keeps the drop flag. |
+| M24 | `Vary Length` Off draws a length, or On uses 2..Length or 3..Length-1. |
+| M25 | Random content is blocked by `callsign_is_possible()`. |
+| M26 | A `Mode` step does not reset `Length`, or resets it only with Content Type `Random`. |
+| M27 | The Length default has no floor of 3, or ignores `Max Word Length`. |
+| M28 | The Callsigns program passes a Vary Speed shape. |
+| M29 | Vary Speed and Callsigns share one Mode or Chars value. |
+| M30 | The focus stops on `Length` or `Vary Length` with Content Type `Callsigns`. |
+| M31 | Learned uses the level at the item speed. |
+| M32 | `training_prepare()` keeps the shape, so a Koch session after Vary Speed has item speeds. |
+| M33 | The Random characters use `rng_below()`. |
+
+### 24.12 UX items (owner `ui-ux-embedded-designer`, task D11) and user questions
+
+| ID | Item | Limits from this document |
+| --- | --- | --- |
+| U-45 | Free Training list with two items: the frame and the vectors. | D-T106. |
+| U-46 | Vary Speed configuration screen: row places (title row 0, `Start` in row 7), the value texts, the `-` of D-T109, the fw of each row, the edit fields and markers, the focus band, the `Content Type` layout (D-T124), the focus skip. | D-T107 to D-T109, FT-12 to FT-19. Labels and values as D-T107. 25 columns of 5 x 8 cells. |
+| U-47 | The "no digit learned" message on the Vary Speed screen: place, and what clears it. The text stays the two lines of UX-87. If the place cannot hold them, report to `architector`. | D-T112, FT-16. |
+| U-48 | Session header with `Vary Speed` (10 characters) and the item speed pair: columns, padding, the longest header. | D-T125, 24.6. The item field ends in column 24. |
+| U-49 | Redraw budget of the Vary Speed screen, in the style of UX-91: each step and its dirty pages, with the rule of D-T103 (1). | FT-11, FT-19. |
+| U-50 | Control tables, feedback rows, V-vectors from V-235 and device checks from D-60. | D-T113 to D-T117. |
+
+User questions, reported by the coordinator:
+
+| ID | Question | Default until the user answers |
+| --- | --- | --- |
+| Q-T4 | The label `Content Type` (12 characters) does not meet the fit rule of `ui-ux.md` 5.3 for fw 9 (11 allowed). UX-95 keeps a blank column after the label, so in edit mode `<` stands next to `Callsigns` with no blank cell. Keep the label, or use a label of at most 11 characters? | Keep `Content Type` with the layout of UX-95 (D-T124). |
+
+### 24.13 Device checks and risks
+
+| ID | Check |
+| --- | --- |
+| DC-T16 | D-T113 to D-T116. RX: a Vary Speed session at `RX Speed` 40: each item sounds at its header speed, a replay and the answer replay sound at the same speed. TX: key items at different item speeds with a paddle and with a straight key. The keyer follows the header speed from the first element of each item. The restart in the pause gives no click and no stuck tone. A paddle held across the pause gives no element. Top speed 5: every item at 5 WPM. |
+
+| Risk | Mitigation |
+| --- | --- |
+| R-T24: `keyer_start()` in the GAP computes the timing with 32-bit division in the main loop. | The same call runs at every session start. The pause is 300 ms. DC-T16. |
+| R-T25: a user who keys during the pause loses that keying at the restart. | Keying in the pause is dropped in every session (D-T15). The restart only removes a half-keyed character earlier. AC-T71 (2) and F16. |
+| R-T26: the `Content Type` label breaks the fit rule. | D-T124, Q-T4. |
+| R-T27: the stored `Length` does not follow a later level change until the next `Mode` step. | User decision D-T108: only a `Mode` step resets it. W12 says so. |
+
+### 24.14 Final review of D-T105 to D-T128, task T21 (2026-11-11)
+
+Verdict T21: `approved`. QA verdict (Q12): `approved` (host level). D11: accepted (D-T127).
+
+| Item | Result |
+| --- | --- |
+| `test.sh` | 109 of 109 host tests pass. `check_asm.sh` self-test: 168 of 168. Run again by `architector`. |
+| `build.sh` | Passes, no `check_asm.sh` violation. Run again by `architector`. |
+| `pre-commit` | `reuse lint-file` and `clang-format` pass on the 35 changed and new files. Run again by `architector`. |
+| Memory | Flash 32 299 -> 33 371 B (+1072, target +1300). xdata 1845 -> 1857 B (+12, hard limit +20). The internal RAM layout of the `.mem` file does not change, and the stack starts at 0x44 with 188 B free. No new library helper. Developer summed-push bound: the deepest chain does not change. The Sending start chain is one call deeper (`tx_start_keyer()`), and it is not the deepest chain. |
+| Protected files | No change in the files of AC-T74, and `firmware/VERSION` does not change. Checked by `architector` with `git diff`. |
+| Engine and RNG | `rng_fair_below()`, the shape, the item speed draw at the start of each GAP, the Random word and the RNG order match 24.2, 24.3 and D-T123. |
+| Modes, screen, menu | The entries with the shape, the item speed of the player, the keyer restart in the pause, the header pair, two programs in `free_training.c` and the `Vary Speed` menu item match 24.4 to 24.7 and `ui-ux.md` 5.22. |
+| Tests | Developer: `test_rng.c`, `test_training_vary.c`, `test_menu_vary_speed.c`, `test_menu_free_training.c`. QA: `test_qa_rng_fair.c`, `test_qa_training_vary.c`, `test_qa_receiving_vary.c`, `test_qa_sending_vary.c`, `test_qa_menu_vary_speed.c`, `test_qa_keyer_restart.c`, the helpers `Tests/qa/qa_vary_model.h` and `Tests/qa/qa_vary_nav.h`, and four `test_qa_*` files changed for AC-T75 reasons (3) and (5). Mutants M18 to M33 and 7 extra mutants are killed. The only survivor is the equivalent mutant of D-T128 (2). |
+
+Open, not blocking:
+
+- Device checks DC-T16 and `ui-ux.md` D-60 to D-64 stay unverified until the user tests on the device: the sound at the
+  item speed, the keyer feel and the restart in the pause, the header readability with one blank cell, and the redraw
+  time.
+- Q-T4 waits for the user: keep the label `Content Type` with the layout of UX-95, or choose a label of at most 11
+  characters.
+- Only `test_qa_sending_vary.c` kills M23. A later change of the restart helper must keep that test.
+- W12 (`technical-writer`) can start. The release notes entry waits for the version decision of the user (proposal:
+  MINOR).
+
+## 25. One random word builder and the fair pick for every item pick
+
+User decision 2026-11-12: the firmware has one random word builder for Koch training and Vary Speed, and every
+pick uses the fair pick `rng_fair_below()` (D-T119). This is a refactor with one intended change of behavior: Koch
+items for a given seed change, and the Koch character mix becomes exactly even. No screen, sound or control
+changes, so no UX task. `firmware/VERSION` does not change (0.2.0 is open and not released).
+
+Status: done on 2026-11-12. T22 done (25.7), Q13 `approved`, final review by `architector` `approved` (25.9). The
+device is not checked.
+
+This section adds to sections 7, 23 and 24. Where they differ, this section wins.
+
+### 25.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T129 | User decision (2026-11-12). One random word builder serves Koch word items and Vary Speed Random words. Every pick of the item generators uses `rng_fair_below()`: Koch character items, Koch word items, Vary Speed (speed, length, characters) and callsigns. | User decision. `rng_below()` is biased up to 3:2 (D-T79). One builder removes the copy of the character loop. |
+| D-T130 | Shared builder `koch_make_word()` (25.2) in `src/koch/koch.c`, declared in `inc/koch/koch.h`. Not in `koch_item.c`. | `menu_group` replaces `koch_item.c` with `fake_koch_item.c` (D-T18), and the Vary Speed tests of that group need the real builder. `koch.c` is in `KOCH_SOURCES`, which every group that links Koch code uses, together with `rng.c`. So no build file changes. |
+| D-T131 | Koch item RNG order (replaces the `rng_below()` order of section 7). CHAR level, m = learned count: `r = rng_fair_below(2)`. `r == 0` gives `koch_char(m - 1)`. Else `koch_char(rng_fair_below(m - 1))`. WORD level: `koch_make_word(koch_alphabet_count(level), koch_word_length(level, max_word_len), text)`. The new character has exactly 1/2, and each older character exactly 1/(2 (m - 1)). Items for a given seed change. Score, level, item count, word length, pass rate, progress and the use of `max_word_len` do not change. | User decision. The order stays fixed, so tests can predict items from a seed. At L = 0, m - 1 = 1: `rng_fair_below(1)` gives 0. Its limit is 255, so it rejects the high byte 0xFF and steps the RNG again. Most picks step once. About 1 pick in 256 steps more often. `rng_below(1)` always steps once. |
+| D-T132 | `callsign.c` drops its static pick (D-T94). Each pick is `callsign_work = rng_fair_below(callsign_work)` at the same place in the step order of 23.3. | `rng_fair_below()` is the same algorithm: limit `n * (255 / n)`, high byte of `rng_next()`, result modulo n, and no step for n = 0. So the RNG reads and the callsigns stay the same for every seed. The existing callsign tests prove it with no change. |
+| D-T133 | Vary Speed. `training_make_random_word()` keeps the Length clamp and the length pick (Vary Length `On` only), then calls `koch_make_word(training_free_count, length, training_item)`. D-T111 and D-T123 do not change. `training_word_position` goes away. | The same RNG reads in the same order. The Vary Speed tests prove it with no change. |
+| D-T134 | AC-T74 protection lifted for this change only, for `koch.c`, `koch.h`, `koch_item.c` and `callsign.c`. Every other file of AC-T74 stays protected (25.6). | D-T129 needs changes in these files. The user asked for it. The protection of AC-T74 was for change D-T105 to D-T125 only. |
+| D-T135 | `rng_below()` stays in `util/rng.c` and `util/rng.h` with its tests (AC-T3), although no firmware code calls it after this change. SDCC links the whole `rng.c`, so it stays in flash. | Its removal changes AC-T3, `test_rng.c` and `test_training_vary.c` (the M18 model), and the Vary Speed tests must pass with no change here. User question Q-T5. |
+
+### 25.2 Interface: `koch/koch.h`
+
+```c
+/**
+ * Writes @p length characters and a NUL to @p text, left to right (D-T130). Each character is
+ * koch_char(rng_fair_below(@p count)): one of the first @p count Koch characters, each with the same chance.
+ * @p text holds @p length + 1 bytes. Main loop only.
+ */
+void koch_make_word(uint8_t count, MEM_XDATA uint8_t length, char MEM_XDATA* MEM_XDATA text);
+```
+
+- No return value. The callers already hold the length.
+- `length` 0 writes only the NUL and does not step the RNG. `count` 0 gives `koch_char(0)` with no step, because
+  `rng_fair_below(0)` gives 0 with no step. No caller passes 0: `koch_alphabet_count()` is at least 2, and the free
+  count is at least 2 (Learned at L1) when a Random session starts.
+- The builder does not clamp `count`. The callers keep it at or below 40 (D-T4, D-T110), so it never gives a
+  prosign.
+- `koch_make_item()` keeps its signature. Its doc comment names `rng_fair_below()` in place of `rng_below()`.
+- `koch.c` includes `util/rng.h`.
+- The developer may also build the older-character path of a CHAR item with `koch_make_word(m - 1, 1, text)`, if it
+  saves flash. The RNG reads are the same.
+- The parameter placement is the choice of the developer inside 25.4: values that live across `rng_fair_below()` stay
+  out of internal RAM data segments. If the signature above cannot meet 25.4, stop and report to `architector`.
+
+### 25.3 Changes per file
+
+| File | Change |
+| --- | --- |
+| `inc/koch/koch.h` | Declare `koch_make_word()` (25.2). The doc comment of `koch_make_item()` names `rng_fair_below()`. |
+| `src/koch/koch.c` | Define `koch_make_word()`. |
+| `src/koch/koch_item.c` | D-T131. No call of `rng_below()`. The word loop goes to `koch_make_word()`. Drop work bytes that the builder makes unused. |
+| `src/callsign/callsign.c` | D-T132. No `callsign_pick()`, no call of `rng_next()`. |
+| `src/modes/training.c` | D-T133. No per-character loop of its own. |
+
+No other production file changes. `callsign.h`, `rng.h` and `rng.c` do not change.
+
+### 25.4 Memory budget
+
+Baseline, measured by `architector` on 2026-11-12 with `firmware/build.sh` at commit `3ec33dc`: flash 33 371 of
+61 440 B, xdata 1857 of 3072 B, stack starts at 0x44 with 188 B free, OSEG 5 B. Per file (CSEG / XSEG): `koch.c`
+395 / 3 B, `koch_item.c` 248 / 6 B, `callsign.c` 626 / 6 B, `training.c` 1773 / 54 B, `rng.c` 204 / 3 B. No DSEG,
+OSEG or BSEG bytes in these five files.
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 371 B | at most +0 B (a smaller image is expected) | +32 B |
+| xdata, whole change | 1857 B | at most +2 B | +4 B |
+| DSEG, OSEG, bit bytes | OSEG 5 B | +0 B | +0 B (user rule: no internal RAM) |
+| Stack | 188 B free | deepest main-loop chain unchanged; a chain through `koch_make_word()` at most +4 B over its old form | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Estimate: `callsign_pick()` about -40 B, the two old character loops about -50 B, `koch_make_word()` and its calls
+about +60 B. xdata: the builder parameters about +3 B, `training_word_position` and the `koch_item.c` loop byte
+-2 B.
+
+### 25.5 Acceptance criteria
+
+| ID | Criterion |
+| --- | --- |
+| AC-T76 | Builder (D-T130). (1) For counts 1, 2, 18, 40 and lengths 0 to `KOCH_WORD_LEN_MAX`, over many seeds: the text equals a model that copies the RNG state and draws `koch_char(rng_fair_below(count))` left to right, the NUL is at `length`, the byte after the NUL does not change, and the RNG state after the call equals the model state. Length 0: only the NUL, no RNG step. Count 0: `koch_char(0)` at each position, no step. (2) For count 40 over at least 400 000 characters: each character at 0.95 to 1.05 times 1/40. Group check: `rng_below(40)` gives 7 of 256 high bytes to 16 indexes and 6 to 24. The mean share of the 16, divided by the mean share of the 24, is 0.97 to 1.03 (an `rng_below()` model gives about 1.17). (3) The production code has one per-character loop over `koch_char(rng_fair_below(...))`: in `koch_make_word()` (code review). |
+| AC-T77 | Koch items (D-T131). (1) For at least 500 seeds each, at CHAR levels 0, 1, 30 and 61 and WORD levels 2, 17, 62, `KOCH_FINAL_LEVEL` and 65535 with `max_word_len` 2 to 8: the item text, the length and the RNG state after the call equal a model of D-T131 in the test. (2) AC-T7 still passes. (3) Level 61 (m = 43, 42 older characters) over at least 200 000 items: the new character at 49 to 51 %. Group check on the older characters: `rng_below(42)` gives 7 of 256 high bytes to 4 indexes and 6 to 38. The mean share of the 4, divided by the mean share of the 38, is 0.95 to 1.05 (an `rng_below()` model gives about 1.17). (4) Word items never hold a prosign, also at level 65535. (5) `koch_make_item()` and `training.c` call no `rng_below()`. |
+| AC-T78 | Callsigns (D-T132). Every existing callsign test passes with no change to the test file: `test_training_free.c`, `test_qa_training_free.c`, `test_qa_receiving_free.c`, `test_qa_sending_free.c`, `test_menu_free_training.c`, `test_qa_menu_free_training.c`, and the callsign parts of the Vary Speed tests. `callsign.c` calls `rng_fair_below()` and no `rng_next()`. |
+| AC-T79 | Vary Speed (D-T133). Every Vary Speed test passes with no change to the test file: `test_rng.c`, `test_training_vary.c`, `test_menu_vary_speed.c`, `test_qa_rng_fair.c`, `test_qa_training_vary.c`, `test_qa_receiving_vary.c`, `test_qa_sending_vary.c`, `test_qa_menu_vary_speed.c`, `test_qa_keyer_restart.c`. |
+| AC-T80 | Regression and gates. `firmware/test.sh` passes in full. `firmware/build.sh` passes with no `check_asm.sh` violation. Memory within 25.4, with the report of 25.7. `pre-commit run --files <changed files>` passes. Existing tests change only because a Koch item for a given seed changed (D-T131). Each changed existing test is listed with that reason. The Koch and Callsigns LCD goldens stay bit-identical (the menu group uses fake Koch items). |
+| AC-T81 | Protected files (D-T134). No change in: the ISR files of 24.4, `buttons.c`, `keyboard.c`, `callsign.h`, `util/rng.h`, `util/rng.c`, `progress`, `settings`, `eeprom`, `stats`, `free_training.c`, `receiving.c`, `sending.c`, `training_screen.c`, `training.h`, `firmware/drivers/`, `firmware/VERSION`, `Tests/CMakeLists.txt`, `Tests/fakes/`. |
+
+### 25.6 Tasks
+
+Order: T22, then Q13, then the final review by `architector`. No D task (no UX change). No W task: the user manual
+says "about half" for the new character and "equally" for the older ones, which stays true. The release notes wait
+for the version decision of the user.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| T22 | `c-embedded-developer` | 25.2 and 25.3. Developer tests in `test_koch.c`: AC-T76 (1), AC-T77 (1) and (5), and the update of `test_rng_call_order` to the D-T131 model. The report of 25.7. | - |
+| Q13 | `qa-embedded` | AC-T76 to AC-T81 with independent models, the fault and mutation cases below, QA tests in `test_qa_koch_*.c`. Any `test_qa_*` file that encodes a Koch item from a seed is updated by QA with reason D-T131. Verdict `approved`, `changes_requested` or `blocked`. | T22 |
+
+Not in T22: a change of `test_qa_*` files (D-T43 (4)), and of the files of AC-T81. If T22 must change an interface
+of 25.2 or a file of AC-T81, it stops and reports to `architector`.
+
+Exit rule. T22 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests that encode a Koch item from a seed may fail. Q13 updates them. Q13 ends with `test.sh` passing in full.
+
+Q13 fault cases:
+
+| ID | Case |
+| --- | --- |
+| F20 | `koch_make_word()` with length 0, length `KOCH_WORD_LEN_MAX`, count 1 and count 0. Count 1 always gives `K`. Each character steps the RNG once, and one more time for each rejected high byte 0xFF. Count 0 gives no step. |
+| F21 | CHAR level 0 (m = 2): the older pick is `rng_fair_below(1)` and gives `K`. It steps the RNG once, and one more time for each rejected high byte 0xFF (about 1 pick in 256). |
+| F22 | Level 65535 and `KOCH_FINAL_LEVEL` word items: no prosign, length as `koch_word_length()`. |
+| F23 | A Koch session, then a Vary Speed session, then a Callsigns session in the training group from fixed seeds: each item equals its model (D-T131, D-T133, 23.3). |
+
+Q13 mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M34 | The older-character pick uses `rng_below()`. |
+| M35 | The new or old choice uses `rng_below(2)`. Same shares, other items per seed: only the seed model kills it. |
+| M36 | `koch_make_word()` uses `rng_below()`. |
+| M37 | `koch_make_word()` writes right to left, writes no NUL, or writes the NUL at `length + 1`. |
+| M38 | The older-character pick uses `rng_fair_below(m)`, so it can give the new character. |
+| M39 | The Koch word level passes `koch_learned_count()` in place of `koch_alphabet_count()`. |
+| M40 | Vary Speed calls the builder before the length pick. |
+| M41 | `callsign.c` picks with `rng_fair_below(callsign_work + 1)` or reads one extra RNG value. |
+
+### 25.7 T22 report
+
+The 25.4 table before and after, with the flash and xdata of each changed file, the `.sym` segments of `koch.c`,
+`koch_item.c`, `callsign.c` and `training.c` (no DSEG, OSEG or BSEG bytes), the `.mem` stack line, newly linked
+library helpers (none expected), the stack of the chains through `koch_make_word()` and the deepest chain by name,
+`check_asm.sh`, `pre-commit`, and the list of changed existing tests with the reason.
+
+Report by `c-embedded-developer`, 2026-11-12. The baseline is commit `3ec33dc`, built again with
+`firmware/build.sh` in a separate worktree. It gives the numbers of 25.4. "T22" is the working tree with the T22
+change. A QA mutation run used the shared working tree at the same time. So a clean copy of the T22 tree was built
+and tested again in a separate directory. Both builds give the same numbers.
+
+Memory (25.4):
+
+| Resource | Baseline | T22 | Change | Target / hard limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| Flash | 33 371 B | 33 317 B | -54 B | +0 B / +32 B | Inside the target |
+| xdata | 1857 B | 1859 B | +2 B | +2 B / +4 B | At the target |
+| DSEG, OSEG, bit bytes | OSEG 5 B | OSEG 5 B | 0 B | +0 B | The internal RAM layout of the `.mem` file is identical |
+| Stack | 0x44, 188 B free | 0x44, 188 B free | 0 B | margin at least 64 B | Margin 128 B (see below) |
+| Timer 0 ISR | 16 B | 16 B | 0 B | no change in the ISR files | No ISR file changed |
+
+Per file (CSEG / XSEG, from the `.sym` files):
+
+| File | Baseline | T22 | Change |
+| --- | --- | --- | --- |
+| `koch.c` | 395 / 3 B | 464 / 7 B | +69 / +4 B |
+| `koch_item.c` | 248 / 6 B | 178 / 5 B | -70 / -1 B |
+| `callsign.c` | 626 / 6 B | 616 / 6 B | -10 / 0 B |
+| `training.c` | 1773 / 54 B | 1730 / 53 B | -43 / -1 B |
+| `rng.c` | 204 / 3 B | 204 / 3 B | 0 / 0 B |
+| Sum | | | -54 / +2 B |
+
+- The xdata of `koch.c` grows by 4 B: `koch_word_count` (1 B) and the parameters `length` (1 B) and `text` (2 B)
+  of `koch_make_word()`. `item_position` and `training_word_position` go away (-2 B).
+- `.sym` segments: in `koch.c`, `koch_item.c`, `callsign.c`, `training.c` and `rng.c`, DSEG, OSEG, ISEG and BSEG
+  have size 0. `koch_item.c` has no OSEG area. The `CONST` areas do not change (`koch.c` 86 B, `callsign.c` 300 B).
+- `.mem` line, the same before and after: `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`
+- Library helpers: the "Libraries Linked" list of the `.map` file is identical before and after (`_divuint`,
+  `_divulong`, `_gptrput`, `_gptrget`, `_mulint`, `_mullong`, `_moduint` and the start-up modules). No new helper.
+  `koch_make_word()` calls only `rng_fair_below()` and `koch_char()`.
+
+Stack. A developer script reads the generated `.asm` files. Each function counts its largest number of pushes, and
+each call adds 2 B (summed-push bound, D-T104 (2)). The script counts library helpers as 0 B, so its figures are not
+comparable with the 82 B of D-T104. The before and after figures use the same script.
+
+| Chain | Baseline | T22 | Change |
+| --- | --- | --- | --- |
+| `main` -> `menu_poll` -> `sending_poll` -> `training_poll` -> `koch_make_item` -> ... (deepest path of the Koch item) | 23 B (to `koch_alphabet_count` -> `koch_learned_count` -> `koch_split`) | 22 B (to `koch_make_word` -> `rng_fair_below` -> `rng_next`) | -1 B |
+| `main` -> `menu_poll` -> `sending_poll` -> `training_poll` -> `training_make_random_word` -> ... (Vary Speed Random word) | 15 B (to `rng_fair_below` -> `rng_next`) | 18 B (to `koch_make_word` -> `rng_fair_below` -> `rng_next`) | +3 B (limit +4 B) |
+| Deepest main-loop chain | 44 B | 44 B | 0 B |
+
+- `koch_make_word()` keeps `length` and `text` in `R5` to `R7` and pushes these 3 B around each
+  `rng_fair_below()` call. No value goes to an internal RAM data segment.
+- The Receiving chains through `koch_make_word()` are 1 B to 5 B shorter than the Sending chains above.
+- The deepest main-loop chain does not change. The largest ISR frame is `sidetone_timer0_isr` -> `keyer_service`,
+  16 B. Margin: 188 - (44 + 16) = 128 B. The deepest chain, before and after:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> receiving_render -> rx_draw_session -> rx_draw_input -> rx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel
+```
+
+Checks:
+
+| Check | Result |
+| --- | --- |
+| `build.sh` | Passes. Flash 33 317 B, xdata 1859 B. |
+| `check_asm.sh` | No violations (the post-build step and a direct run). |
+| `test.sh` | 112 of 112 host tests pass, also `test_qa_koch_item`, `test_qa_koch_word` and `test_qa_training_rng_chain`. `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on `koch.h`, `koch.c`, `koch_item.c`, `callsign.c`, `training.c` and `test_koch.c`. |
+| Protected files (AC-T81) | `git diff` shows changes in the five production files of 25.3 and in `test_koch.c` only. No `test_qa_*` file changed. |
+| `rng_below()` calls | No firmware file outside `rng.c` calls `rng_below()`. `callsign.c` calls no `rng_next()`. |
+
+Changed existing tests (D-T131):
+
+| Test | Change | Reason |
+| --- | --- | --- |
+| `test_koch.c`: `test_rng_call_order` | The model draws with `rng_fair_below()` in place of `rng_below()` for the CHAR item (level 30) and the WORD item (level 62). | D-T131: a Koch item for a given seed changed. |
+
+No other existing test changed. The file comment of `test_koch.c` names section 25.
+
+New tests in `test_koch.c`:
+
+| Test | Criterion | Cases |
+| --- | --- | --- |
+| `test_make_word_model` | AC-T76 (1) | Counts 0, 1, 2, 18 and 40, lengths 0 to 8, 500 seeds each. |
+| `test_make_word_no_step` | AC-T76 (1) | Length 0 and count 0: no RNG step. |
+| `test_item_model` | AC-T77 (1) | The 9 levels of AC-T77, `max_word_len` 2 to 8, 500 seeds each. |
+| `test_no_rng_below_call` | AC-T77 (5) | `koch_item.c` and `training.c` have no `rng_below`. |
+
+A mutant of `koch_make_word()` with `rng_below()` makes `test_koch` fail (565 failed checks).
+
+Not verified: the device. The change has no new hardware behavior, but the items on the device were not checked.
+
+### 25.8 User questions
+
+| ID | Question | Default until the user answers |
+| --- | --- | --- |
+| Q-T5 | After this change, no firmware code calls `rng_below()`, but it stays in flash (D-T135). Remove it in a follow-up change? That changes AC-T3, `test_rng.c` and the `rng_below()` models of the Vary Speed and Callsigns tests (the M1, M18 and M33 group checks would keep a model in the test). | Keep `rng_below()`. |
+
+User answer to Q-T5 (2026-11-12): remove `rng_below()` in a later, separate follow-up change. Until that change,
+D-T135 holds and `rng_below()` stays. Section 26 does not remove it (D-T147).
+
+### 25.9 Final review (2026-11-12)
+
+Verdict: `approved`.
+
+Evidence that `architector` checked again on the working tree:
+
+| Check | Result |
+| --- | --- |
+| `firmware/test.sh` | 112 of 112 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `firmware/build.sh` | Passes. Flash 33 317 B (-54 B), xdata 1859 B (+2 B), `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.` These are the numbers of 25.7. |
+| `check_asm.sh` on the firmware objects | No violations. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the five production files, `test_koch.c` and the four QA files. |
+| AC-T81 | `git status` shows changes only in the five files of 25.3, `test_koch.c`, this document and `llm.md`, and the new QA files. `Tests/CMakeLists.txt` finds the new tests by its glob. |
+
+Code review against 25.1 to 25.3:
+
+- `koch_make_word()` matches 25.2: left to right, NUL at `length`, no step for length 0 or count 0. It is the only
+  per-character loop over `koch_char(rng_fair_below(...))` (AC-T76 (3)).
+- `koch_make_item()` matches D-T131. The CHAR path writes its NUL and returns 1. The WORD path passes
+  `koch_alphabet_count()`.
+- `callsign.c` replaces each `callsign_pick()` call with `rng_fair_below()` at the same place. `CALLSIGN_SCAN_ALL`
+  is 0xFF, the same limit base as `rng_fair_below()`, so the RNG reads do not change (D-T132). No `rng_next()` call
+  is left.
+- `training_make_random_word()` keeps the clamp and the length pick before the builder call (D-T133).
+- Values that live across `rng_fair_below()` stay in xdata or in pushed registers. No DSEG, OSEG or bit bytes.
+
+QA findings:
+
+| ID | Severity | Outcome |
+| --- | --- | --- |
+| F1 | Low | Fixed in this document: D-T131, F20 and F21 now say that `rng_fair_below(1)` steps again on the high byte 0xFF. The code and the tests were already correct (`test_qa_koch_item.c` counts these items). |
+| F2 | Info | The level 61 older-character group ratio is about 0.970 against the lower limit 0.95 of AC-T77 (3). The seed is fixed, so the test is not flaky. The 240 000 items read the RNG period of 65 535 states about 5 times. So the ratio shows the pair pattern of the xorshift, not sampling noise. Accepted: the pick algorithm is exactly even, and the limit holds. |
+| F3 | Info | `firmware/Tests/tools/__pycache__/` is untracked and not in `.gitignore`. It is not part of this change. Do not commit it. |
+
+Open items:
+
+- The device is not checked. The change adds no hardware behavior.
+- Q-T5 is answered (25.8): a later, separate change removes `rng_below()`.
+- `firmware/VERSION` stays at 0.2.0 (open, not released). The release notes entry waits for the version decision of
+  the user.
+
+## 26. Vary Speed: the speed band under the item
+
+User request (2026-11-12, verbatim): "Speed is quite hard to track in `Vary Speed` mode. My suggestion is to
+duplicate the speed / effective speed under the word with black background. As for me it should be quite visible to
+the user especially when each next word goes with a different speed."
+
+The terms are those of `GLOSSARY.md` and section 24: Vary Speed, item, item speed. The **speed pair** is the text
+`<w>/<e>` of the header speed field (`ui-ux.md` 5.22.5): `w` = `training_item_wpm()`, `e` = min(effective speed
+setting of the session mode, `w`). The **speed band** is the new element of this section: the speed pair under the
+item line, in inverted video.
+
+Status: done on 2026-11-12. D12 done (`ui-ux.md` 5.22.9, UX-101 to UX-105). Gate G3 passed (D-T148 to D-T152).
+T23 done (26.8.2). Q14 `approved` after the rulings D-T153 and D-T154. Final review by `architector` `approved`
+(26.11). W13 can start. The device is not checked.
+
+This section adds to section 24. For a Vary Speed session, this section wins where they differ. For a Koch session
+and a Callsigns session, nothing in sections 1 to 25 changes.
+
+### 26.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T136 | User request (2026-11-12). A Vary Speed session shows the speed band: the speed pair under the item, on a black (inverted) background. | User request. The pair changes from item to item, and the header text is small. |
+| D-T137 | Scope. The band shows only in Vary Speed sessions (`training_is_vary_speed()` true), in Receiving and Sending, for both content types (`Random`, `Callsigns`). Koch sessions, Callsigns program sessions, the Koch start screen, the configuration screens and the Free Training list do not change, pixel for pixel. | User decision (2026-11-12). |
+| D-T138 | The header keeps its speed pair. UX-98 does not change. The band is a second view of the same pair. | User decision (2026-11-12). |
+| D-T139 | One pair. Whenever the band is visible, it shows the same two numbers as the header, both always (UX-39: `20/20`, never `20`). One helper of `training_screen.c` composes the pair text for the header and the band, so the min rule of D-T125 has one copy. The band changes only in the redraw where the header pair changes: at the start of the pause before an item (D-T120, `ui-ux.md` C-12). It does not change in ITEM, in a result, at a retry, at a replay, in the answer state or at a skip (D-T114). | The header and the band must never disagree. One copy of the rule costs less flash and cannot drift. |
+| D-T140 | Place. The band is under the item line ("under the word"): all its pixels have y 40 or more. The block and bar marks end at y 39. These elements stay where they are: the header (page 0) and the status row 1. The item line y 24-39 and its marks stay. The Receiving key bars at y 55 stay. Row 7 stays (labels, `Next`, `Finish`, keyed code). The row, the x range and the visibility in each state come from D12. | User request. The fixed elements carry the session. A move of them changes learned screens. |
+| D-T141 | Sending answer code. In Sending, row 5 holds the answer code after the last wrong attempt and after a skip (`ui-ux.md` 5.14, 5.20.4). `ui-ux-embedded-designer` decides where the band goes and what it does in that state, and records it in `ui-ux.md` (D12, U-55). If D12 moves the answer code, the move applies only in Vary Speed sessions. The code keeps the rule of 5.13.3 (centered marks, one character). | User decision (2026-11-12): the designer decides. D-T137 keeps the Koch and Callsigns screens. |
+| D-T142 | No engine change. The band uses `training_item_wpm()`, `training_is_vary_speed()` and the effective speed setting, which the header already reads (C-11). `training.h` and `training.c` do not change. No new engine state. | All data exist. |
+| D-T143 | Draw ownership. `training_screen.c` draws the band, as it draws the header. `receiving.c` and `sending.c` call it at the moments of D12. When they clear rows, they keep the band. `free_training.c` does not change: the session start draws through the render functions of the modes. The interface is 26.4, completed at G3. | The header pattern: shared screen code, mode code decides when. |
+| D-T144 | Redraw. The byte rule holds: only a byte change makes a page dirty, and no screen code marks a page dirty by hand (D-T49 (1)). A clear and a redraw of the same bytes in one step keep the page dirty (D-T103 (1)). The band adds at most one dirty page to the session start and to the GAP step. It adds no dirty page to any other step. The only exceptions are the steps that the TX answer-state rule of D12 lists. Two items in a row can have the same speed pair. For that case, D12 says whether the band page stays clean. | Each page goes over the software SPI in the main loop. A page with no change carries no information (UX-70). |
+| D-T145 | Memory. No new internal RAM: DSEG, OSEG, ISEG and bit bytes do not grow. Budget 26.5. | User rule (AGENTS.md, `llm.md`). |
+| D-T146 | Version. `firmware/VERSION` does not change in this work. After the work, the coordinator asks the user (AGENTS.md). Proposal: keep 0.2.0, which is open and not released and holds Vary Speed. The release notes entry goes into 0.2.0. | User rule: the user picks the version. |
+| D-T147 | Q-T5 answered (2026-11-12): a later, separate change removes `rng_below()`. It is not part of section 26 (25.8). | User decision. |
+| D-T148 | Ruling on `ui-ux.md` Q-18 and C-22 (gate G3). D-T144 is extended. The band page can also change at END, when the free end screen opens. It can also change at the leave to the Free Training list: a long `menu/back`, or `menu/back` on the end screen. Both steps remove the band. No other step gets a page from the band. The steps of UX-104 add no page. | Both steps already change 6 to 8 pages. The band must go away there. A skip of the band page costs code for at most one page transfer at a screen change. |
+| D-T149 | Ruling on `ui-ux.md` C-20 (gate G3): the clear ranges. (1) Sending, ITEM and RETRY event: clear row 7 only (`TX_CODE_ROW`), for every session kind. `tx_draw_input()` already clears row 5 first. (2) Sending, GAP event: rows 1-7, as now, then the header, then the band. (3) Receiving, GAP event: rows 1-5, as now, then the header, the labels, then the band. (4) No other clear range changes. | (1) Row 6 is always off in Koch and Callsigns sessions, so their pixels and dirty pages do not change. One clear less saves flash, and no session-kind branch is needed. (2), (3) The band page is dirty at each GAP (UX-105, the same-pair rule). |
+| D-T150 | D12 accepted (gate G3). `architector` read `ui-ux.md` 5.22.9: UX-101 to UX-105, C-14 to C-22, V-255 to V-264 (9.11), the updated V-247 to V-249, D-65 to D-68. (1) RX row 5 (y 41-47, gap line y 40) and TX row 6 (y 49-55, gap line y 48) fit D-T140. Nothing moves or hides in the TX answer state (UX-104), which fits D-T141. (2) The text `<w>/<e> WPM` fits D-T139. (3) The free end screen keeps UX-100. (4) The same-pair rule accepted: the band page is dirty at every GAP, because a stored copy of the pair costs xdata against the +0 B target. (5) C-16 is met in effect: the band function itself returns outside a Vary Speed session (26.4), so the modes call it with no check. The frames are the same. | Every value fits D-T136 to D-T147 and 26.5. |
+| D-T151 | Band geometry. The speed band and the `Start` and `OK` bands share one `static` row form in `training_screen.c`. `training_screen_draw_band()` keeps its signature and its pixels and uses the row form with row 7. `free_training.c` does not change. | `ui-ux.md` 5.22.9.2: the geometry equals a row form of `training_screen_draw_band()`. One copy of the band code. |
+| D-T152 | AC-T87 list of changed vectors: V-247, V-248 and V-249 now show the band. V-252 does not change (`FTLIST2` checks `BODYOFF(3,7)`). | `ui-ux.md` 9.11, last paragraph. |
+| D-T153 | Ruling on the T23 deviation (2026-11-12). Accepted: `receiving_render()` and `sending_render()` draw the header first, then the branch of the phase. 26.4 is changed to match. | The header writes only page 0, and no branch writes page 0. So the frames and the dirty pages do not change (QA golden hashes for Koch, Callsigns, Vary Speed and END). The band chain is then +0 B against the header chain (target +2 B), the deepest chain is 1 B shorter, and flash is 8 B smaller. |
+| D-T154 | Ruling on V-263 and F26 (2026-11-12). A whole-screen render of a session state equals the frame after the step, with two exceptions that the band does not cause. (1) Pages 3 and 4 in the Receiving blank moment. The engine clears the answer at ITEM, not at GAP, so the render draws the last answer. (2) Row 7 in Sending with `Show CW Code` `On`. The render draws no keyed marks. The band page and every other page must match. The two exceptions are a latent defect, recorded as R-T31. No fix in this change. | Both exist at the baseline and in Koch and Callsigns sessions. `architector` checked the callers: When `menu_show_screen()` opens a mode (`menu.c`), `menu_render()` renders it, in phase SELECT or IDLE. `ft_start()` renders at the session start. No other caller renders a mode. Then the answer and the marks are empty. No user step reaches the exceptions. A fix touches `rx_draw_item_line()` and needs stored xdata for the marks. |
+
+### 26.2 Scope
+
+In scope:
+
+- The speed band in every state of a Vary Speed session that D12 lists, in Receiving and Sending.
+- The TX answer-state rule of D-T141.
+- The shared pair helper of D-T139.
+- Host tests, QA tests, V-vectors, the redraw budget, device checks, the user manual and the quick guide.
+
+Out of scope:
+
+- Any change of the header, of Koch sessions, of Callsigns program sessions, of the configuration screens and of the
+  Free Training list.
+- Any change of the engine, the RNG, the player, the keyer, the ISR files, the LCD driver and `gfx`.
+- A new setting to turn the band on or off. The user did not ask for one.
+- The removal of `rng_below()` (D-T147).
+- The free end screen. UX-100 does not change (D-T150 (3)). The header keeps the pair of item 20.
+
+### 26.3 UX task D12 (owner `ui-ux-embedded-designer`)
+
+D12 writes a new subsection of `ui-ux.md` 5.22 for the speed band and closes U-51 to U-58. It stays inside D-T136 to
+D-T146. A need outside these limits goes to `architector` first.
+
+Closed by `ui-ux.md` 5.22.9 (D-T150).
+
+| ID | Item | Limits from this document |
+| --- | --- | --- |
+| U-51 | Place: the row and the pixel ranges of the band in Receiving and in Sending. Free pixels under the item line: Receiving row 5 (y 40-47) and row 6 above the key bars (y 48-54). Sending: row 5 outside the answer-code states, and row 6. In Sending, y 40-55 holds no element other than the answer code. Reconcile the band with UX-2: a screen has one highlight band, and that band is the focus mark. Also reconcile it with 5.11: the training screens have no highlight band, rows 2 and 6 hold no text, and Receiving row 5 is blank. Record why the user does not read the speed band as a focus mark. | D-T140. The band stays inside one LCD page (4.1). A two-page layout needs a reason and an `architector` decision first. Pixels x 0, 1 and 127 stay off in rows 1-7 (5.11), unless the decision records the exception. |
+| U-52 | Video and shape: inverted ("black background"). The x range: full width, a fixed width, or the text plus a margin. The pair has 3 to 5 cells (`5/5` to `50/50`). Say if the shape follows the width of the pair. The gap line rule of 4.2 for this band. | D-T136. |
+| U-53 | Text: the pair `<w>/<e>` with both numbers always. Optional fixed text (for example the unit `WPM`): your choice, with the reason. The position rule (centered or a fixed column), the longest text, the font. | D-T139. ASCII 0x20-0x7E only. Fixed text is a `MEM_CODE` constant. The 5 x 8 font fits one page. |
+| U-54 | Visibility in each state of a Vary Speed session: start pause, Item (playing, waiting), `Correct`, `Wrong` (Receiving, Sending wrong character, pause too long), the retry, a replay, the Receiving answer state (third wrong attempt, skip), the Sending results with the answer code, the blank moment, and the free end screen. With `RX Attempts` and `TX Attempts` both 3 and `Unlimited`, `Show CW Code` `On` and `Off`, `TX Char Marker` `On` and `Off`. | D-T139: whenever visible, the band shows the header pair. The pair changes only at the start of a pause. Recommended: the band shows in the pause, so the user sees the new speed before the item, as in the header. Free end screen: unchanged (26.2) unless you give a reason. |
+| U-55 | The TX answer-state rule (D-T141): where the band goes and what it does while row 5 holds the answer code. Options include: the band hides in that state, the band moves, the band uses another row in all of Sending, or the code moves in Vary Speed only. Record the reason and the rejected options. | The answer code stays readable, also with `Show CW Code` `Off`. The Koch and Callsigns screens do not change (D-T137). |
+| U-56 | Redraw budget, in the style of UX-99: each step of a Vary Speed session and its dirty pages, both modes. At least: session start, the start of a pause with a new pair and with the same pair as the item before, a pick, a keyed mark, a result, a retry, a replay, the answer state, a skip, END. | D-T144. Only the session start and the GAP step can get one more dirty page from the band, plus the steps of the U-55 rule. |
+| U-57 | LCD transfer time. The number of page transfers of each step with the band, against the same step without it. A device check that measures the pause redraw on a logic analyzer (P2.0-P2.4) in both modes, with the band. The limit: the band and the header show the new pair within 100 ms of the start of the pause (UX-16). If a step exceeds it, the check records it for `architector` (AGENTS.md: split the transfer). | AGENTS.md software SPI rules. O-1: the full-screen transfer time is not measured yet. |
+| U-58 | Records: new UX decisions from UX-101, the changes of 5.11 (frame exception for Vary Speed), 5.14 and 5.20.4 (the band column of the tables, if the band depends on the state) and 5.22.5. V-vectors from V-255: the band pixels and the dirty pages in each state of U-54, both modes, band equal to the header pair for at least `5/5`, `23/23`, `50/10` and `50/50`, the U-55 rule in each of its cases, and one vector per program that proves a Koch session and a Callsigns session draw no band. Device checks from D-65: readability at 30-60 cm with contrast 32 and backlight 8 and 0, the U-57 timing, and whether the user finds the band helpful. The 6.1 control tables (no new control expected). Contract facts that the new subsection assumes, from this section. | The V-vectors and dirty pages of D12 are binding for T23 and Q14. |
+
+### 26.4 Interface
+
+Source: D-T139, D-T143, D-T148 to D-T151, `ui-ux.md` 5.22.9.
+
+`training.h`, `training.c`, `receiving.h`, `sending.h`, `free_training.h` and `free_training.c` do not change.
+
+Additions to `src/modes/training_screen_internal.h`:
+
+```c
+#define TRAINING_SCREEN_RX_BAND_ROW 5U /* the Receiving speed band: y 41-47, gap line y 40 (ui-ux.md UX-101) */
+#define TRAINING_SCREEN_TX_BAND_ROW 6U /* the Sending speed band: y 49-55, gap line y 48 */
+
+/**
+ * In a Vary Speed session: clears the band row of the session mode and draws "<w>/<e> WPM" there as the speed band
+ * (ui-ux.md 5.22.9, UX-101, UX-102). The pair is the one of the header. Outside a Vary Speed session: nothing.
+ */
+void training_screen_draw_speed_band(void);
+```
+
+`src/modes/training_screen.c`:
+
+| Item | Rule |
+| --- | --- |
+| Pair helper | One `static` helper appends `<w>/<e>` to `training_screen_text`: `w` = `training_item_wpm()`, `e` = min(effective speed setting of `training_mode()`, `w`). `training_screen_draw_header()` and `training_screen_draw_speed_band()` both use it. The header pixels and dirty pages do not change. |
+| Band row form (D-T151) | One `static` function draws `training_screen_text` as a band in row r. It clears row r and draws the text centered at column c = floor((25 - n) / 2) (`training_screen_draw_centered()`). Then it inverts the pixels x 5c - 3 to 5c + 5n + 6 in y 8r + 1 to 8r + 7. The same x range is off in y 8r. `training_screen_draw_band(label)` composes `label` and calls it with row `TRAINING_SCREEN_LAST_ROW`. The `Start` and `OK` pixels do not change. |
+| Unit text | `static const MEM_CODE char` with the value `" WPM"` (5 bytes with the NUL). |
+| `training_screen_draw_speed_band()` | If `training_is_vary_speed()` is false: return. Else compose the pair, append the unit text, and call the row form with `TRAINING_SCREEN_RX_BAND_ROW` in Receiving or `TRAINING_SCREEN_TX_BAND_ROW` in Sending (`training_mode()`). |
+| Placement | Some values live across a call, for example the row of the row form. Each such value is a pushed register, or an existing or new `MEM_XDATA` byte inside 26.5. No new DSEG, OSEG, ISEG or BSEG bytes. |
+
+Call places (the only calls, D-T143, UX-105):
+
+| File | Place | Change |
+| --- | --- | --- |
+| `receiving.c`, `sending.c` | `receiving_render()`, `sending_render()` | The header first, then the branch of the phase (D-T153). |
+| `receiving.c` | `rx_draw_session()` | Calls `training_screen_draw_speed_band()` after the key bars. So the session start through `free_training.c` (`receiving_render()`) and every whole-screen render of a session state draw the band. The Koch start from the start screen also calls it, and it does nothing there. |
+| `receiving.c` | `receiving_poll()`, GAP event | After the clear of rows 1-5, the header and the labels: `training_screen_draw_speed_band()`. |
+| `sending.c` | `sending_render()`, the session branch (not SELECT, not END) | After `tx_draw_input()`: `training_screen_draw_speed_band()`. `tx_draw_input()` itself never draws the band: it runs at every result, skip and retry, and UX-105 keeps page 6 clean there. |
+| `sending.c` | `sending_poll()`, ITEM and RETRY event | Clears row 7 only, then `tx_draw_input()` (D-T149 (1)). The comment about row 6 changes with the code. |
+| `sending.c` | `sending_poll()`, GAP event | After the keyer restart, the clear of rows 1-7 and the header: `training_screen_draw_speed_band()`. |
+
+END and the leave need no band code: `training_screen_draw_end()` clears rows 1-7, and the menu draws the list
+(D-T148).
+
+Rules:
+
+- No call of the band function at any other place, and no other write of the band row in a session.
+- No call in an interrupt. No change of the ISR files, `lcd*` or `gfx*`.
+- No new library helper. The pair uses `training_screen_append_u16()` as the header does.
+
+### 26.5 Constraints
+
+Baseline, measured by `architector` on 2026-11-12 with `firmware/build.sh` at commit `5c62558`: flash 33 317 of
+61 440 B, xdata 1859 of 3072 B, stack starts at 0x44 with 188 B free, OSEG 5 B.
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 317 B | at most +200 B | +350 B |
+| xdata, whole change | 1859 B | +0 B: the band uses `training_screen_text` and the existing work bytes | +2 B |
+| DSEG, OSEG, ISEG, bit bytes | OSEG 5 B | +0 B | +0 B (user rule: no internal RAM) |
+| Stack | 188 B free | deepest main-loop chain unchanged. A chain through the band function at most +2 B over the header chain. | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Software SPI and LCD rules (AGENTS.md):
+
+- The band is drawn into the framebuffer in the main loop through `gfx`. `lcd.c` sends the dirty pages, as now. No
+  change in `lcd.c`, `lcd_spi.c`, `lcd_fb.c` or `lcd_config.h`.
+- No code disables interrupts around a draw or a transfer. No interrupt handler writes the LCD pins or the
+  framebuffer.
+- The band adds at most one page transfer to the pause redraw (D-T144). The pause is 500 ms in Receiving and 300 ms
+  in Sending. The main loop sends at most one page (`LCD_FLUSH_CHUNK_COLUMNS` 128) per poll. So each poll still reads
+  the keyer events between two pages.
+- The transfer time is measured on the device (U-57, DC-T17). Host builds are not hardware evidence.
+
+Other rules:
+
+- `MEM_CODE` for every fixed text. No `printf`-style formatter. No new library helper (`__mulint`, `__divuint` and
+  others) beyond those already linked.
+- Each new source file starts with the SPDX lines. `pre-commit run --files <changed files>` passes.
+
+### 26.6 Files
+
+Likely to change:
+
+| File | Owner | Change |
+| --- | --- | --- |
+| `firmware/src/modes/training_screen.c` | `c-embedded-developer` | The pair helper and the band function. |
+| `firmware/src/modes/training_screen_internal.h` | `c-embedded-developer` | The band function and its row constant. |
+| `firmware/src/modes/receiving.c` | `c-embedded-developer` | Band calls, clear ranges. |
+| `firmware/src/modes/sending.c` | `c-embedded-developer` | Band calls, clear ranges, the TX answer-state rule. |
+| `firmware/Tests/test_menu_vary_speed.c` or a new `firmware/Tests/test_menu_vary_band.c` | `c-embedded-developer` | Developer tests. The file name matches the patterns of `Tests/CMakeLists.txt`. |
+| New `firmware/Tests/test_qa_*vary_band*.c`, existing Vary Speed `test_qa_*` files | `qa-embedded` | QA tests, and updates where a Vary Speed frame now holds the band (26.7). |
+| `references/internal/ui-ux.md` | `ui-ux-embedded-designer` | D12. |
+| `references/internal/training_spec.md` | `architector` | G3, reviews. |
+| `docs/user_manual.md`, `docs/quick_guide.md` | `technical-writer` | W13. |
+| `llm.md` | `architector` | The document table rows of `training_spec.md` and `ui-ux.md`. |
+
+Protected (no change in this work):
+
+- The ISR files: `sidetone.c`, `keyer_service.h`, `player_service.h`, `keyer.c`, `player.c`, `timing.c`.
+- `training.h`, `training.c`, `receiving.h`, `sending.h`, `free_training.h`, `free_training.c`.
+- `buttons.c`, `keyboard.c`, `koch.c`, `koch.h`, `koch_item.c`, `callsign.c`, `callsign.h`, `util/rng.h`,
+  `util/rng.c`, `progress`, `settings`, `eeprom`, `stats`, `src/menu/`, `inc/menu/`, `src/lcd/`, `inc/lcd/`,
+  `inc/board/lcd_config.h`, `src/gfx/`, `inc/gfx/`.
+- `firmware/drivers/`, `firmware/VERSION`, `Tests/CMakeLists.txt`, `Tests/fakes/`.
+- `test_qa_*` files and `Tests/qa/` for the developer (D-T43 (4)).
+
+If T23 needs a change of a protected file or of an interface of 26.4, it stops and reports to `architector`.
+
+### 26.7 Acceptance criteria
+
+The V-vectors of `ui-ux.md` 9.11 and the updated V-247 to V-249 are binding, with their pixels and dirty pages.
+
+| ID | Criterion |
+| --- | --- |
+| AC-T82 | Band in Vary Speed sessions (D-T136, D-T139, D-T140, UX-101 to UX-103). V-255, V-256, V-257, V-258, V-260, V-261, V-263 and V-264 pass, in RX and TX, for both content types (at least one `Callsigns` content run per mode). In every frame of a session state, the band text equals the header speed field and ` WPM`. The pair changes only at the session start and the GAP step. A replay, a retry, a result, the answer state and a skip leave the band bytes unchanged. |
+| AC-T83 | TX answer-state rule (D-T141, UX-104). V-259 passes: cases (a) to (f) with all 8 combinations of `Show CW Code`, `TX Char Marker` and `TX Attempts` (cases (a) and (b) with `3` only). Row 5 equals the reference frame without the band. Page 6 stays clean in the step. |
+| AC-T84 | No change outside Vary Speed (D-T137, D-T138). V-262 passes. Koch sessions, Callsigns program sessions, the Koch start screen, the configuration screens, the free end screen and the Free Training list are bit-identical to the baseline, frames and dirty pages. The Koch and Callsigns goldens, V-250, V-251 and V-252 do not change. A Koch session and a Callsigns session after a Vary Speed session draw no band. |
+| AC-T85 | Redraw (D-T144, D-T148, D-T149, UX-105). The dirty pages of each step equal the table of `ui-ux.md` 5.22.9.5. The band page changes only at the session start, the GAP step, END and the leave. A keyer event, a pick, a tap, a replay, a result, a retry, a skip and the steps of UX-104 never write the band row. |
+| AC-T86 | Memory and gates (D-T145, 26.5). The report of 26.8.2. `build.sh` passes with no `check_asm.sh` violation. `pre-commit run --files <changed files>` passes. No change in the protected files of 26.6. Code review: one pair helper, one band row form, the call places of 26.4 and no other. |
+| AC-T87 | Regression. `firmware/test.sh` passes in full. An existing test changes only for two reasons. (1) It checks a frame, a row or a dirty mask of a Vary Speed session, and that frame now holds the band (for example V-247, V-248 and V-249, D-T152). (2) It records the clear calls of the Sending ITEM or RETRY step (D-T149 (1)). Each changed existing test is listed with its reason. |
+
+### 26.8 Tasks and order
+
+Order: D12 (done). Gate G3 (passed, D-T148 to D-T152). Then T23. Then Q14. Then the final review by `architector`.
+Then W13.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| D12 | `ui-ux-embedded-designer` | `ui-ux.md` 5.22.9: U-51 to U-58 (26.3). Done, accepted (D-T150). | - |
+| G3 | `architector` | Review of D12, rulings on Q-18 and C-20, 26.4, 26.7, 26.8. Done. | D12 |
+| T23 | `c-embedded-developer` | 26.4, developer tests of 26.8.1, the AC-T87 developer test updates, the report of 26.8.2. | G3 |
+| Q14 | `qa-embedded` | AC-T82 to AC-T87 with an independent model of `ui-ux.md` 5.22.9 (the band pixels from the `SPEEDBAND` formula, not from the code), V-255 to V-264, the fault and mutation cases of 26.8.3, the `test_qa_*` updates of AC-T87. Verdict `approved`, `changes_requested` or `blocked`. | T23 |
+| W13 | `technical-writer` | `docs/user_manual.md` and `docs/quick_guide.md`: the speed band of Vary Speed sessions. Its place: under the item, in RX row 5 and in TX row 6 above the keyed code. Its text and the moment it changes. The TX answer code keeps its place. Koch and Callsigns sessions have no band. The release notes wait for the version decision of the user (D-T146). | `architector` approval of T23 |
+
+#### 26.8.1 Scope of T23
+
+| Area | Files | Content |
+| --- | --- | --- |
+| Shared screen | `src/modes/training_screen_internal.h`, `src/modes/training_screen.c` | 26.4: the row constants, `training_screen_draw_speed_band()`, the pair helper, the band row form, the unit text. |
+| Modes | `src/modes/receiving.c`, `src/modes/sending.c` | The call places and the clear range of 26.4 (D-T149). |
+| Developer tests | `test_menu_vary_speed.c` and a new `test_menu_vary_band.c` (or the extension of the first) | V-255, V-258, V-260, V-261, V-263 and V-264. V-259 cases (a), (c) and (e) with `Show CW Code` `Off`, `TX Char Marker` `On`, `TX Attempts` `3`. V-262 for one Koch RX, one Koch TX, one Callsigns RX and one Callsigns TX session: Item, a result, the blank moment and the end screen. The updates of V-247, V-248 and V-249 (D-T152). |
+| Report | - | 26.8.2. |
+
+Not in T23: a change of the protected files of 26.6, and of `test_qa_*` files and `Tests/qa/` (D-T43 (4)). If T23
+must change an interface of 26.4 or a protected file, it stops and reports to `architector`.
+
+Exit rule. T23 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests of the AC-T87 reasons can fail. Q14 updates them. Q14 ends with `test.sh` passing in full.
+
+#### 26.8.2 T23 report
+
+- The 26.5 table before and after: flash, xdata, the `.mem` stack line, OSEG.
+- Per-file CSEG and XSEG of `training_screen.c`, `receiving.c` and `sending.c` from the `.sym` files. Their DSEG,
+  OSEG, ISEG and BSEG sizes do not change. At the baseline, `training_screen.c` has 1 B of OSEG and `receiving.c` has
+  1 BSEG bit. All others are 0.
+- The "Libraries Linked" list of the `.map` file, before and after: no new helper.
+- Stack: the deepest main-loop chain by name, before and after, with the summed-push bound of D-T104 (2). The chain
+  through `training_screen_draw_speed_band()` from `free_training_render()` and from `sending_poll()`, against the
+  header chain from the same caller (limit +2 B).
+- `check_asm.sh`, `pre-commit`, `test.sh` results.
+- The list of changed existing tests with the AC-T87 reason.
+- `git diff --stat`: only the files of 26.8.1, plus test files.
+
+Report by `c-embedded-developer`, 2026-11-12. "Baseline" is commit `5c62558`, built with `firmware/build.sh` before
+the change. It gives the numbers of 26.5. "T23" is the working tree with the change.
+
+Memory (26.5):
+
+| Resource | Baseline | T23 | Change | Target / hard limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| Flash | 33 317 B | 33 377 B | +60 B | +200 B / +350 B | Inside the target |
+| xdata | 1859 B | 1859 B | 0 B | +0 B / +2 B | At the target |
+| OSEG (whole image) | 5 B | 5 B | 0 B | +0 B | The internal RAM map of the `.mem` file is identical |
+| `.mem` stack line | `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.` | the same | 0 B | margin at least 64 B | Margin 129 B (see below) |
+| Timer 0 ISR | 16 B | 16 B | 0 B | no change in the ISR files | No ISR file changed |
+
+Per file, from the `.sym` files (sizes in bytes):
+
+| File | CSEG | XSEG | CONST | DSEG | OSEG | ISEG | BSEG |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `training_screen.c` | 2681 -> 2732 (+51) | 55 -> 55 | 213 -> 218 (+5, `" WPM"`) | 0 | 1 -> 1 | 0 | 0 |
+| `receiving.c` | 1415 -> 1417 (+2) | 13 -> 13 | 16 -> 16 | 0 | - | 0 | 1 -> 1 |
+| `sending.c` | 1122 -> 1124 (+2) | 16 -> 16 | 0 -> 0 | 0 | - | 0 | 0 |
+
+- The DSEG, OSEG, ISEG and BSEG sizes do not change. Two of them were not 0 at the baseline, and they stay as they
+  were: the OSEG byte of `training_screen.c` is `_screen_slot_x_PARM_2` (overlay), and the BSEG bit of `receiving.c`
+  is `_rx_is_answer_shown_sloc0_1_0`. No new internal RAM byte.
+- The y of the band row waits in the existing xdata byte `screen_x` across the calls of the row form. Its comment now
+  names this use.
+- Library helpers: the "Libraries Linked" list of the `.map` file is identical before and after: `_divuint`,
+  `_divulong`, `crtclear`, `crtxinit`, `_gptrput`, `_mulint`, `_mullong`, `_moduint`, `crtxclear`, `crtpagesfr`,
+  `crtstart`, `_gptrget`, `_startup`. No new helper.
+
+Stack. A developer script reads the generated `.asm` files. Each function counts its largest number of pushes, and
+each `lcall` adds 2 B (summed-push bound, D-T104 (2)). A tail `ljmp` adds 0 B. Library helpers count as 0 B, as in
+25.7.
+
+| Chain | Baseline | T23 |
+| --- | --- | --- |
+| Deepest main-loop chain | 44 B | 43 B |
+| From `free_training_render()`: through `training_screen_draw_header()` | 14 B | 16 B |
+| From `free_training_render()`: through `training_screen_draw_speed_band()` | - | 16 B (+0 B against the header chain, +2 B against the baseline header chain) |
+| From `sending_poll()`: through `training_screen_draw_header()` | 17 B | 17 B |
+| From `sending_poll()`: through `training_screen_draw_speed_band()` | - | 17 B (+0 B) |
+| From `receiving_poll()`: header / band | 16 B / - | 16 B / 16 B (+0 B) |
+
+The deepest chain, baseline:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> receiving_render -> rx_draw_session -> rx_draw_input -> rx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel                                                          (44 B)
+```
+
+The deepest chain, T23:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> sending_render -> tx_draw_input -> tx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel                                                          (43 B)
+```
+
+The band chain, T23 (16 B from `free_training_render()`):
+
+```text
+free_training_render -> receiving_render -> rx_draw_session -> training_screen_draw_speed_band (ljmp)
+  -> screen_draw_band_row -> training_screen_draw_centered -> training_screen_draw_text -> gfx_draw_text -> ...
+```
+
+- `screen_draw_band_row()` pushes no register. It keeps the y in `screen_x`. It draws the gap line first and the
+  inverted band last, so the second fill is a tail jump and x and the width need no push.
+- The gap line is a fill of the whole pixel row y 8r, not of the band x range only. The row is blank outside the
+  text after `training_screen_draw_centered()`, so the pixels are the same. The fills do not overlap, so the order
+  gives the same pixels. V-264 and the `Start` and `OK` vectors pass.
+- Deviation from the letter of 26.4, for the 26.5 stack target. `receiving_render()` and `sending_render()` draw the
+  header first, then the branch of the phase. Without this, the header is a tail jump of the render functions and
+  `rx_draw_session()` is not. The band chain from `free_training_render()` is then 18 B against a header chain of
+  14 B: +4 B, over the +2 B target. With the header first, the band chain is 16 B: +0 B against the new header chain.
+  The deepest chain goes down by 1 B, and flash goes down by 8 B. The frames and the dirty pages do not change: the
+  header writes page 0 only, and no branch writes page 0 (the V-262 goldens below). `architector` can reject this
+  part. Then the render functions go back to the baseline order, and the band chain is +4 B, inside the 64 B margin.
+- Largest ISR frame: `sidetone_timer0_isr` -> `keyer_service`, 16 B. Margin: 188 - (43 + 16) = 129 B.
+
+Checks:
+
+| Check | Result |
+| --- | --- |
+| `build.sh` | Passes. Flash 33 377 B, xdata 1859 B. |
+| `check_asm.sh` | No violations: the post-build step, and a direct run on `build/CMakeFiles/putikeeg_cw_trainer.dir/src`. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 4 production files, `test_menu_vary_speed.c` and `test_menu_vary_band.c`. |
+| `test.sh` | 111 of 113 host tests pass. `check_asm.sh` self-test: 168 of 168. The 2 failures are `test_qa_*` tests of the AC-T87 reason (1), listed below. Q14 updates them. |
+| Protected files (26.6) | `git diff` shows only the 4 production files of 26.8.1 and `test_menu_vary_speed.c`, plus the new `test_menu_vary_band.c`. No `test_qa_*` file, no file in `Tests/qa/`, `Tests/fakes/` or `Tests/CMakeLists.txt` changed. |
+| Call places | `training_screen_draw_speed_band()` is called in the 4 places of 26.4 only: `rx_draw_session()`, the RX GAP event, the session branch of `sending_render()` and the TX GAP event. `tx_draw_input()` does not call it. |
+
+`test_qa_*` tests that fail for an AC-T87 reason (Q14 updates them):
+
+| Test | Check | AC-T87 reason |
+| --- | --- | --- |
+| `test_qa_receiving_vary.c`: `test_top_speed_5` (line 197) | `body_off(2, 5)` at the session start | (1): row 5 of the Vary Speed session start now holds the band (V-247). |
+| `test_qa_sending_vary.c`: `test_top_speed_5` (line 206) | `body_off(1, 7)` at the session start | (1): row 6 of the Vary Speed session start now holds the band. |
+
+Changed existing developer tests (`test_menu_vary_speed.c`), all for AC-T87 reason (1), D-T152:
+
+| Test | Change |
+| --- | --- |
+| `test_v247_rx_top_5` | At the session start: `body_off(2, 4)` and the band `5/5 WPM` in row 5, in place of `body_off(2, 5)`. |
+| `test_v248_rx_item_speed` | The band with each header check. At the GAP: `body_off(1, 4)` and the band of the next item, in place of `body_off(1, 5)`. Pages 0 and 5 do not change from the session start to the `Correct` result of item 1. |
+| `test_v249_tx_keyer_restart` | The band in row 6 with each header check. Row 7 is off at the session start. |
+
+The file comment names section 26. A helper `vary_band_is()` (VBAND) is new in the file.
+
+New tests in `test_menu_vary_band.c`:
+
+| Test | Vector | Cases |
+| --- | --- | --- |
+| `test_v255_rx_states` | V-255 | Every step and dirty mask of the vector, `BANDSAME` from 0 to the GAP. |
+| `test_v258_tx_states`, `test_v258_tx_marks` | V-258 runs 1 and 2 | Every step and dirty mask of run 1. Run 2: 12 marks, OVERFLOW, page 6 clean. |
+| `test_v259_answer_code` | V-259 (a), (c), (e) | `Show CW Code` `Off`, `TX Char Marker` `On`, `TX Attempts` `3`: `CODE` in row 5, `BANDSAME`, `DIRTY(1,3,4,5)`, then the GAP. |
+| `test_v260_pairs` | V-260 (1) to (5) | RX and TX, the literal texts and band x ranges. Item 1 speed by a search over the press tick. |
+| `test_v261_width_and_same_pair` | V-261 | RX and TX: 10 to a lower speed clears x 37-41 and x 87-91. Same pair: equal band bytes, band page dirty. |
+| `test_v262_no_band` | V-262, AC-T84 | Koch RX, Koch TX, Callsigns RX and Callsigns TX: Item, `Wrong`, the retry, the answer state or the failed result, the blank moment, a skip and the end screen. `NOBAND` in every step. A hash of every frame and dirty mask equals the hash of the same script on the baseline code. The same for the Vary Speed configuration screen and the frame of the free end screen. |
+| `test_no_band_after_vary` | AC-T84 | A Callsigns session and a Koch session after a Vary Speed session draw no band. |
+| `test_v263_rx_render`, `test_v263_tx_render` | V-263 | A render from a clear framebuffer in each state equals the frame after the step. |
+| `test_v264_ranges` | V-264 | Every pair `w` 5-50, `e` 5-`w`, rows 5 and 6: `SPEEDBAND`, and no pixel outside the band row and x 37-91. Outside a Vary Speed session: no pixel and no dirty page. |
+
+Mutation check: each mutant of this list makes `test_menu_vary_band` fail.
+
+- M43: `tx_draw_input()` draws the band.
+- M44: the ITEM clear covers rows 5-7.
+- M45: the RX band is in row 6.
+- M46: no `training_is_vary_speed()` check.
+- M47: no band at the RX GAP.
+- M49: no gap line.
+- M50: `WPM` with no space.
+
+Findings for `architector` (not changed, outside 26.4):
+
+- V-263, RX blank moment: the engine keeps the last answer until the next item (`training_clear_answer()` runs at
+  ITEM, not at GAP). So a Receiving render in GAP draws the last answer on the item line (pages 3 and 4). This is the
+  same at the baseline and in Koch and Callsigns sessions. It is not a band defect. `test_v263_rx_render` compares
+  the pages outside the item line in GAP. A fix is a change of `rx_draw_item_line()` or of the engine.
+- V-263, TX with `Show CW Code` `On`: a render does not draw the keyed marks of row 7 (baseline behavior). So
+  `test_v263_tx_render` uses `Show CW Code` `Off`.
+
+`git diff --stat` (firmware):
+
+```text
+ firmware/Tests/test_menu_vary_speed.c         | 43 ++++++++++++++++--
+ firmware/src/modes/receiving.c                |  8 +++-
+ firmware/src/modes/sending.c                  | 12 +++--
+ firmware/src/modes/training_screen.c          | 63 ++++++++++++++++++---------
+ firmware/src/modes/training_screen_internal.h |  7 +++
+ 5 files changed, 104 insertions(+), 29 deletions(-)
+```
+
+New file: `firmware/Tests/test_menu_vary_band.c`. This report is in `references/internal/training_spec.md`.
+
+Not verified: the device. DC-T17 and `ui-ux.md` D-65 to D-68 stay open until the user tests on the device. They check
+the readability, the pause redraw time on the LCD pins and the keyer events in the pause.
+
+#### 26.8.3 Q14 fault and mutation cases
+
+Fault cases:
+
+| ID | Case |
+| --- | --- |
+| F24 | Same pair in two items in a row, in RX and TX: equal band bytes, band page dirty at the GAP (V-261). |
+| F25 | Width change from 9 to 7 cells and from 7 to 9 cells at a GAP: no pixel of the old band stays (V-261). |
+| F26 | Whole-screen render in each session state of V-263 equals the frame after the step, with the two exceptions of D-T154. |
+| F27 | V-259 in all 8 combinations, both `Show CW Code` values with a half-keyed character at the skip. |
+| F28 | A Vary Speed session, then a Callsigns session, then a Koch Receiving and a Koch Sending session from the main menu: no band, RX row 5 and TX row 6 off in every state, the Koch and Callsigns goldens bit-identical. |
+| F29 | A long `menu/back` in each session state of V-252, and `menu/back` on the end screen: `FTLIST2`, no band pixel. A new entry and a new session draw the band again at the session start. |
+| F30 | All pairs `w` 5 to 50, `e` 5 to `w`, in rows 5 and 6 (V-264): only x 37-91, only the band row, never y 55 in RX, no cut text. |
+| F31 | TX: keyer events queued across the GAP redraw (DIT, DAH, CHAR_GAP in the same poll as the GAP event): the drop rules of 5.13.2 hold, and no event writes row 6. |
+| F32 | The end of a session from each last-item state (RX `Correct`, RX answer state, TX `Correct`, TX failed result, TX skip): the free end screen bit-identical to V-250, the band page dirty at END (D-T148). |
+
+Mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M42 | The band shows the speed setting in place of the item speed, or the effective setting in place of the minimum. |
+| M43 | `tx_draw_input()` draws the band, so page 6 is dirty at each result, skip and retry. |
+| M44 | The Sending ITEM and RETRY clear still covers rows 5-7, so the band goes away at each item. Variant: the band is drawn again at ITEM, so page 6 is dirty at each item. |
+| M45 | The band rows swap: RX row 6 or TX row 5. |
+| M46 | The band draws in a Koch or a Callsigns session (no `training_is_vary_speed()` check). |
+| M47 | The band is drawn only at the session start, not at the GAP (a stale pair). |
+| M48 | `rx_draw_session()` or `sending_render()` does not draw the band (no band in the start pause or after a render). |
+| M49 | Geometry: the gap line y 8r on, the band one cell too narrow or too wide, or c = ceil((25 - n) / 2). |
+| M50 | The unit text is `WPM` with no space, or is missing. |
+| M51 | The END event draws the band after `training_screen_draw_end()`. |
+| M52 | The header shows ` WPM`, or the header loses its pair (a wrong split of the pair helper). |
+
+### 26.9 Device checks and risks
+
+| ID | Check |
+| --- | --- |
+| DC-T17 | D-T136 to D-T144, `ui-ux.md` D-65 to D-68. RX and TX Vary Speed sessions at `RX Speed` and `TX Speed` 40, with effective settings 40 and 10. The band is readable at 30-60 cm, and it shows the header pair in each pause. The pause redraw with the band, on a logic analyzer (P2.0-P2.4): the new pair shows within 100 ms of the start of the pause. In TX, keying in the pause and in the item gives no lost element (no OVERFLOW). The U-55 rule on the glass. The D12 device checks give the details. |
+
+| Risk | Mitigation |
+| --- | --- |
+| R-T28: an inverted band in the session body reads as a focus mark or a button. | U-51 records why it does not. DC-T17 asks the user. |
+| R-T29: the band page adds transfer time to the pause and delays the first item or the keyer event reads. | One page at most (D-T144), one page per poll (26.5). DC-T17 measures it. |
+| R-T30: the TX answer-state rule moves elements, and the user loses the answer code. | U-55 keeps the code readable. AC-T83, DC-T17. |
+| R-T31: latent render defect (D-T154). A whole-screen render in the Receiving blank moment draws the last answer, and a Sending render draws no keyed marks. | No user step renders a mode in a session today. A later change that renders a session screen again (for example after a display recovery) must fix both first. No user decision is needed. |
+
+### 26.10 User questions
+
+No open user question blocks this work. The user decided the scope (D-T137), the header (D-T138) and the owner of
+the TX answer-state rule (D-T141). D12 settled the layout, and `ui-ux.md` Q-18 is ruled (D-T148). The device test
+D-67 asks the user whether the unit `WPM` helps. A "no" there opens a later change.
+
+### 26.11 Final review (2026-11-12)
+
+Verdict: `approved`.
+
+Q14 verdict: `blocked` only on the rulings D-T153 and D-T154. QA stated that the verdict is `approved` with these
+rulings, and found no band defect. `architector` ruled as QA recommended, so Q14 is `approved`.
+
+Evidence that `architector` checked again on the working tree:
+
+| Check | Result |
+| --- | --- |
+| `firmware/test.sh` | 115 of 115 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `firmware/build.sh` | Passes. Flash 33 377 B (+60 B, target +200 B). xdata 1859 B (+0 B). `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`, the same as the baseline. |
+| `check_asm.sh` on `build/CMakeFiles/putikeeg_cw_trainer.dir/src` | No violations. |
+| `.sym` segments | `training_screen.c`: OSEG 1 B, DSEG, ISEG and BSEG 0, XSEG 55 B. `receiving.c`: BSEG 1 bit, DSEG and ISEG 0. `sending.c`: DSEG, ISEG and BSEG 0. These equal the baseline (26.8.2). |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 4 production files and the 6 test files. |
+| Protected files (26.6) | `git diff` shows only `receiving.c`, `sending.c`, `training_screen.c` and `training_screen_internal.h` in production code. `firmware/VERSION` does not change. |
+
+Code review against 26.4, D-T149, D-T151 and D-T153:
+
+- One pair helper, `screen_append_speed_pair()`, for the header and the band. The min rule has one copy.
+- One band row form, `screen_draw_band_row()`. `training_screen_draw_band()` keeps its signature and pixels. The
+  gap line is a fill of the whole pixel row y 8r. That gives the same pixels, because `training_screen_draw_centered()`
+  clears the row first. The row y waits in the existing xdata byte `screen_x`. No path between the store and the last
+  use writes `screen_x`.
+- `training_screen_draw_speed_band()` returns outside a Vary Speed session and picks row 5 or 6 by mode.
+- The calls are in the 4 places of 26.4 only. `tx_draw_input()` does not draw the band. The Sending ITEM and RETRY
+  step clears row 7 only (D-T149 (1)).
+- The comments state why, not what, and name no task history.
+
+Tests:
+
+- Developer: `test_menu_vary_band.c` (new) and `test_menu_vary_speed.c` (V-247 to V-249, AC-T87 (1)).
+- QA: `test_qa_menu_vary_band.c` and `test_qa_menu_vary_band_golden.c` (new). `test_qa_receiving_vary.c` and
+  `test_qa_sending_vary.c` changed for AC-T87 (1) only: the session start frame now holds the band.
+- QA mutants M42 to M52 are killed. The only survivor is M47c: the Receiving GAP clear of rows 1-4 in place of rows
+  1-5. It is an equivalent mutant: in a Vary Speed session the band redraw clears row 5, and in other sessions row 5
+  is blank.
+
+Open, not blocking:
+
+- Device checks DC-T17 and `ui-ux.md` D-65 to D-68 stay unverified until the user tests on the device: readability,
+  the pause redraw time on the LCD pins, keyer events in the pause, and the user view of the band and of `WPM`.
+- R-T31 (D-T154) is latent and needs no user decision.
+- `ui-ux.md` (owner `ui-ux-embedded-designer`): V-263 needs the exceptions of D-T154, and Q-18 needs the mark
+  "answered by D-T148".
+- `firmware/VERSION` stays 0.2.0. The coordinator asks the user about the version (D-T146).
+- W13 can start. W12 (the Vary Speed program in the user manual and the quick guide) is still open, so W13 and W12 go
+  to `technical-writer` together.
+
+
+## 27. Vary Speed: the default Length at a character level
+
+User report (2026-11-13): in `Free Training > Vary Speed`, a `Mode` step from `RX` to `TX` changes `Length` from 6
+to 3. The TX level is L31.
+
+Cause. L31 is level index 30. Index 30 is a character level (30 mod 3 = 0), so `koch_word_length()` gives 0 and the
+floor of D-T108 gives 3. Index 29, one level lower, is a word level with word length 6. So the user already keyed
+words of 6 characters in TX, but the default drops to 3. The firmware does what D-T108 says. The rule is the
+surprise. `technical-writer` found the same surprise in the user manual.
+
+User decision (2026-11-13), proposed by the coordinator: at a character level, the default `Length` comes from the
+last word level at or below the current level.
+
+Status: done on 2026-11-13. D13 done (`ui-ux.md` 5.22.2, V-243, V-265 in 9.12). T24 done (27.7). Q15 `approved`.
+Final review by `architector` `approved` (27.9). W14 can start. The device is not checked.
+
+This section adds to section 24. It replaces the character-level clause of D-T108, the formula of FT-14 and
+AC-T72 (3). Everything else of section 24 stays. Where they differ, this section wins.
+
+Terms. The **length level** of a level L is the level whose Koch word length gives the default `Length`.
+
+### 27.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T155 | User decision (2026-11-13). Default `Length` = max(`koch_word_length(length level, Max Word Length)`, 3). The length level of L: (1) L itself if L is a word level or a level of the final word phase (`koch_kind(L)` is `KOCH_KIND_WORD`). (2) If L is a character level 3g or 3g + 1 with g >= 1: the word level 3g - 1, the last word level below L. (3) If L is 0 or 1 (no word level at or below L): no length level, and the default is 3. `L` is the earned level of the `Mode` at the speed of that mode (`progress_level(mode, speed)`, as in D-T108). This replaces the clause "So a level of the character kind (word length 0) gives 3" of D-T108. | User decision. A character level adds one character to the words that the user already trained. The default must not fall below the words of the last word level. |
+| D-T156 | Unchanged from D-T108 and section 24: each `Mode` value step sets `Length` to the default of the new mode, also with `Content Type` `Callsigns` (D-T109). The first opening of the Vary Speed screen after a power-on sets it (FT-14 (1)). No other event sets it. R-T27 stays: a later level change, or a later change of `Max Word Length`, does not change the stored `Length` until the next `Mode` step. `Max Word Length` only shapes the default (D-T111). | User decision: only the character-level clause changes. |
+| D-T157 | Effect. The default changes only at character levels with index 15 to 61 (shown L16 to L62). At index 0 to 14 the length level has word length 3 or less, so the default stays 3. Word levels and the final word phase (index `KOCH_FINAL_LEVEL` = 63 and higher) do not change. `Max Word Length` is 4 to 8 (`settings.c`), so at index 15 to 61 the new default is 4 or more, and it always differs from the old 3. | Follows from D-T155 and `koch_word_length()`: index 14 is the first word level with word length 4. |
+| D-T158 | Interface. `koch/koch.h`, `koch/koch.c` and `modes/free_training.h` do not change. `free_training.c` finds the length level with the public `koch_kind()` and passes it to the public `koch_word_length()`: from L, step one level down while the level is a character level and above 0 (27.3). | Only `free_training.c` needs the rule. `koch_kind()` already holds the level model, so `free_training.c` needs no copy of the "mod 3" rule and no 16-bit `%`. A new `koch.h` function changes the protected Koch module and its tests for one caller. A change of `koch_word_length()` changes Koch sessions. |
+| D-T159 | Memory. No new internal RAM: DSEG, OSEG, ISEG and bit bytes do not grow. Budget 27.4. | User rule (AGENTS.md, `llm.md`). |
+| D-T160 | Version. `firmware/VERSION` stays 0.2.0 (user decision 2026-11-13). Vary Speed is new in 0.2.0, which is not released. So the release notes change the existing 0.2.0 text of the default `Length`. They add no "changed" item. | User decision. A user of a released version never saw the old default. |
+
+### 27.2 Scope
+
+In scope: the default `Length` of the Vary Speed screen, its host tests, `ui-ux.md` 5.22.2 and its V-vectors, the
+user manual, the quick guide and the 0.2.0 release notes.
+
+Out of scope: Koch sessions and `koch_word_length()`, the Koch start screen, the Callsigns program, the session
+content of Vary Speed (D-T111, D-T133), the range 3 to 8 of `Length`, `Max Word Length` and its range, the redraw
+rule (the byte rule decides the dirty pages, so no screen code changes), the engine, the ISR files, and
+`firmware/VERSION`.
+
+### 27.3 Interface and changes per file
+
+No public interface changes. The only production file that changes is `firmware/src/modes/free_training.c`, in the
+`static` function `ft_set_default_length()` (FT-14). The required result, as pseudocode:
+
+```text
+length_level = ft_level()                      // earned level of the Mode at its speed (unchanged)
+while length_level != 0 and koch_kind(length_level) == KOCH_KIND_CHAR:
+    length_level = length_level - 1            // at most two steps
+default = koch_word_length(length_level, Max Word Length)
+if default < 3: default = 3                    // FT_LENGTH_MIN
+Length = default
+```
+
+Why it gives D-T155. Character levels are 3g and 3g + 1 below `KOCH_FINAL_LEVEL`, and 3g - 1 is a word level for
+g >= 1, so the loop stops there after one or two steps. Level 0 is a character level and `koch_word_length(0, m)`
+gives 0, so levels 0 and 1 give 3. A level of the final word phase is `KOCH_KIND_WORD`, so the loop does not run, and
+the result is `Max Word Length` as before. `koch_word_length()` clamps `Max Word Length` to 2..8 as before.
+
+Rules for `c-embedded-developer`:
+
+- Another form is allowed if it gives the same result for every level 0..65535 and every `Max Word Length` 4..8,
+  meets 27.4, calls only public `koch.h` functions, and links no new library helper. Do not copy the level model
+  (no "mod 3" arithmetic) into `free_training.c`.
+- A value that lives across a call (the length level across `koch_kind()`) goes to xdata or to pushed registers,
+  never to DSEG or OSEG. The existing work byte `ft_work` holds 8 bits only, so the 16-bit length level needs its
+  own storage or registers.
+- The comment above `ft_set_default_length()` states the new rule (D-T155) in one or two lines. It names no task
+  history.
+- The callers and the moments of the call do not change (D-T156).
+
+| File | Change |
+| --- | --- |
+| `src/modes/free_training.c` | `ft_set_default_length()` per the pseudocode above, and its comment. |
+| `Tests/test_menu_vary_speed.c` (developer test) | Tests of AC-T88 and AC-T89. Comments that cite the old character-level rule state D-T155. |
+
+### 27.4 Memory budget
+
+Baseline, measured by the coordinator at commit `3075185` with `firmware/build.sh`: flash 33 377 of 61 440 B,
+xdata 1859 of 3072 B, `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 377 B | at most +40 B | +64 B |
+| xdata, whole change | 1859 B | at most +2 B | +3 B |
+| DSEG, OSEG, ISEG, bit bytes | as at the baseline | +0 B | +0 B (user rule: no new internal RAM) |
+| Stack | 188 B free | deepest main-loop chain unchanged (43 B at the baseline by the script of 25.7; D-T153 made it 1 B shorter than the 44 B of 25.7); the chain through `ft_set_default_length()` at most +2 B over its old form | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Estimate: the loop with two calls of `koch_kind()` and a 16-bit decrement, about +25 to +35 B of flash. A 16-bit
+length level in xdata, +2 B.
+
+### 27.5 Acceptance criteria
+
+Test vectors. `MWL` is `Max Word Length`. "Old" is the D-T108 default, for the record. Each vector is the `Length`
+value on the Vary Speed screen at the first opening after a power-on, with the level on the `Mode` `RX`, unless the
+vector says otherwise.
+
+| Level index (shown) | Kind | Length level | MWL | Default (new) | Old |
+| --- | --- | --- | --- | --- | --- |
+| 0 (L1) | character | none | 8 | 3 | 3 |
+| 1 (L2) | character | none | 8 | 3 | 3 |
+| 2 (L3) | word | 2 (word length 2) | 8 | 3 | 3 |
+| 3 (L4) | character | 2 | 8 | 3 | 3 |
+| 12 (L13) | character | 11 (word length 3) | 8 | 3 | 3 |
+| 14 (L15) | word | 14 (word length 4) | 8 | 4 | 4 |
+| 15 (L16) | character | 14 | 8 | 4 | 3 |
+| 16 (L17) | character | 14 | 4 | 4 | 3 |
+| 29 (L30) | word | 29 (word length 6) | 8 | 6 | 6 |
+| 30 (L31) | character | 29 | 8 | 6 | 3 |
+| 31 (L32) | character | 29 | 8 | 6 | 3 |
+| 30 (L31) | character | 29 | 4 | 4 | 3 |
+| 30 (L31) | character | 29 | 5 | 5 | 3 |
+| 31 (L32) | character | 29 | 7 | 6 | 3 |
+| 32 (L33) | word | 32 (word length 7) | 8 | 7 | 7 |
+| 61 (L62) | character | 59 (word length 11, clamped) | 8 | 8 | 3 |
+| 61 (L62) | character | 59 | 5 | 5 | 3 |
+| 62 (L63) | word | 62 (clamped) | 8 | 8 | 8 |
+| 63 (L64), `KOCH_FINAL_LEVEL` | final phase | 63 | 8 | 8 | 8 |
+| 63 (L64) | final phase | 63 | 4 | 4 | 4 |
+| 65535 (L65535) | final phase | 65535 | 8 | 8 | 8 |
+
+| ID | Criterion |
+| --- | --- |
+| AC-T88 | Rule (D-T155). Every vector of the table above shows its "Default (new)" value in row 4 (`CROW(4,"Length",l,false)`), and `Chars` shows `Learned L<shown>`. The same vectors with the level on `TX` (TX level at `TX Speed`, then a `Mode` step to `TX`) give the same values. |
+| AC-T89 | `Mode` steps and openings (D-T156). MWL 8 unless stated. (1) RX index 29, TX index 30 (the user report): the opening shows 6. A `Mode` step to `TX` shows 6, and `Chars` shows `Learned L31`. A step back to `RX` shows 6. Row 4 does not change in these two steps, so the dirty pages are `DIRTY(1,2)` (byte rule). (2) RX index 0, TX index 30: the opening shows 3. A step to `TX` shows 6, `DIRTY(1,2,4)`. A step back to `RX` shows 3, `DIRTY(1,2,4)`. (3) RX index 0, TX index 30: `VLEN(8)`, then a step to `TX`: 6. The user value is lost. (4) RX index 0, TX index 30: `Content Type` `Callsigns`, a step to `TX` (rows 4 and 5 show `-`), then `Content Type` `Random`: 6. (5) MWL 4, RX index 30, TX index 31: 4 at the opening and 4 after the step to `TX`. (6) RX index 30, TX index 0: the opening shows 6. `MWL` changed to 4 in `Settings` after that opening, then a new opening of Vary Speed: still 6 (R-T27, the value is not 0). Then a `Mode` step to `TX` and back to `RX`: 4. (7) The end screen `enter` keeps the `Length` (FT-18). |
+| AC-T90 | Sweep. For every level index 0 to 70, and 65534 and 65535, and every MWL 4 to 8, the default equals an independent model of D-T155 written in the test. The model and the D-T108 model differ exactly at the character levels 15 to 61 (D-T157). The sweep may use the first opening or the `Mode` step path. |
+| AC-T91 | Regression and gates. `firmware/test.sh` passes in full. `firmware/build.sh` passes with no `check_asm.sh` violation. Memory within 27.4, with the report of 27.7. `pre-commit run --files <changed files>` passes. An existing test changes only if it encodes the D-T108 default at a character level 15 to 61. Each changed existing test is listed with reason D-T155. The pixels of every other screen and every session stay bit-identical. |
+| AC-T92 | Protected files. Production code: only `src/modes/free_training.c` changes. No change in `inc/koch/koch.h`, `src/koch/koch.c`, `src/koch/koch_item.c`, `inc/modes/free_training.h`, `training.h`, `training.c`, `training_screen.c`, `receiving.c`, `sending.c`, `callsign`, `progress`, `settings`, `eeprom`, `stats`, `menu`, the ISR files of 24.4, `firmware/drivers/`, `firmware/VERSION`, `Tests/CMakeLists.txt`, `Tests/fakes/`. T24 does not change `test_qa_*` files (D-T43 (4)). |
+
+### 27.6 Tasks and order
+
+D13 and T24 start together: this section fixes the behavior, and D13 only records it in `ui-ux.md`. Q15 starts
+after T24 and D13. Then the final review by `architector`. W14 starts after the final review `approved`.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| D13 | `ui-ux-embedded-designer` | `ui-ux.md` 5.22.2 and every place that states the old default (U-59 below). The new V-vectors. No layout, text form or control changes. | - |
+| T24 | `c-embedded-developer` | 27.3. Developer tests for AC-T88 and AC-T89 in `test_menu_vary_speed.c`. The report of 27.7. | - |
+| Q15 | `qa-embedded` | AC-T88 to AC-T92 with an independent model, the D13 V-vectors, the fault and mutation cases below. QA updates every `test_qa_*` file that encodes the D-T108 default at a character level 15 to 61 (expected: the `default_length()` model of `test_qa_menu_vary_speed.c`), with reason D-T155. Verdict `approved`, `changes_requested` or `blocked`. | T24, D13 |
+| W14 | `technical-writer` | The user manual, the quick guide and the 0.2.0 release notes state D-T155 (D-T160). | final review `approved` |
+
+Exit rule. T24 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests that encode the D-T108 default at a character level 15 to 61 may fail. T24 lists them. Q15 updates them and
+ends with `test.sh` passing in full. If T24 must change a file of AC-T92 or a public interface, it stops and reports
+to `architector`.
+
+UX item for D13:
+
+| ID | Item | Source |
+| --- | --- | --- |
+| U-59 | The default `Length` at a character level (D-T155). Update the texts of 5.22 and 5.22.2 that say "max(Koch word length, 3)" or "a character level gives 3": the value table of the settings (section 3, the `Length` row), the 5.22 summary, the first-entry text of 5.22.2 (index 0 still gives 3), the row table of 5.22.2, the `Mode` step text, the feedback table row of UX-96 if needed, and the summary lines at the end. Record the user decision of 2026-11-13 in the decision source table. V-243: add runs at index 30 with MWL 8 (6) and 4 (4), and index 61 with MWL 8 (8). D13 also added index 31 with MWL 8 (6), for the level 3g + 1 (M53); accepted, so V-243 has four new runs. Add one V-vector for the user report: AC-T89 (1) and (2) with the frames and dirty pages. V-242 keeps its values (index 14 and index 0 do not change). | D-T155 to D-T157, AC-T88, AC-T89 |
+
+Q15 fault cases:
+
+| ID | Case |
+| --- | --- |
+| F33 | Levels 0 and 1: no length level. The default is 3 for every MWL 4 to 8. |
+| F34 | Levels 63 and 65535 with every MWL: the default equals MWL, as before. |
+| F35 | `Content Type` `Callsigns` during the `Mode` step: the hidden `Length` gets the new default (AC-T89 (4)). |
+| F36 | `MWL` changes between openings: the stored `Length` stays until a `Mode` step (AC-T89 (6)). |
+| F37 | RX and TX at different speed settings with other levels stored at other speeds: the length level comes from the level at the speed setting of the `Mode` only. |
+
+Q15 mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M53 | The step down runs once only: level 3g + 1 gives 3. |
+| M54 | The loop does not stop at 0: level 0 or 1 wraps to 65535 and gives MWL. |
+| M55 | The length level is the next word level 3g + 2 in place of 3g - 1 (level 30 gives 7). |
+| M56 | The default skips the MWL clamp, for example with an own word length formula (level 61 gives 11). |
+| M57 | The floor of 3 is dropped (level 2 gives 2). |
+| M58 | The step down also runs at a word level (level 32 gives 6). |
+| M59 | The length level uses the level of the other `Mode`. |
+
+### 27.7 T24 report
+
+The 27.4 table before and after, with the CSEG and XSEG of `free_training.c`, its `.sym` segments (DSEG, OSEG,
+ISEG, BSEG as at the baseline), the `.mem` stack line, newly linked library helpers (none expected), the stack of the
+chain through `ft_set_default_length()` and the deepest chain by name, `check_asm.sh`, `pre-commit`, the new tests,
+and the list of failing or changed existing tests with the reason.
+
+Report by `c-embedded-developer`, 2026-11-13. The baseline is commit `3075185`, built with `firmware/build.sh`
+before the change. "T24" is the working tree with the T24 change.
+
+Implementation. `ft_set_default_length()` follows the pseudocode of 27.3. The length level is a local `uint16_t`.
+SDCC keeps it in `R6`/`R7` and pushes these 2 B around each `koch_kind()` call and around `settings_get()`. No value
+goes to DSEG or OSEG, and the form needs no xdata byte. A first form kept the level in a static xdata word. It gave
++70 B of flash, above the hard limit of +64 B. So T24 does not use it. The function calls only `ft_level()`,
+`koch_kind()`, `settings_get()` and `koch_word_length()`. The comment above it states D-T155.
+
+Memory (27.4):
+
+| Resource | Baseline | T24 | Change | Target / hard limit | Result |
+| --- | --- | --- | --- | --- | --- |
+| Flash | 33 377 B | 33 407 B | +30 B | +40 B / +64 B | Inside the target |
+| xdata | 1859 B | 1859 B | 0 B | +2 B / +3 B | Inside the target |
+| DSEG, OSEG, ISEG, bit bytes | 0 B in `free_training.c` | 0 B | 0 B | +0 B | The internal RAM map of the `.mem` file is identical |
+| Stack | 0x44, 188 B free | 0x44, 188 B free | 0 B | margin at least 64 B | See below |
+| Timer 0 ISR | unchanged | unchanged | - | no change in the ISR files | No ISR file changed |
+
+`free_training.c` (from the `.sym` file):
+
+| Segment | Baseline | T24 | Change |
+| --- | --- | --- | --- |
+| CSEG | 1762 B (0x6E2) | 1792 B (0x700) | +30 B |
+| XSEG | 12 B | 12 B | 0 B |
+| CONST | 220 B | 220 B | 0 B |
+| DSEG, OSEG, ISEG, BSEG | 0 B | 0 B | 0 B |
+
+- `.mem` line, the same before and after: `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`
+- Library helpers: the "Libraries Linked" list of the `.map` file is identical before and after: `_divuint`,
+  `_divulong`, `crtclear`, `crtxinit`, `_gptrput`, `_mulint`, `_mullong`, `_moduint`, `crtxclear`, `crtpagesfr`,
+  `crtstart`, `_gptrget`, `_startup`. No new helper. The loop decrement is `dec r6` / `dec r7` inline.
+
+Stack. The developer script of 25.7 and 26 (summed-push bound, D-T104 (2)): each function counts its largest number
+of pushes, each `lcall` adds 2 B, a tail `ljmp` adds 0 B, library helpers count as 0 B.
+
+| Chain | Baseline | T24 | Change |
+| --- | --- | --- | --- |
+| `ft_set_default_length` -> `ft_level` -> `settings_get` | 7 B | 7 B | 0 B (limit +2 B) |
+| `ft_set_default_length` -> `koch_kind` -> `koch_split` (new call) | - | 6 B | below the chain above |
+| `ft_open` -> `ft_set_default_length` -> ... | 7 B | 7 B | 0 B |
+| Deepest main-loop chain | 43 B | 43 B | 0 B |
+
+The deepest chain, the same before and after:
+
+```text
+main -> menu_handle -> menu_handle_mode_screen -> free_training_handle -> ft_handle_config -> ft_start
+  -> free_training_render -> sending_render -> tx_draw_input -> tx_draw_item_line
+  -> training_screen_draw_item_text -> screen_draw_big_text -> gfx_draw_text -> font_u8g2_draw_glyph
+  -> font_put_pixels -> lcd_fb_set_pixel                                                          (43 B)
+```
+
+27.4 names 44 B for this chain. The same script gives 43 B at the baseline `3075185`, as in the T23 report of 26.
+The largest ISR frame is 16 B (`sidetone_timer0_isr` -> `keyer_service`, 25.7), so the margin is
+188 - (43 + 16) = 129 B.
+
+Checks:
+
+| Check | Result |
+| --- | --- |
+| `build.sh` | Passes. Flash 33 407 B, xdata 1859 B. |
+| `check_asm.sh` | No violations (the post-build step and a direct run). |
+| `test.sh` | 114 of 115 host tests pass, also `test_menu_vary_speed`. `test_qa_menu_vary_speed` fails (see below). `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on `free_training.c` and `test_menu_vary_speed.c`. |
+| `clang-tidy` (`-p Tests/build`) | No finding on the changed lines of `free_training.c`. The new test code has the `snprintf` and swappable-parameter findings that the existing test code of the file has too. |
+| Protected files (AC-T92) | `git diff` shows T24 changes in `src/modes/free_training.c`, `Tests/test_menu_vary_speed.c` and this section only. No `test_qa_*` file changed. |
+| Mutant run (developer) | The new tests fail on the old D-T108 form, M53, M54, M57 and M58. The file was restored, and the tests pass. |
+
+New tests in `Tests/test_menu_vary_speed.c`:
+
+| Test | AC item |
+| --- | --- |
+| `length_vectors[]`: the 21 vectors of 27.5 | AC-T88 (the table) |
+| `run_t88_rx()` -> `fresh_t88_rx_default()`: each vector at the first opening after a power-on, RX level, `Chars` `Learned L<shown>` | AC-T88 (RX) |
+| `test_t88_tx_default()`: each vector as TX level at `TX Speed`, then a `Mode` step to `TX` | AC-T88 (TX) |
+| `fresh_t89_user_report()`: RX 29, TX 30: 6, 6 with `Learned L31`, 6 again, `DIRTY(1,2)` both steps | AC-T89 (1) |
+| `fresh_t89_mode_steps()`: RX 0, TX 30: 3, 6, 3, `DIRTY(1,2,4)` both steps | AC-T89 (2) |
+| `fresh_t89_user_value_lost()`: `Length` 8, then a step to `TX`: 6 | AC-T89 (3) |
+| `fresh_t89_callsigns()`: `Callsigns`, step to `TX` (`-` rows), `Random`: 6 | AC-T89 (4) |
+| `fresh_t89_max_word_len_4()`: MWL 4, RX 30, TX 31: 4 and 4 | AC-T89 (5) |
+| `fresh_t89_max_word_len_later()`: RX 30 gives 6. MWL 4 and a new opening: 6. A step to `TX`: 3. A step back to `RX`: 4 | AC-T89 (6) |
+| `fresh_t89_end_enter()`: RX 30, default 6, a full session. MWL 4 before the end screen `enter`. Then 6 stays, `ALL_PAGES_BUT_6` | AC-T89 (7) |
+
+The MWL changes of AC-T89 (6) and (7) use `settings_set()`, the store that the `Settings` menu writes, as V-243 does.
+The file header comment and the V-243 comment name D-T155. No other comment of the file states the old
+character-level rule.
+
+Failing existing tests (Q15 updates them, D-T155):
+
+| Test | Case | Reason |
+| --- | --- | --- |
+| `test_qa_menu_vary_speed` | `test_power_on_cases` -> `fresh_default_sweep()`: level 40 with MWL 4 to 8 (5 failures) | Its `default_length()` model encodes D-T108: level 40 is a character level, the model gives 3, the firmware gives the word length of level 38 (4 to 8). |
+| `test_qa_menu_vary_speed` | `test_random_walk`: 5 `screen_is(&model_screen)` failures | The same `default_length()` model. The walk uses level 24, a character level: the model gives 3, the firmware gives 5 (word level 23). |
+
+No other test fails or changed.
+
+### 27.8 Device checks and risks
+
+| ID | Check |
+| --- | --- |
+| DC-T18 | Optional, on demand of the user. The steps of the user report: TX at a character level from L16 (for example L31), RX at another level, `Mode` steps in Vary Speed. `Length` shows the word length of the last TX word level, limited by `Max Word Length`. The change has no timing or circuit behavior, so host tests are the evidence. |
+
+| Risk | Mitigation |
+| --- | --- |
+| R-T32: a user at a character level from L16 gets longer default words than before. | User decision D-T155. The user can lower `Length` or turn `Vary Length` `On`. W14 explains the rule. |
+
+### 27.9 Final review (2026-11-13)
+
+Verdict: `approved`.
+
+Evidence that `architector` checked again on the working tree:
+
+| Check | Result |
+| --- | --- |
+| `firmware/build.sh` | Passes. Flash 33 407 B (+30 B, target +40 B). xdata 1859 B (+0 B). `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`, the same as the baseline. |
+| `.sym` of `free_training.c` | DSEG, OSEG, ISEG and BSEG 0. XSEG 12 B, as at the baseline. |
+| Generated `.asm` of `ft_set_default_length()` | The length level stays in `R6`/`R7`, pushed around `koch_kind()` and `settings_get()`. The decrement is inline. No library helper call. |
+| `firmware/test.sh` | 115 of 115 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 3 code files, `llm.md`, this document and `ui-ux.md`. |
+| AC-T92 | `git status` shows production changes only in `src/modes/free_training.c`. The other changes: `test_menu_vary_speed.c` (T24), `test_qa_menu_vary_speed.c` (Q15), `ui-ux.md` (D13), `llm.md` and this document. `firmware/VERSION` does not change. |
+
+Code review against 27.3:
+
+- `ft_set_default_length()` matches the pseudocode: it steps down while the level is not 0 and `koch_kind()` gives
+  `KOCH_KIND_CHAR`, then calls `koch_word_length()` and applies `FT_LENGTH_MIN`. It calls only public `koch.h`
+  functions and copies no level model. The callers and the moments of the call do not change (D-T156).
+- The comment states D-T155 in one line and names no task history.
+- An independent model of D-T155 and `koch.c` gives the 21 vectors of 27.5. The old and new rules differ exactly at
+  the character levels 15 to 61 (D-T157).
+
+Tests:
+
+- Developer: `test_menu_vary_speed.c` covers AC-T88 in RX (first opening after a power-on) and in TX (a real `Mode`
+  step, because `power_on_with()` resets the Mode to RX), and AC-T89 (1) to (7).
+- QA: `test_qa_menu_vary_speed.c` holds the D-T155 model and the sweep of AC-T90 (default 0..767 and
+  64768..65535, full 0..65535 with `QA_LENGTH_SWEEP=full`). M53 to M59 are killed.
+- D13: `ui-ux.md` V-243 and V-265 match 27.5 and AC-T89. The examples of the "Default `Length`" block are correct.
+
+QA findings:
+
+| Severity | Finding | Outcome |
+| --- | --- | --- |
+| Low | `run_v243()` in `test_menu_vary_speed.c` does not list the four new V-243 runs by name. | Accepted, no action. `length_vectors[]` runs the same inputs with the same expected values (index 30 with MWL 8 and 4, index 31 and index 61 with MWL 8), at the same first opening. Only the name trace is missing. |
+| Info | The 8-bit truncation mutant MX2 is killed only by the QA sweep. | Accepted. The QA sweep runs in the default suite and covers levels above 255. |
+| Info | 27.4 named 44 B for the deepest chain. | Fixed in 27.4: 43 B at the baseline, after D-T153. |
+
+Open, not blocking:
+
+- DC-T18 is optional and unverified until the user tests on the device. The change has no timing or circuit
+  behavior.
+- `firmware/VERSION` stays 0.2.0 (D-T160).
+- W14 can start. The W14 brief of 27.6 stands.

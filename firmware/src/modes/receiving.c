@@ -68,7 +68,10 @@ static MEM_XDATA uint8_t rx_code;
 static MEM_XDATA bool rx_is_long;
 static MEM_XDATA bool rx_is_block;
 
-static void rx_play_item(void) { (void)player_start(training_item_text(), training_item_length(), rx_wpm, rx_eff_wpm); }
+/* Every play of an item, its replays and its retries included, uses the speed of the item (D-T114, D-T115). */
+static void rx_play_item(void) {
+  (void)player_start(training_item_text(), training_item_length(), training_item_wpm(), rx_eff_wpm);
+}
 
 /* The answer state of D-T44: the answer after the third wrong attempt shows until an enter tap. */
 static bool rx_is_answer_shown(void) {
@@ -203,10 +206,11 @@ void receiving_enter(void) {
   training_prepare(TRAINING_MODE_RECEIVING, rx_wpm, rx_max_word_len, rx_is_unlimited);
 }
 
-void receiving_start_free(uint8_t char_count) {
+void receiving_start_free(uint8_t char_count, MEM_XDATA uint8_t vary_shape) {
   rx_count = char_count;
   receiving_enter();
   training_set_free(rx_count);
+  training_set_vary_speed(vary_shape);
   rx_start_session();
 }
 
@@ -214,11 +218,15 @@ void receiving_start_free(uint8_t char_count) {
 static void rx_draw_session(void) {
   rx_draw_input();
   rx_draw_key_bars();
+  training_screen_draw_speed_band();
 }
 
 void receiving_render(void) {
-  const training_phase_t phase = training_phase();
+  training_phase_t phase;
 
+  /* The header first: the call of each branch is then a tail jump, which keeps the stack chain short. */
+  training_screen_draw_header();
+  phase = training_phase();
   if (phase == TRAINING_PHASE_SELECT) {
     training_screen_draw_start();
   } else if (phase == TRAINING_PHASE_END) {
@@ -226,7 +234,6 @@ void receiving_render(void) {
   } else {
     rx_draw_session();
   }
-  training_screen_draw_header();
 }
 
 void receiving_poll(void) {
@@ -241,6 +248,7 @@ void receiving_poll(void) {
     training_screen_draw_header();
     /* Row 7 can hold the label of the answer state (D-T44). */
     rx_draw_labels();
+    training_screen_draw_speed_band();
   } else if (event == TRAINING_EVENT_END) {
     buttons_set_tap_mode(false);
     training_screen_draw_header();

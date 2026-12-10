@@ -12,6 +12,8 @@ for a paddle or a straight key. It has these modes:
 - `Sending`: the trainer shows characters and words, and you key them.
 - `Free Training > Callsigns`: the trainer plays or shows 20 callsigns, for example `DL5ABC`. Your level does not
   change.
+- `Free Training > Vary Speed`: the trainer plays or shows 20 items, and each item has its own speed. Your level
+  does not change.
 - `Free Input`: you key freely, and the screen shows what you sent.
 
 `Receiving` and `Sending` use the Koch method. You start with two characters at full character speed. Each level
@@ -188,6 +190,52 @@ up to L25.
 | End screen | `menu/back` | Goes to the `Free Training` list. | Same as short press. |
 | End screen | `prev`, `next` | Do nothing. | Do nothing. |
 | End screen | `enter` | Opens the configuration screen. | Same as short press. |
+
+## Free Training: Vary Speed
+
+Practice items at different speeds. Each item gets its own item speed, from 5 WPM up to `RX Speed` in `RX` or
+`TX Speed` in `TX`. Free Training never changes your level.
+
+1. Open `Free Training`, then `Vary Speed`. The configuration screen shows these rows, then `Start`:
+
+   | Row | Values | Default |
+   | --- | --- | --- |
+   | `Mode` | `RX` to copy, as in `Receiving`. `TX` to key, as in `Sending`. | `RX` |
+   | `Chars` | `Learned L<n>`: the characters of your level `L<n>` in that mode, at `RX Speed` or `TX Speed`. `Full`: all 40 characters without the prosigns. | `Learned L<n>` |
+   | `Content Type` | `Random`: random words. `Callsigns`: callsigns, as in `Callsigns`. | `Random` |
+   | `Length` | `3` to `8`: the length of the words. | The word length of your level. At a character level, the word length of the last word level below it. At least 3, at most `Max Word Length`. |
+   | `Vary Length` | `On`: each word has 3 to `Length` characters. `Off`: each word has `Length` characters. | `On` |
+
+2. Change a value as in `Callsigns`. With `Content Type` = `Callsigns`, `Length` and `Vary Length` show `-`, and
+   the highlight skips them.
+3. Select `Start` and press `enter`. A session has 20 items. Attempts, the skip and `Show CW Code` work as in
+   `Receiving` and `Sending`.
+4. At the end, the screen shows your score, for example `Score 17/20`. There is no pass and no fail. Press `enter`
+   to go back to the configuration screen.
+
+Each change of `Mode` sets `Length` to the default of the new mode. A later change of your level does not change
+`Length`. `Max Word Length` sets only the default `Length`.
+
+An item keeps its speed. A replay, the replay of the answer, a retry and a skip use the speed of the item. In `TX`,
+the keyer changes to the new speed in the pause before each item. The effective speed of an item is the lower of
+two values: the item speed and the effective speed setting (`RX Eff. Speed` or `TX Eff. Speed`).
+
+The header shows `Vary Speed` and the speeds of the item, for example `RX 50/10 Vary Speed 12/20`. A black band
+under the item shows the same speeds, for example `50/10 WPM`:
+
+- In `RX`, the band is just under the item, above the bars of the keyboard labels.
+- In `TX`, the band is one row lower, just above the keyed code. After the last wrong attempt or a skip, the code
+  of the expected character shows between the item and the band.
+- The header and the band change at the start of the pause before each item. So you see the new speed before the
+  item plays or before you key it. They do not change during the item, a result, a retry, a replay or a skip.
+- The band only shows information. No button acts on it. The end screen, Koch sessions and `Callsigns` sessions
+  have no band.
+
+With `Content Type` = `Callsigns`, `Learned` and a level below L25, `Start` shows `No digit learned yet`. With
+`Random`, a session always starts.
+
+The values stay until you switch off the trainer. They are separate from the values of `Callsigns`.
+The buttons work as in `Callsigns`. A long press of `menu/back` goes to the `Free Training` list.
 
 ## Free Input
 

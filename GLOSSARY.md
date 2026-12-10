@@ -24,9 +24,26 @@ The menu section of training programs that never change the learning progress.
 _Avoid_: Practice mode, extra training
 
 **Program**:
-One kind of practice in Free Training, with its own configuration screen before the session starts. Example:
-Callsigns.
+One kind of practice in Free Training, with its own configuration screen before the session starts. Examples:
+Callsigns, Vary Speed.
 _Avoid_: Exercise, drill, game
+
+**Item**:
+One unit of a session that the user copies or keys: a character, a word or a callsign.
+_Avoid_: Sequence, group, question
+
+**Content type**:
+The choice of a program that says what its items are: Random (random characters of the character set) or
+Callsigns.
+_Avoid_: Generator, source
+
+**Vary Speed**:
+The program in which each item has its own item speed.
+_Avoid_: Random speed, speed drill
+
+**Item speed**:
+The character speed of one item in Vary Speed, drawn from 5 WPM up to the character speed setting of the mode.
+_Avoid_: Current speed, random speed
 
 **Character set**:
 The program choice of the characters that it can use: Learned (the learned characters of the selected mode) or Full (the 40

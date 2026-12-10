@@ -6,8 +6,9 @@ user can see, hear or press. The [user manual](user_manual.md) tells you how to 
 ## Version 0.2.0 (in development)
 
 Version 0.2.0 adds `Free Training` to the main menu. Free Training holds training programs that never change your
-training levels. The first program is `Callsigns`: sessions of 20 callsigns in Receiving or in Sending. Version 0.2.0
-also has all changes of version 0.1.3. It is not released. Work on it continues, and the next changes go into this
+training levels. It has two programs. `Callsigns` gives sessions of 20 callsigns in Receiving or in Sending.
+`Vary Speed` gives sessions of 20 items, and each item has its own speed. Version 0.2.0 also has all changes of
+version 0.1.3. It is not released. Work on it continues, and the next changes go into this
 version too.
 
 ### Menu: Free Training
@@ -15,8 +16,11 @@ version too.
 - **New main menu order.** The main menu has six items: `Receiving`, `Sending`, `Free Training`, `Free Input`,
   `Settings` and `About`. `Free Training` is item 3. `Free Input` moved from item 3 to item 4, `Settings` from item 4
   to item 5, and `About` from item 5 to item 6. The main menu does not scroll.
-- **The `Free Training` list.** `Free Training` shows a `>` marker, because it opens a list. The list has one item:
-  `Callsigns`. It shows no level. `menu/back` in the list opens the main menu with the cursor on `Free Training`.
+- **The `Free Training` list.** `Free Training` shows a `>` marker, because it opens a list. The list has two
+  items: `Callsigns` and `Vary Speed`. It shows no level. The cursor is on `Callsigns` when the list opens. `prev`
+  and `next` move the cursor to the other item. A press wraps, and a hold stops at `Callsigns` or `Vary Speed`.
+  When you leave a program, the cursor is on that program. `menu/back` in the list opens the main menu with the
+  cursor on `Free Training`.
 
 ### Free Training: Callsigns
 
@@ -61,6 +65,72 @@ version too.
 - **Levels do not change.** Free Training never changes your training levels and saves nothing. The main menu and
   the start screens of `Receiving` and `Sending` show the same levels as before the session.
 - **Same save format.** The device saves the `Settings` values in the same format as version 0.1.3.
+
+### Free Training: Vary Speed
+
+- **Configuration screen.** `enter` on `Vary Speed` opens a screen with the title `Vary Speed`. It has the rows
+  `Mode`, `Chars`, `Content Type`, `Length` and `Vary Length`, and `Start` in the bottom row. At each opening, the
+  highlight is on `Start`. The screen makes no sound.
+- **`Mode` and `Chars`.** These rows work as in `Callsigns`: `RX` (default) or `TX`, and `Learned L<n>` (default) or
+  `Full`. `L<n>` is your earned level of the mode at `RX Speed` or `TX Speed`, never at the item speed. `Full`
+  gives the 40 characters of the Koch order without the prosigns BT, SK and AR. Callsigns use only its letters and
+  digits.
+- **`Content Type`.** `Random` (default) gives random words of the characters of `Chars`. `Callsigns` gives
+  callsigns, as in the program `Callsigns`.
+- **`Length`.** `3` to `8`, in steps of 1. With `Vary Length` = `Off`, each word has exactly `Length` characters.
+- **`Vary Length`.** `On` (default) or `Off`. With `On`, each word has 3 to `Length` characters, and each length
+  comes with the same chance.
+- **Default `Length`.** The default is the word length of your earned level in the mode of `Mode`, but at least 3.
+  At a character level, the default is the word length of the last word level below it. Example: at L31 with
+  `Max Word Length` 8, the default is 6, the word length of L30. L1 and L2 give 3. `Max Word Length` limits the
+  default. The device sets the default at the first opening after a power-on and at each change
+  of `Mode`. A `Length` value that you set is lost at a change of `Mode`. A later change of your level does not
+  change `Length` until the next change of `Mode`.
+- **`Max Word Length`.** It sets only the default `Length`. It sets no other limit in `Vary Speed`.
+- **Rows that show `-`.** With `Content Type` = `Callsigns`, the rows `Length` and `Vary Length` show `-`, and the
+  highlight skips them. The device keeps their values. With `Random`, the rows show the values again.
+- **Change a value.** `prev` and `next` move the highlight through the rows and `Start`. A press wraps, and a hold
+  stops at `Mode` or `Start`. `enter` on a row starts editing. `prev` and `next` change the value. The value does not
+  wrap. `enter` or `menu/back` ends editing.
+- **No digit learned.** The message `No digit learned yet` and `Use Full or reach L25` comes only with
+  `Content Type` = `Callsigns`, `Learned` and a level below L25. It shows in rows 4 and 5, in place of `Length` and
+  `Vary Length`. With `Random`, a session always starts. The message stays until you change `Mode`, `Chars` or
+  `Content Type`, or leave the screen.
+- **Item speed.** Each item gets its own speed: a whole WPM value from 5 up to `RX Speed` in `RX` or `TX Speed` in
+  `TX`. Each value comes with the same chance. Two items in a row can have the same speed.
+- **An item keeps its speed.** A replay with a hold of `enter`, the replay of the answer, a retry and a skip use the
+  speed of their item.
+- **Effective speed.** The effective speed of an item is the lower of two values: `RX Eff. Speed` or
+  `TX Eff. Speed`, and the item speed.
+- **Keyer in `TX`.** The keyer runs at the item speed. It changes its speed in the pause before each item, before
+  you can key the item. The pause limit between the characters of a word uses the effective speed of the item.
+- **Header.** The header shows `Vary Speed` in place of the level, and the speeds of the item, for example
+  `RX 50/10 Vary Speed 12/20`. `50` is the item speed, and `10` is the effective speed of the item. The speeds change
+  at the start of the pause before each item, together with the item number. They do not change during the item, a
+  result, a retry, a replay, the answer after the third wrong attempt or a skip.
+- **Speed band.** In a `Vary Speed` session, a black band under the item shows the same speeds as the header, with
+  the unit `WPM`, for example `50/10 WPM`. Both numbers always show. The band is centered, and its width follows the
+  text.
+- **Place of the band.** In `RX`, the band is just under the item, above the short bars of the keyboard labels. In
+  `TX`, the band is one row lower, just above the bottom row with the keyed code. After the last wrong attempt or a
+  skip, the code of the expected character shows in its usual place, between the item and the band. The band does
+  not move.
+- **When the band changes.** The band changes together with the header, at the start of the pause before each item.
+  So you see the speed of the next item before the item plays or before you key it. The band does not change during
+  the item, a result, a retry, a replay, the answer after the third wrong attempt or a skip.
+- **The band only shows information.** No button acts on it, and no setting changes it. The end screen has no band.
+  Koch sessions and `Callsigns` sessions have no band.
+- **20 items.** A session has 20 items. It works as a word session of Receiving or Sending, with the same rules as
+  a `Callsigns` session: `RX Attempts`, `TX Attempts`, the skip with a hold of `next`, and `Show CW Code`.
+- **End screen.** After item 20, the end screen shows only `Score <c>/20` and `OK`, with the header of item 20. The
+  screen shows no pass and no fail. `enter`, or a closure of the tip contact, opens the configuration screen with
+  the same values. `menu/back` opens the `Free Training` list with the cursor on `Vary Speed`.
+- **Leave.** On the configuration screen, press `menu/back`. In a session, hold `menu/back` for about 0.8 s. The
+  `Free Training` list shows, with the cursor on `Vary Speed`.
+- **The values stay until power-off.** The device does not save them. After a power-on, they are `RX`, `Learned`,
+  `Random`, the default `Length` of `RX` and `On`. They are separate from the values of `Callsigns`.
+  `Reset Statistics` does not change them.
+- **Levels do not change.** A `Vary Speed` session never changes your training levels and saves nothing.
 
 ## Version 0.1.3 (in development)
 

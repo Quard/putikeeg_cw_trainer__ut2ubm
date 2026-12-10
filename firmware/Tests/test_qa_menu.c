@@ -6,9 +6,9 @@
 /*
  * QA tests for the menu: random event sequences with state invariants and a check that every visible change sets
  * the redraw flag, full repaint over a garbage framebuffer, and save failures (CMD_FAIL and low supply) during
- * the random walk. The walk includes long events, random keyer events in Free Input, and the Callsigns screen of
- * Free Training. Oracles: menu_subsystem_spec.md sections 4.10, 6.3 and 6.4; keyer_spec.md section 6.14;
- * ui-ux.md 6.1, 6.6 and 5.21; training_spec.md section 23 (Q-C7).
+ * the random walk. The walk includes long events, random keyer events in Free Input, and the Callsigns and Vary
+ * Speed screens of Free Training. Oracles: menu_subsystem_spec.md sections 4.10, 6.3 and 6.4; keyer_spec.md section
+ * 6.14; ui-ux.md 6.1, 6.6, 5.21 and 5.22; training_spec.md sections 23 (Q-C7) and 24 (AC-T75 (5)).
  */
 #include <string.h>
 
@@ -194,6 +194,12 @@ static void test_random_walk_invariants(void) {
   size_t free_events = 0U;
   size_t free_session_events = 0U;
   size_t free_leaves = 0U;
+  size_t vary_events = 0U;
+  size_t vary_session_events = 0U;
+  size_t vary_tx_starts = 0U;
+  size_t vary_leaves = 0U;
+  /* The Free Training item that opened the screen: a leave puts the list cursor back on it (24.7). */
+  uint8_t free_target = MENU_MODE_CALLSIGNS;
   rng_state = 4242U;
   for (walk = 0U; walk < 300U; ++walk) {
     unsigned step;
@@ -319,7 +325,15 @@ static void test_random_walk_invariants(void) {
         TEST_ASSERT_EQUAL(starts_before + 1U, fake_keyer_start_count());
         TEST_ASSERT_EQUAL(settings_get(SETTINGS_ID_KEY_TYPE), fake_keyer_last_key_type());
         TEST_ASSERT_EQUAL(settings_get(SETTINGS_ID_PADDLE_SWAP) != 0U, fake_keyer_last_is_swapped());
-        TEST_ASSERT_EQUAL(settings_get(SETTINGS_ID_TX_WPM), fake_keyer_last_wpm());
+        /* A Vary Speed session starts the keyer at the item speed of item 1, 5..TX Speed (D-T116, AC-T71 (1)). */
+        if (is_free_screen && training_is_vary_speed()) {
+          ++vary_tx_starts;
+          TEST_ASSERT_EQUAL(training_item_wpm(), fake_keyer_last_wpm());
+          TEST_ASSERT((training_item_wpm() >= TRAINING_VARY_WPM_MIN) &&
+                      (training_item_wpm() <= settings_get(SETTINGS_ID_TX_WPM)));
+        } else {
+          TEST_ASSERT_EQUAL(settings_get(SETTINGS_ID_TX_WPM), fake_keyer_last_wpm());
+        }
         TEST_ASSERT_EQUAL(settings_get(SETTINGS_ID_TX_EFF_WPM), fake_keyer_last_eff_wpm());
       } else {
         TEST_ASSERT_EQUAL(starts_before, fake_keyer_start_count());
@@ -333,6 +347,13 @@ static void test_random_walk_invariants(void) {
       /* Q-C7: Free Training never writes the EEPROM. A leave stops the session and gives the buttons back. */
       if (is_free_screen) {
         ++free_events;
+        if (free_target == MENU_MODE_VARY_SPEED) {
+          ++vary_events;
+          if (training_phase() == TRAINING_PHASE_GAP) {
+            ++vary_session_events;
+            TEST_ASSERT(training_is_vary_speed());
+          }
+        }
         TEST_ASSERT_EQUAL(programs_before, fake_iap_command_count(CMD_PROGRAM));
         TEST_ASSERT_EQUAL(erases_before, fake_iap_erase_count(0U));
         if (training_phase() == TRAINING_PHASE_GAP) {
@@ -340,9 +361,12 @@ static void test_random_walk_invariants(void) {
         }
         if (menu_screen() != MENU_SCREEN_FREE_TRAINING) {
           ++free_leaves;
+          if (free_target == MENU_MODE_VARY_SPEED) {
+            ++vary_leaves;
+          }
           TEST_ASSERT_EQUAL(MENU_SCREEN_LIST, menu_screen());
           TEST_ASSERT_EQUAL(MENU_NODE_FREE_TRAINING, menu_node());
-          TEST_ASSERT_EQUAL(0U, menu_cursor());
+          TEST_ASSERT_EQUAL(free_target, item_under_cursor()->target);
           TEST_ASSERT_EQUAL(TRAINING_PHASE_IDLE, training_phase());
           TEST_ASSERT(!fake_player_is_running());
           TEST_ASSERT(!fake_keyer_is_running());
@@ -372,7 +396,12 @@ static void test_random_walk_invariants(void) {
         TEST_ASSERT_EQUAL(MENU_MODE_FREE_INPUT, item_under_cursor()->target);
       } else if (menu_screen() == MENU_SCREEN_FREE_TRAINING) {
         TEST_ASSERT(item_under_cursor()->kind == MENU_KIND_MODE);
-        TEST_ASSERT_EQUAL(MENU_MODE_CALLSIGNS, item_under_cursor()->target);
+        TEST_ASSERT((item_under_cursor()->target == MENU_MODE_CALLSIGNS) ||
+                    (item_under_cursor()->target == MENU_MODE_VARY_SPEED));
+        if (!is_free_screen) {
+          free_target = item_under_cursor()->target;
+        }
+        TEST_ASSERT_EQUAL(free_target, item_under_cursor()->target);
       } else if (menu_screen() == MENU_SCREEN_DIALOG) {
         TEST_ASSERT(item_under_cursor()->kind == MENU_KIND_ACTION);
       }
@@ -439,6 +468,12 @@ static void test_random_walk_invariants(void) {
   TEST_ASSERT(free_events >= 100U);
   TEST_ASSERT(free_session_events >= 20U);
   TEST_ASSERT(free_leaves >= 20U);
+  printf("vary speed events %u, in a session %u, TX starts %u, leaves %u\n", (unsigned)vary_events,
+         (unsigned)vary_session_events, (unsigned)vary_tx_starts, (unsigned)vary_leaves);
+  TEST_ASSERT(vary_events >= 100U);
+  TEST_ASSERT(vary_session_events >= 20U);
+  TEST_ASSERT(vary_tx_starts >= 5U);
+  TEST_ASSERT(vary_leaves >= 10U);
   TEST_ASSERT(fake_keyer_is_overflowed() == false);
 }
 

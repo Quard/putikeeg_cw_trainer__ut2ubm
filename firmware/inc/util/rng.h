@@ -20,5 +20,10 @@ void rng_mix(uint16_t entropy);
 uint16_t rng_next(void);
 /** Returns 0..limit-1 from the high byte of rng_next(): (hi * limit) >> 8. Returns 0 and does not step for 0. */
 uint8_t rng_below(uint8_t limit);
+/**
+ * Returns 0..n-1, each with the same chance (D-T94, D-T119): reads the high byte of rng_next() again until it is
+ * below n * (255 / n), then returns it modulo n. Returns 0 and does not step for n = 0.
+ */
+uint8_t rng_fair_below(uint8_t n);
 
 #endif /* UTIL_RNG_H */
