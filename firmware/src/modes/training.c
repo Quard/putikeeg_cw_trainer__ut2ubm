@@ -6,6 +6,7 @@
 #include "modes/training.h"
 
 #include "callsign/callsign.h"
+#include "callsign/callsign_portable.h"
 #include "cw/timing.h"
 #include "koch/koch.h"
 #include "mcu/compiler.h"
@@ -20,6 +21,10 @@
 _Static_assert(TRAINING_VARY_WPM_MIN == CW_TIMING_WPM_MIN, "the lowest item speed must be the lowest CW speed");
 _Static_assert(KOCH_WORD_LEN_MAX <= TRAINING_VARY_LENGTH_MASK, "every Length value must fit the Length bits");
 _Static_assert((TRAINING_VARY_CALLSIGNS & TRAINING_VARY_LENGTH_MASK) == 0U, "the Callsigns shape has no Length bits");
+_Static_assert(CALLSIGN_PORTABLE_LENGTH_MAX <= TRAINING_ITEM_LEN_MAX, "a callsign must fit the item buffer");
+_Static_assert(KOCH_WORD_LEN_MAX <= TRAINING_ITEM_LEN_MAX, "a Koch item must fit the item buffer");
+_Static_assert(TRAINING_FREE_PORTABLE > KOCH_WORD_ALPHABET_MAX, "the flag must not be a part of a free count");
+#define TRAINING_FREE_COUNT_MASK ((uint8_t)~TRAINING_FREE_PORTABLE)
 /* A shape with a bit outside these is a Random shape; OFF and CALLSIGNS give callsign items. */
 #define TRAINING_VARY_RANDOM_BITS ((uint8_t)~TRAINING_VARY_CALLSIGNS)
 
@@ -30,7 +35,10 @@ static MEM_XDATA uint8_t training_wpm_value;
 static MEM_XDATA uint8_t training_max_word_len;
 static MEM_XDATA uint16_t training_level_value;
 static MEM_XDATA bool training_is_unlimited;
-/* Free session (D-T93): items of the first training_free_count Koch characters, no level change. */
+/*
+ * Free session (D-T93): items of the first training_free_count Koch characters, no level change. The count keeps the
+ * TRAINING_FREE_PORTABLE flag of training_set_free().
+ */
 static MEM_XDATA bool training_is_free_session;
 static MEM_XDATA uint8_t training_free_count;
 /* Vary Speed (D-T120): the shape is the flag. The item speed is drawn when the GAP before the item starts. */
@@ -84,6 +92,7 @@ void training_prepare(uint8_t mode, MEM_XDATA uint8_t wpm, MEM_XDATA uint8_t max
   training_max_word_len = max_word_len;
   training_is_unlimited = has_unlimited_attempts;
   training_is_free_session = false;
+  training_free_count = 0U;
   training_vary_shape = TRAINING_VARY_OFF;
   training_selected = training_earned_level();
   training_phase_value = TRAINING_PHASE_SELECT;
@@ -140,7 +149,7 @@ static void training_make_random_word(void) {
     training_item_len = (uint8_t)(TRAINING_VARY_LENGTH_MIN +
                                   rng_fair_below((uint8_t)(training_item_len - (TRAINING_VARY_LENGTH_MIN - 1U))));
   }
-  koch_make_word(training_free_count, training_item_len, training_item);
+  koch_make_word(training_alphabet_count(), training_item_len, training_item);
 }
 
 void training_start(void) {
@@ -231,6 +240,8 @@ training_event_t training_poll(void) {
       training_item_len = koch_make_item(training_level_value, training_max_word_len, training_item);
     } else if ((training_vary_shape & TRAINING_VARY_RANDOM_BITS) != 0U) {
       training_make_random_word();
+    } else if ((training_free_count & TRAINING_FREE_PORTABLE) != 0U) {
+      training_item_len = callsign_portable_make(training_alphabet_count(), training_item);
     } else {
       training_item_len = callsign_make(training_free_count, training_item);
     }
@@ -363,7 +374,8 @@ uint16_t training_new_shown_level(void) { return koch_shown_level(training_selec
 uint8_t training_learned_count(void) { return koch_learned_count(training_level_value); }
 
 uint8_t training_alphabet_count(void) {
-  return training_is_free_session ? training_free_count : koch_alphabet_count(training_level_value);
+  return training_is_free_session ? (uint8_t)(training_free_count & TRAINING_FREE_COUNT_MASK)
+                                  : koch_alphabet_count(training_level_value);
 }
 
 uint8_t training_item_number(void) { return training_item_number_value; }

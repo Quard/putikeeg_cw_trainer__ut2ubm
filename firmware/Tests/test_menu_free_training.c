@@ -5,7 +5,8 @@
 
 /*
  * Free Training and the Callsigns program at the menu seam (references/internal/training_spec.md sections 23.5,
- * 23.6 and 23.8, AC-T62 to AC-T65; ui-ux.md sections 5.21 and 9.9, V-216 to V-234). The real menu, buttons, modes,
+ * 23.6 and 23.8, AC-T62 to AC-T65; ui-ux.md sections 5.21 and 9.9, V-216 to V-234, with the changed vectors of
+ * section 9.13: the Portable row in row 3, V-270). The real menu, buttons, modes,
  * engine, progress and callsign generator run with a fake keyer, a fake player and fake Koch items.
  */
 
@@ -18,7 +19,8 @@
 
 #define FOCUS_MODE 0
 #define FOCUS_CHARS 1
-#define FOCUS_START 2
+#define FOCUS_PORT 2
+#define FOCUS_START 3
 #define CMD_PROGRAM 2U
 #define CMD_ERASE 3U
 #define RX_WPM 32U /* the default RX Speed */
@@ -30,14 +32,15 @@ static void step(button_event_t event) {
 }
 
 /*
- * Mode and Chars live in RAM until a power-off, and a host power-on keeps them. So each test first sets RX and
- * Learned through the configuration screen, then powers on again.
+ * Mode, Chars and Portable live in RAM until a power-off, and a host power-on keeps them. So each test first sets RX,
+ * Learned and Off through the configuration screen, then powers on again.
  */
 static void set_default_values(void) {
   static const button_event_t steps[] = {
       BUTTON_EVENT_NEXT, BUTTON_EVENT_NEXT,  BUTTON_EVENT_ENTER, BUTTON_EVENT_ENTER, /* the configuration screen */
       BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER, /* Mode RX */
       BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER, /* Chars Learned */
+      BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER, /* Portable Off */
   };
   size_t index;
   for (index = 0U; index < sizeof(steps) / sizeof(steps[0]); ++index) {
@@ -86,21 +89,22 @@ static void open_config(void) {
   step(BUTTON_EVENT_ENTER);
 }
 
-/* MODE TX and CHARS FULL of ui-ux.md 9.9, from the focus on Start. Both end with the focus on Start. */
+/* MODE TX and CHARS FULL of ui-ux.md 9.13, from the focus on Start. Both end with the focus on Start. */
 static void select_tx(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
-  step(BUTTON_EVENT_NEXT);
-  step(BUTTON_EVENT_NEXT);
+  step(BUTTON_EVENT_PREV);
 }
 
 static void select_full(void) {
   step(BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
 }
 
@@ -143,14 +147,14 @@ static bool is_message_shown(void) {
   return text_at(4, 2, "No digit learned yet") && text_at(5, 2, "Use Full or reach L25");
 }
 
-/* CFGV(m, c, f), with NODIGIT when @p has_message. */
+/* CFGV(m, c, f) of ui-ux.md 9.13: CFGP(m, c, "Off", f), with NODIGIT when @p has_message. */
 static bool is_config(const char* mode, const char* chars, int focus, bool has_message) {
   const row_text_t title = {0, "Callsigns", true};
   bool is_ok = (menu_screen() == MENU_SCREEN_FREE_TRAINING) && (training_phase() == TRAINING_PHASE_IDLE);
   is_ok = is_ok && row_matches(0, 0, 127, &title, 1U);
   is_ok = is_ok && menu_row_is(1, "Mode", mode, focus == FOCUS_MODE);
   is_ok = is_ok && menu_row_is(2, "Chars", chars, focus == FOCUS_CHARS);
-  is_ok = is_ok && blank(3) && blank(6);
+  is_ok = is_ok && menu_row_is(3, "Portable", "Off", focus == FOCUS_PORT) && blank(6);
   is_ok = is_ok && (has_message ? is_message_shown() : body_off(4, 5));
   return is_ok && ((focus == FOCUS_START) ? start_button() : text_at(7, 10, "Start"));
 }
@@ -308,7 +312,7 @@ static void test_startup_values(void) {
 static void test_v217_open(void) {
   power_on_with(0U, 0U);
   open_list();
-  step_dirty(BUTTON_EVENT_ENTER, (uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(7)));
+  step_dirty(BUTTON_EVENT_ENTER, (uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(7)));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_START, false));
   TEST_ASSERT(margins_off());
   TEST_ASSERT_EQUAL(0U, fake_player_start_count());
@@ -317,17 +321,21 @@ static void test_v217_open(void) {
   TEST_ASSERT_EQUAL(0U, fake_iap_access_count());
 }
 
-/* V-218: the focus steps wrap at a press, with the pages of UX-91. */
-static void test_v218_focus(void) {
+/* V-270 (V-218 of 9.9 replaced): four focus places; the steps wrap at a press, with the pages of UX-111. */
+static void test_v270_focus(void) {
   power_on_with(0U, 0U);
   open_config();
   step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(7)));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_MODE, false));
   step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(1) | PAGE(2)));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_CHARS, false));
-  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(2) | PAGE(7)));
+  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(2) | PAGE(3)));
+  TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_PORT, false));
+  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(3) | PAGE(7)));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_START, false));
-  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(2) | PAGE(7)));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(7)));
+  TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_PORT, false));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(2) | PAGE(3)));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_CHARS, false));
   step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(1) | PAGE(2)));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_MODE, false));
@@ -336,20 +344,24 @@ static void test_v218_focus(void) {
   TEST_ASSERT(margins_off());
 }
 
-/* V-219: a repeat stops at Mode and at Start; the long event changes nothing. */
+/* V-219 of 9.13: a repeat stops at Mode and at Start; the long event changes nothing. */
 static void test_v219_repeat(void) {
   power_on_with(0U, 0U);
   open_config();
   step(BUTTON_EVENT_NEXT);
-  /* The press comes after the debounce, the first repeat 400 ms after the press. */
+  /* The press comes after the debounce, the first repeat 400 ms after the press, then one each 80 ms. */
   harness_pins_for(BUTTON_BIT_NEXT, 450U);
+  TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_PORT, false));
+  harness_pins_for(BUTTON_BIT_NEXT, 100U);
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_START, false));
   harness_mark_frame();
-  harness_pins_for(BUTTON_BIT_NEXT, 650U);
+  harness_pins_for(BUTTON_BIT_NEXT, 550U);
   harness_pins_for(0U, 1000U);
   TEST_ASSERT(dirty_is(0U));
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_START, false));
-  harness_pins_for(BUTTON_BIT_PREV, 1100U);
+  harness_pins_for(BUTTON_BIT_PREV, 450U);
+  TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_CHARS, false));
+  harness_pins_for(BUTTON_BIT_PREV, 650U);
   harness_pins_for(0U, 100U);
   TEST_ASSERT(is_config("RX", "Learned L1", FOCUS_MODE, false));
 }
@@ -392,6 +404,7 @@ static void test_v222_chars_edit(void) {
   power_on_with(0U, 0U);
   open_config();
   step(BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_PREV);
   step_dirty(BUTTON_EVENT_ENTER, PAGE(2));
   TEST_ASSERT(edit_row_is(2, "Chars", "Learned L1", 14, false, true));
   step_dirty(BUTTON_EVENT_NEXT, PAGE(2));
@@ -402,6 +415,7 @@ static void test_v222_chars_edit(void) {
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT(is_config("RX", "Full", FOCUS_CHARS, false));
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -445,6 +459,7 @@ static void test_v224_no_digit(void) {
   TEST_ASSERT(body_off(4, 5));
   TEST_ASSERT(menu_row_is(2, "Chars", "Learned L1", false));
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
@@ -525,9 +540,11 @@ static void test_learned_cap(void) {
   open_config();
   TEST_ASSERT(menu_row_is(2, "Chars", "Learned L65535", false));
   step(BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT(edit_row_is(2, "Chars", "Learned L65535", 14, false, true));
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT_EQUAL(KOCH_WORD_ALPHABET_MAX, training_alphabet_count());
@@ -576,7 +593,7 @@ static void test_v228_v229_rx_session(void) {
   step_dirty(REPEAT_EVENT(BUTTON_EVENT_NEXT), 0U);
   step_dirty(LONG_EVENT(BUTTON_EVENT_PREV), 0U);
   TEST_ASSERT_EQUAL(TRAINING_PHASE_END, training_phase());
-  step_dirty(BUTTON_EVENT_ENTER, (uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(7)));
+  step_dirty(BUTTON_EVENT_ENTER, (uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(7)));
   TEST_ASSERT(is_config("RX", "Full", FOCUS_START, false));
   TEST_ASSERT(margins_off());
   TEST_ASSERT(!fake_player_is_running());
@@ -840,7 +857,7 @@ int main(void) {
   TEST_RUN(test_tree);
   TEST_RUN(test_v216_list);
   TEST_RUN(test_v217_open);
-  TEST_RUN(test_v218_focus);
+  TEST_RUN(test_v270_focus);
   TEST_RUN(test_v219_repeat);
   TEST_RUN(test_v220_mode_edit);
   TEST_RUN(test_v221_learned_follows_mode);

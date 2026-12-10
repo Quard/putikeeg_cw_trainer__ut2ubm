@@ -82,7 +82,19 @@ static void set_value(int row, unsigned value) {
   steps(BUTTON_EVENT_PREV, (unsigned)row);
 }
 
-/* CFG of the Callsigns program, then Mode TX when @p is_tx, then Chars Full. The focus ends on Start. */
+/* CHARS FULL of the Callsigns screen (ui-ux.md 9.13), from the focus on Start back to it. */
+static void select_callsigns_full(void) {
+  step(BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
+  step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
+  step(BUTTON_EVENT_NEXT);
+}
+
+/* CFG of the Callsigns program, then MODE TX (ui-ux.md 9.13) when @p is_tx, then Chars Full. The focus ends on Start.
+ */
 static void open_callsigns(bool is_tx) {
   open_list();
   step(BUTTON_EVENT_ENTER);
@@ -91,22 +103,24 @@ static void open_callsigns(bool is_tx) {
     step(BUTTON_EVENT_ENTER);
     step(BUTTON_EVENT_NEXT);
     step(BUTTON_EVENT_ENTER);
-    step(BUTTON_EVENT_NEXT);
-    step(BUTTON_EVENT_NEXT);
+    step(BUTTON_EVENT_PREV);
   }
-  step(BUTTON_EVENT_PREV);
-  step(BUTTON_EVENT_ENTER);
-  step(BUTTON_EVENT_NEXT);
-  step(BUTTON_EVENT_ENTER);
-  step(BUTTON_EVENT_NEXT);
+  select_callsigns_full();
 }
 
-/* Callsigns RX and Learned, Vary Speed RX, Learned, Random, the RX default Length and Vary Length On. */
+/*
+ * Callsigns RX, Learned and Portable Off; Vary Speed RX, Learned, Random, the RX default Length, Vary Length On and
+ * Portable Off.
+ */
 static void reset_programs(void) {
   static const button_event_t events[] = {
       BUTTON_EVENT_NEXT, BUTTON_EVENT_NEXT,  BUTTON_EVENT_ENTER, BUTTON_EVENT_ENTER,
       BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER,
       BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER,
+      BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER,
+  };
+  static const button_event_t vary_portable_off[] = {
+      BUTTON_EVENT_PREV, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV, BUTTON_EVENT_ENTER, BUTTON_EVENT_NEXT,
   };
   size_t index;
 
@@ -115,6 +129,10 @@ static void reset_programs(void) {
   }
   harness_power_on();
   open_vary();
+  set_value(F_TYPE, 1U);
+  for (index = 0U; index < sizeof(vary_portable_off) / sizeof(vary_portable_off[0]); ++index) {
+    step(vary_portable_off[index]);
+  }
   set_value(F_TYPE, 0U);
   set_value(F_MODE, 1U);
   set_value(F_MODE, 0U);
@@ -916,6 +934,10 @@ static void test_v264_ranges(void) {
 /* ---------- V-262: Koch and Callsigns sessions ---------- */
 
 static uint32_t golden_hash;
+/* The opening of the Vary Speed screen with the Portable row in row 6 (ui-ux.md 5.23.3). */
+#define VARY_CONFIG_GOLDEN 0x0AF65FBEU
+/* The free end screen of a Vary Speed session: the value of commit c070856. */
+#define VARY_END_GOLDEN 0xD00FF31BU
 
 static void golden_reset(void) {
   golden_hash = 2166136261U;
@@ -1120,6 +1142,9 @@ static void run_vary_screens(void) {
   run_to_phase(TRAINING_PHASE_END);
   TEST_ASSERT(noband(false));
   TEST_ASSERT(body_off(3, 6));
+  /* The end screen has its own golden: it stays bit-identical, the configuration screen does not (V-262 of 9.13). */
+  TEST_ASSERT(golden_is(VARY_CONFIG_GOLDEN, "Vary Speed configuration screen"));
+  golden_reset();
   golden_frame(false);
 }
 
@@ -1134,7 +1159,7 @@ static void test_v262_no_band(void) {
   run_callsigns(true);
   TEST_ASSERT(golden_is(0xC5C98FE9U, "Callsigns TX"));
   run_vary_screens();
-  TEST_ASSERT(golden_is(0x00916BBBU, "Vary Speed screens"));
+  TEST_ASSERT(golden_is(VARY_END_GOLDEN, "Vary Speed end screen"));
 }
 
 /* AC-T84: a Callsigns session and a Koch session after a Vary Speed session draw no band. */
@@ -1146,11 +1171,7 @@ static void test_no_band_after_vary(void) {
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
   /* CHARS FULL of the Callsigns screen, then Start. */
-  step(BUTTON_EVENT_PREV);
-  step(BUTTON_EVENT_ENTER);
-  step(BUTTON_EVENT_NEXT);
-  step(BUTTON_EVENT_ENTER);
-  step(BUTTON_EVENT_NEXT);
+  select_callsigns_full();
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT(!training_is_vary_speed());
   TEST_ASSERT_EQUAL(TRAINING_PHASE_GAP, training_phase());

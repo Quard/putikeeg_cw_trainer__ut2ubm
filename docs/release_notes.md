@@ -7,7 +7,8 @@ user can see, hear or press. The [user manual](user_manual.md) tells you how to 
 
 Version 0.2.0 adds `Free Training` to the main menu. Free Training holds training programs that never change your
 training levels. It has two programs. `Callsigns` gives sessions of 20 callsigns in Receiving or in Sending.
-`Vary Speed` gives sessions of 20 items, and each item has its own speed. Version 0.2.0 also has all changes of
+`Vary Speed` gives sessions of 20 items, and each item has its own speed. A `Portable` row gives portable
+callsigns, for example `DL/UT2UBM/P`, in both programs. Version 0.2.0 also has all changes of
 version 0.1.3. It is not released. Work on it continues, and the next changes go into this
 version too.
 
@@ -24,23 +25,25 @@ version too.
 
 ### Free Training: Callsigns
 
-- **Configuration screen.** `enter` on `Callsigns` opens a screen with the title `Callsigns`. It has the rows
-  `Mode` and `Chars`, and `Start` in the bottom row. At each opening, the highlight is on `Start`. The screen makes
+- **Configuration screen.** `enter` on `Callsigns` opens a screen with the title `Callsigns`. It has the rows `Mode`,
+  `Chars` and `Portable`, and `Start` in the bottom row. At each opening, the highlight is on `Start`. The screen makes
   no sound.
 - **`Mode`.** `RX` (default) gives a Receiving session: the device plays each callsign, and you pick its characters
   with the group keyboard. `TX` gives a Sending session: the device shows each callsign, and you key it.
 - **`Chars`.** `Learned L<n>` (default) uses the characters that you learned in the mode of `Mode`. `L<n>` is your
   earned level of that mode at its speed: `RX Speed` for `RX`, `TX Speed` for `TX`. When you change `Mode`, the
   level in the row changes too. `Full` uses all letters and all digits.
-- **Change a value.** `prev` and `next` move the highlight to `Mode`, `Chars` or `Start`. A press wraps, and a hold
-  stops at `Mode` or `Start`. `enter` on `Mode` or `Chars` starts editing, as in `Settings`. `prev` and `next`
+- **Change a value.** `prev` and `next` move the highlight to `Mode`, `Chars`, `Portable` or `Start`. A press wraps,
+  and a hold stops at `Mode` or `Start`. `enter` on a row starts editing, as in `Settings`. `prev` and `next`
   change the value. The value does not wrap. `enter` or `menu/back` ends editing.
 - **Start a session.** Press `enter` on `Start`, or close the tip contact. The session starts with a pause of 1 s.
 - **No digit learned.** A callsign needs a digit. In the Koch order, the first digit `0` comes at L25. With
   `Learned` below L25, `Start` starts no session. Rows 4 and 5 show `No digit learned yet` and
-  `Use Full or reach L25`. The message stays until you change `Mode` or `Chars`, or leave the screen. With `Full`, a
-  session always starts.
-- **The callsigns.** Each callsign is a prefix, an area digit and a suffix of 1 to 3 letters, for example `DL5ABC`.
+  `Use Full or reach L25`. The message stays until you change `Mode`, `Chars` or `Portable`, or leave the screen.
+  With `Full`, a session always starts. With `Portable` = `On`, the message `No slash learned yet` shows in its
+  place (see [Free Training: portable callsigns](#free-training-portable-callsigns)).
+- **The callsigns.** With `Portable` = `Off`, each callsign is a home callsign: a prefix, an area digit and a suffix
+  of 1 to 3 letters, for example `DL5ABC`.
   The prefix comes from a fixed list of 100 common real prefixes, for example `UR`, `K`, `DL`, `JA` and `9A`. Ten
   prefixes hold their own area digit, for example `KH6`. They get no extra digit, for example `KH6XY`. A callsign
   has 3 to 6 characters: only letters and digits, with no `/`. About 20 % of the suffixes have 1 letter, 40 % have
@@ -54,22 +57,22 @@ version too.
   word apply. `Max Word Length` has no effect.
 - **End screen.** After callsign 20, the end screen shows only `Score <c>/20` and `OK`. `c` is the number of
   callsigns that you answered correctly on the first attempt. The screen shows no pass and no fail.
-- **End screen buttons.** `enter`, or a closure of the tip contact, opens the configuration screen with the same
-  `Mode` and `Chars`. The highlight is on `Start`, and no session starts. Press `enter` again to start the next
+- **End screen buttons.** `enter`, or a closure of the tip contact, opens the configuration screen with the same `Mode`,
+  `Chars` and `Portable`. The highlight is on `Start`, and no session starts. Press `enter` again to start the next
   session. `menu/back` opens the `Free Training` list with the cursor on `Callsigns`. `prev` and `next` do nothing.
 - **Leave.** On the configuration screen, press `menu/back`. In a session, hold `menu/back` for about 0.8 s. The
   `Free Training` list shows, with the cursor on `Callsigns`.
-- **`Mode` and `Chars` stay until power-off.** You can leave `Callsigns` and open it again: `Mode` and `Chars` keep
-  their values. The device does not save them. After a power-on, they are `RX` and `Learned`. `Reset Statistics` does
-  not change them.
+- **`Mode`, `Chars` and `Portable` stay until power-off.** You can leave `Callsigns` and open it again: the three
+  values stay. The device does not save them. After a power-on, they are `RX`, `Learned` and `Off`.
+  `Reset Statistics` does not change them.
 - **Levels do not change.** Free Training never changes your training levels and saves nothing. The main menu and
   the start screens of `Receiving` and `Sending` show the same levels as before the session.
 - **Same save format.** The device saves the `Settings` values in the same format as version 0.1.3.
 
 ### Free Training: Vary Speed
 
-- **Configuration screen.** `enter` on `Vary Speed` opens a screen with the title `Vary Speed`. It has the rows
-  `Mode`, `Chars`, `Content Type`, `Length` and `Vary Length`, and `Start` in the bottom row. At each opening, the
+- **Configuration screen.** `enter` on `Vary Speed` opens a screen with the title `Vary Speed`. It has the rows `Mode`,
+  `Chars`, `Content Type`, `Length`, `Vary Length` and `Portable`, and `Start` in the bottom row. At each opening, the
   highlight is on `Start`. The screen makes no sound.
 - **`Mode` and `Chars`.** These rows work as in `Callsigns`: `RX` (default) or `TX`, and `Learned L<n>` (default) or
   `Full`. `L<n>` is your earned level of the mode at `RX Speed` or `TX Speed`, never at the item speed. `Full`
@@ -88,14 +91,16 @@ version too.
   change `Length` until the next change of `Mode`.
 - **`Max Word Length`.** It sets only the default `Length`. It sets no other limit in `Vary Speed`.
 - **Rows that show `-`.** With `Content Type` = `Callsigns`, the rows `Length` and `Vary Length` show `-`, and the
-  highlight skips them. The device keeps their values. With `Random`, the rows show the values again.
+  highlight skips them. With `Random`, the row `Portable` shows `-`, and the highlight skips it. The device keeps the
+  values of these rows. A step of `Content Type` shows them again.
 - **Change a value.** `prev` and `next` move the highlight through the rows and `Start`. A press wraps, and a hold
   stops at `Mode` or `Start`. `enter` on a row starts editing. `prev` and `next` change the value. The value does not
   wrap. `enter` or `menu/back` ends editing.
 - **No digit learned.** The message `No digit learned yet` and `Use Full or reach L25` comes only with
   `Content Type` = `Callsigns`, `Learned` and a level below L25. It shows in rows 4 and 5, in place of `Length` and
-  `Vary Length`. With `Random`, a session always starts. The message stays until you change `Mode`, `Chars` or
-  `Content Type`, or leave the screen.
+  `Vary Length`. With `Random`, a session always starts. The message stays until you change `Mode`, `Chars`,
+  `Content Type` or `Portable`, or leave the screen. With `Portable` = `On`, the message `No slash learned yet` shows
+  in its place.
 - **Item speed.** Each item gets its own speed: a whole WPM value from 5 up to `RX Speed` in `RX` or `TX Speed` in
   `TX`. Each value comes with the same chance. Two items in a row can have the same speed.
 - **An item keeps its speed.** A replay with a hold of `enter`, the replay of the answer, a retry and a skip use the
@@ -128,9 +133,34 @@ version too.
 - **Leave.** On the configuration screen, press `menu/back`. In a session, hold `menu/back` for about 0.8 s. The
   `Free Training` list shows, with the cursor on `Vary Speed`.
 - **The values stay until power-off.** The device does not save them. After a power-on, they are `RX`, `Learned`,
-  `Random`, the default `Length` of `RX` and `On`. They are separate from the values of `Callsigns`.
+  `Random`, the default `Length` of `RX`, `On` for `Vary Length` and `Off` for `Portable`. They are separate from
+  the values of `Callsigns`.
   `Reset Statistics` does not change them.
 - **Levels do not change.** A `Vary Speed` session never changes your training levels and saves nothing.
+
+### Free Training: portable callsigns
+
+- **New row `Portable`.** The values are `Off` (default) and `On`. It is row 3 of the `Callsigns` screen. It is row
+  6 of the `Vary Speed` screen, and there it acts only with `Content Type` = `Callsigns`. With `Random`, the row
+  shows `-`. Each program has its own value. The value stays until power-off. The device does not save it.
+- **With `Off`, nothing changes.** The callsigns and the sessions are the same as before.
+- **With `On`, about 1 in 4 callsigns get a portable form.** The forms are a portable prefix (`DL/UT2UBM`), a
+  portable suffix (`UT2UBM/P`), or both (`DL/UT2UBM/P`). Prefix only, suffix only and both come at 1:2:1.
+- **Portable prefix.** It comes from the prefix list, with a `/` after it and no area digit. A prefix with its own
+  area digit keeps it, for example `KH6/UT2UBM`. The portable prefix is never the prefix of the home callsign.
+- **Portable suffix.** `/P`, `/M`, `/MM`, `/AM` and `/QRP` come equally often. With `Learned`, `/QRP` comes only from
+  L35, because `Q` comes at L35.
+- **No slash learned.** A portable callsign needs `/`, which comes at L34. With `Portable` = `On`, `Learned` and a
+  level below L34, `Start` starts no session. Rows 4 and 5 show `No slash learned yet` and `Use Full or reach L34`.
+  This message also shows below L25, in place of `No digit learned yet`. To start a session, set `Chars` to `Full`,
+  reach L34, or set `Portable` to `Off`. The message stays until you change `Mode`, `Chars`, `Content Type` or
+  `Portable`, or leave the screen.
+- **Longer items.** A portable callsign has 5 to 14 characters, for example `KH6/KL7ABC/QRP`. Items of 9 to 14
+  characters use a narrower spacing between the characters, so they fit the screen. Items of 1 to 8 characters show
+  as before.
+- **Sessions.** In `RX`, you pick `/` on the keyboard as any other character. In `TX`, a portable callsign is one
+  word, so the pause limit between the characters of a word also applies next to `/`. The header, the keyboard,
+  the speed band and the end screen do not change. Koch sessions do not change.
 
 ## Version 0.1.3 (in development)
 

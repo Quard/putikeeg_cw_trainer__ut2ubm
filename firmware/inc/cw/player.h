@@ -16,7 +16,7 @@
 
 #include "mcu/compiler.h"
 
-#define PLAYER_TEXT_MAX 8U /* equal to KOCH_WORD_LEN_MAX */
+#define PLAYER_TEXT_MAX 14U /* equal to TRAINING_ITEM_LEN_MAX */
 
 /**
  * Stops a running playback, then plays @p length characters of @p text at @p wpm with the Farnsworth spacing of

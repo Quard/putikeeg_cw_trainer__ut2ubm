@@ -22,10 +22,12 @@
 #define TRAINING_MODE_SENDING 1U   /* equal to PROGRESS_MODE_SENDING */
 #define TRAINING_ATTEMPTS 3U       /* attempts per item without unlimited attempts */
 #define TRAINING_WRONG_MAX 255U    /* the wrong counter stops here and never wraps (D-T53) */
-#define TRAINING_TEXT_SIZE (KOCH_WORD_LEN_MAX + 1U)
+#define TRAINING_ITEM_LEN_MAX 14U  /* the longest item: a portable callsign (D-T167) */
+#define TRAINING_TEXT_SIZE (TRAINING_ITEM_LEN_MAX + 1U)
 /* Sending answer character for a word space inside a word (D-T31). No item or decoded character is ' '. */
 #define TRAINING_CHAR_WORD_SPACE ' '
-#define TRAINING_FREE_ITEMS 20U /* items of a free session (D-T84) */
+#define TRAINING_FREE_ITEMS 20U      /* items of a free session (D-T84) */
+#define TRAINING_FREE_PORTABLE 0x80U /* flag of training_set_free(): portable callsigns (D-T168) */
 
 #define TRAINING_VARY_WPM_MIN 5U        /* the lowest item speed (D-T113); equal to CW_TIMING_WPM_MIN */
 #define TRAINING_VARY_LENGTH_MIN 3U     /* the shortest Random word (D-T111) */
@@ -97,8 +99,9 @@ typedef uint8_t training_outcome_t;
 void training_prepare(uint8_t mode, MEM_XDATA uint8_t wpm, MEM_XDATA uint8_t max_word_len,
                       MEM_XDATA bool has_unlimited_attempts);
 /**
- * Right after training_prepare(): the next sessions are free sessions (D-T93). Each item is
- * callsign_make(@p char_count, ...). training_prepare() ends the free state. No phase check.
+ * Right after training_prepare(): the next sessions are free sessions (D-T93). Bits 0-6 of @p char_count hold the
+ * character count, bit 7 TRAINING_FREE_PORTABLE (D-T168). Each callsign item is callsign_portable_make() of the count
+ * with the flag, else callsign_make(). training_prepare() ends the free state and clears the flag. No phase check.
  */
 void training_set_free(uint8_t char_count);
 /** True from training_set_free() to the next training_prepare(). */
@@ -168,7 +171,7 @@ uint16_t training_level(void);           /* level index of the session */
 uint16_t training_shown_level(void);     /* koch_shown_level(training_level()) */
 uint16_t training_new_shown_level(void); /* koch_shown_level(training_selected_level()) (D-T36) */
 uint8_t training_learned_count(void);
-/* Free session: the count of training_set_free(). Else koch_alphabet_count() of the session level. */
+/* Free session: the count of training_set_free() without the flag. Else koch_alphabet_count() of the session level. */
 uint8_t training_alphabet_count(void);
 uint8_t training_item_number(void);       /* 0 before the first item, then 1..item count */
 uint8_t training_shown_item_number(void); /* header number: GAP gives item number + 1, else the item number */
@@ -179,7 +182,7 @@ uint8_t training_pass_threshold(void);
 uint8_t training_wrong_attempts(void);
 training_check_t training_last_check(void);
 training_outcome_t training_outcome(void);      /* meaningful in phase END */
-const char MEM_XDATA* training_item_text(void); /* NUL-terminated, 1..KOCH_WORD_LEN_MAX characters */
+const char MEM_XDATA* training_item_text(void); /* NUL-terminated, 1..TRAINING_ITEM_LEN_MAX characters */
 uint8_t training_item_length(void);
 const char MEM_XDATA* training_answer_text(void); /* NUL-terminated, 0..item length characters */
 uint8_t training_answer_length(void);

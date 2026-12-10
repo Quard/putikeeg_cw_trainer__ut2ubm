@@ -21,6 +21,7 @@ static void record_sidetone_on(void);
 static void record_sidetone_off(void);
 #define PLAYER_SIDETONE_ON() record_sidetone_on()
 #define PLAYER_SIDETONE_OFF() record_sidetone_off()
+#include "cw/morse.h"
 #include "cw/player.h"
 #include "cw/player_service.h"
 
@@ -347,7 +348,7 @@ static void check_rejected(const char* text, uint8_t length) {
 
 static void test_rejects(void) {
   check_rejected("E", 0U);
-  check_rejected("EEEEEEEEE", 9U);
+  check_rejected("EEEEEEEEEEEEEEE", PLAYER_TEXT_MAX + 1U);
   check_rejected("EEEEEEEEE", 255U);
   check_rejected("*", 1U);
   check_rejected("E*", 2U);
@@ -373,6 +374,26 @@ static void test_rejects(void) {
   /* 8 characters is the maximum. */
   TEST_ASSERT(start_text("EEEEEEEE", 50U, 50U));
   player_stop();
+}
+
+/* AC-T97, D-T167: the player takes an item of PLAYER_TEXT_MAX characters, a portable callsign at most. */
+static void test_longest_text(void) {
+  static const char text[] = "KH6/KL7ABC/QRP";
+  size_t marks = 0U;
+  size_t index;
+  uint8_t pattern;
+
+  TEST_ASSERT_EQUAL(PLAYER_TEXT_MAX, sizeof(text) - 1U);
+  for (index = 0U; text[index] != '\0'; ++index) {
+    for (pattern = morse_encode(text[index]); pattern > 1U; pattern >>= 1U) {
+      ++marks;
+    }
+  }
+  reset_record();
+  TEST_ASSERT(start_text(text, 20U, 20U));
+  run_to_end();
+  TEST_ASSERT_EQUAL(55U, marks);
+  TEST_ASSERT_EQUAL(marks, mark_count);
 }
 
 /* AC-T14: a start during a playback restarts from the first element. */
@@ -447,6 +468,7 @@ int main(void) {
   TEST_RUN(test_play_form);
   TEST_RUN(test_envelope);
   TEST_RUN(test_rejects);
+  TEST_RUN(test_longest_text);
   TEST_RUN(test_restart);
   TEST_RUN(test_stop);
   return TEST_FINISH();

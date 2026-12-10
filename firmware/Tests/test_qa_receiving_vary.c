@@ -85,15 +85,19 @@ static bool end_screen_has(unsigned score) {
   return status(NULL) && text_at(2, 7, text) && body_off(3, 6) && ok_button();
 }
 
-/* VCFGV of 9.10 with the focus on Start, rows checked as text (the pixel vectors are in test_qa_menu_vary_speed.c). */
+/*
+ * VCFGV of 9.10 with the focus on Start, rows checked as text (the pixel vectors are in test_qa_menu_vary_speed.c).
+ * VCFGV is VCFGP of 9.13: row 6 holds Portable, '-' with Random and Off with Callsigns.
+ */
 static bool is_vary_config(const char* mode, const char* chars, const char* type, const char* length,
                            const char* vary) {
   const row_text_t title = {0, "Vary Speed", true};
+  const char* portable = (strcmp(type, "Random") == 0) ? "-" : "Off";
   return (menu_screen() == MENU_SCREEN_FREE_TRAINING) && (training_phase() == TRAINING_PHASE_IDLE) &&
          row_matches(0, 0, 127, &title, 1U) && menu_row_is(1, "Mode", mode, false) &&
          menu_row_is(2, "Chars", chars, false) && menu_row_is(3, "Content Type", type, false) &&
-         menu_row_is(4, "Length", length, false) && menu_row_is(5, "Vary Length", vary, false) && body_off(6, 6) &&
-         start_button();
+         menu_row_is(4, "Length", length, false) && menu_row_is(5, "Vary Length", vary, false) &&
+         menu_row_is(6, "Portable", portable, false) && start_button();
 }
 
 /* A blank cell of the title bar: every pixel of cell (0, @p column) is on (inverted). */
@@ -415,7 +419,7 @@ static void test_callsigns_and_koch_after_vary(void) {
   TEST_ASSERT(qvn_is_list_at(1U));
   qvn_step(BUTTON_EVENT_PREV);
   qvn_step(BUTTON_EVENT_ENTER);
-  /* Callsigns: Mode RX is the start-up value; Chars Full. */
+  /* Callsigns: Mode RX is the start-up value; Chars Full. Portable is between Chars and Start (ui-ux.md 5.23.2). */
   qvn_step(BUTTON_EVENT_NEXT);
   qvn_step(BUTTON_EVENT_ENTER);
   qvn_step(BUTTON_EVENT_PREV);
@@ -424,6 +428,7 @@ static void test_callsigns_and_koch_after_vary(void) {
   qvn_step(BUTTON_EVENT_ENTER);
   qvn_step(BUTTON_EVENT_NEXT);
   qvn_step(BUTTON_EVENT_ENTER);
+  qvn_step(BUTTON_EVENT_NEXT);
   qvn_step(BUTTON_EVENT_NEXT);
   harness_set_time((uint16_t)(harness_now + 1U));
   harness_event(BUTTON_EVENT_ENTER);

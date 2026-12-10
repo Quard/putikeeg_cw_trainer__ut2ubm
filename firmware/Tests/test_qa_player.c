@@ -21,6 +21,8 @@
 #include "cw/player.h"
 #include "cw/player_service.h"
 
+_Static_assert(PLAYER_TEXT_MAX == 14U, "the reject text below has PLAYER_TEXT_MAX + 1 characters");
+
 static void run(size_t calls) {
   size_t index;
 
@@ -45,7 +47,7 @@ static void test_rejected_start_during_mark_stops_tone(void) {
   static const struct {
     const char* text;
     uint8_t length;
-  } rejects[] = {{"T", 0U}, {"TTTTTTTTT", 9U}, {"*", 1U}, {"T ", 2U}};
+  } rejects[] = {{"T", 0U}, {"TTTTTTTTTTTTTTT", PLAYER_TEXT_MAX + 1U}, {"*", 1U}, {"T ", 2U}};
   size_t index;
 
   for (index = 0U; index < sizeof(rejects) / sizeof(rejects[0]); ++index) {
@@ -81,8 +83,32 @@ static void test_restart_in_gap(void) {
   TEST_ASSERT(sidetone_is_busy());
 }
 
+/*
+ * AC-T97, F41, M68 (training_spec.md 28.8): the player takes an item of 14 characters and plays every character. 14
+ * T at 20 WPM are 14 marks of 720 calls each.
+ */
+static void test_longest_item_plays_every_character(void) {
+  size_t calls;
+  unsigned marks = 0U;
+  bool was_mark = false;
+
+  fake_sidetone_pwm_reset();
+  sidetone_init(600U, 8U);
+  TEST_ASSERT(start_text("TTTTTTTTTTTTTT", PLAYER_TEXT_MAX));
+  for (calls = 0U; (calls < 100000U) && player_is_busy(); ++calls) {
+    player_service();
+    if (player_is_mark && !was_mark) {
+      ++marks;
+    }
+    was_mark = player_is_mark;
+  }
+  TEST_ASSERT(!player_is_busy());
+  TEST_ASSERT_EQUAL(14U, marks);
+}
+
 int main(void) {
   TEST_RUN(test_rejected_start_during_mark_stops_tone);
+  TEST_RUN(test_longest_item_plays_every_character);
   TEST_RUN(test_restart_in_gap);
   return TEST_FINISH();
 }

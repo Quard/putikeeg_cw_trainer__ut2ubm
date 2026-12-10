@@ -35,19 +35,22 @@
 #define F_TYPE 3
 #define F_LENGTH 4
 #define F_VARY 5
+#define F_PORT 6
 #define F_START 7
 #define CMD_PROGRAM 2U
 #define CMD_ERASE 3U
 #define RX_WPM 32U /* the default RX Speed */
 #define TX_WPM 20U /* the default TX Speed */
 #define ITEMS TRAINING_FREE_ITEMS
-#define ALL_PAGES_BUT_6 ((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(4) | PAGE(5) | PAGE(7)))
+/* Row 6 holds the Portable row on every opening (ui-ux.md 5.23.5, V-235 and V-251 of 9.13). */
+#define ALL_PAGES 0xFFU
 /* Columns of '<' (ui-ux.md 5.22.2, UX-95). */
 #define MARK_MODE 19
 #define MARK_CHARS 7
 #define MARK_TYPE 13
 #define MARK_LENGTH 20
 #define MARK_VARY 18
+#define MARK_PORT 18
 
 static void step(button_event_t event) {
   harness_set_time((uint16_t)(harness_now + 1U));
@@ -123,10 +126,11 @@ static void set_value(int row, unsigned value) {
   steps(BUTTON_EVENT_PREV, (unsigned)row);
 }
 
-/* Callsigns: Mode RX and Chars Learned, as set_default_values() of test_menu_free_training.c. */
+/* Callsigns: Mode RX, Chars Learned and Portable Off, as set_default_values() of test_menu_free_training.c. */
 static void reset_callsigns(void) {
   static const button_event_t events[] = {
       BUTTON_EVENT_NEXT, BUTTON_EVENT_NEXT,  BUTTON_EVENT_ENTER, BUTTON_EVENT_ENTER,
+      BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER,
       BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER,
       BUTTON_EVENT_NEXT, BUTTON_EVENT_ENTER, BUTTON_EVENT_PREV,  BUTTON_EVENT_ENTER,
   };
@@ -136,9 +140,23 @@ static void reset_callsigns(void) {
   }
 }
 
-/* Vary Speed: RX, Learned, Random, the RX default Length (a Mode step sets it), Vary Length On. */
+/*
+ * VPORT OFF of ui-ux.md 9.13, from the focus on Start with Content Type Callsigns: prev, enter, prev, enter, next.
+ * The focus is on Start again at the end.
+ */
+static void set_vary_portable(bool is_on) {
+  step(BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_ENTER);
+  step(is_on ? BUTTON_EVENT_NEXT : BUTTON_EVENT_PREV);
+  step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
+}
+
+/* Vary Speed: RX, Learned, Random, the RX default Length (a Mode step sets it), Vary Length On, Portable Off. */
 static void reset_vary(void) {
   open_vary();
+  set_value(F_TYPE, 1U);
+  set_vary_portable(false);
   set_value(F_TYPE, 0U);
   set_value(F_MODE, 1U);
   set_value(F_MODE, 0U);
@@ -179,9 +197,12 @@ static bool is_message_shown(void) {
   return text_at(4, 2, "No digit learned yet") && text_at(5, 2, "Use Full or reach L25");
 }
 
-/* VCFGV(m, c, t, l, v, f), with VNODIGIT in rows 4 and 5 when @p has_message. */
-static bool is_vary(const char* mode, const char* chars, const char* type, const char* length, const char* vary,
-                    int focus, bool has_message) {
+/*
+ * VCFGP(m, c, t, l, v, p, f) of ui-ux.md 9.13, with VNODIGIT (or VNOSLASH for @p portable "On") in rows 4 and 5
+ * when @p has_message. With Random, @p portable is "-".
+ */
+static bool is_vary_p(const char* mode, const char* chars, const char* type, const char* length, const char* vary,
+                      const char* portable, int focus, bool has_message) {
   const row_text_t title = {0, "Vary Speed", true};
   bool is_ok = (menu_screen() == MENU_SCREEN_FREE_TRAINING) && (training_phase() == TRAINING_PHASE_IDLE);
   is_ok = is_ok && row_matches(0, 0, 127, &title, 1U);
@@ -189,21 +210,29 @@ static bool is_vary(const char* mode, const char* chars, const char* type, const
   is_ok = is_ok && menu_row_is(2, "Chars", chars, focus == F_CHARS);
   is_ok = is_ok && menu_row_is(3, "Content Type", type, focus == F_TYPE);
   if (has_message) {
-    is_ok = is_ok && is_message_shown();
+    is_ok = is_ok && ((strcmp(portable, "On") == 0)
+                          ? (text_at(4, 2, "No slash learned yet") && text_at(5, 2, "Use Full or reach L34"))
+                          : is_message_shown());
   } else {
     is_ok = is_ok && menu_row_is(4, "Length", length, focus == F_LENGTH);
     is_ok = is_ok && menu_row_is(5, "Vary Length", vary, focus == F_VARY);
   }
-  is_ok = is_ok && blank(6);
+  is_ok = is_ok && menu_row_is(6, "Portable", portable, focus == F_PORT);
   return is_ok && ((focus == F_START) ? (start_button() && margins_off()) : text_at(7, 10, "Start"));
 }
 
-/* CFGV of the Callsigns program (ui-ux.md 9.9). */
+/* VCFGV(m, c, t, l, v, f) of ui-ux.md 9.13: VCFGP with Portable "-" for Random and "Off" for Callsigns. */
+static bool is_vary(const char* mode, const char* chars, const char* type, const char* length, const char* vary,
+                    int focus, bool has_message) {
+  return is_vary_p(mode, chars, type, length, vary, (strcmp(type, "Random") == 0) ? "-" : "Off", focus, has_message);
+}
+
+/* CFGV of the Callsigns program (ui-ux.md 9.13). */
 static bool is_callsigns(const char* mode, const char* chars) {
   const row_text_t title = {0, "Callsigns", true};
   return (menu_screen() == MENU_SCREEN_FREE_TRAINING) && row_matches(0, 0, 127, &title, 1U) &&
-         menu_row_is(1, "Mode", mode, false) && menu_row_is(2, "Chars", chars, false) && body_off(3, 6) &&
-         start_button();
+         menu_row_is(1, "Mode", mode, false) && menu_row_is(2, "Chars", chars, false) &&
+         menu_row_is(3, "Portable", "Off", false) && body_off(4, 6) && start_button();
 }
 
 /* An edit field with '<' in @p marker and the band from the pixel before it (EDIT of ui-ux.md 9, UX-95). */
@@ -387,7 +416,7 @@ static void fresh_v235_open(void) {
   harness_power_on();
   open_vary_list();
   TEST_ASSERT(is_list_at(1U));
-  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES_BUT_6);
+  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES);
   TEST_ASSERT(is_vary("RX", "Learned L1", "Random", "3", "On", F_START, false));
   TEST_ASSERT_EQUAL(0U, fake_player_start_count());
   TEST_ASSERT_EQUAL(0U, fake_keyer_start_count());
@@ -481,12 +510,15 @@ static void fresh_v245_message(void) {
   TEST_ASSERT_EQUAL(0U, fake_player_start_count());
   TEST_ASSERT_EQUAL(0U, fake_keyer_start_count());
   step_dirty(BUTTON_EVENT_ENTER, 0U);
-  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(7)));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(6) | PAGE(7)));
+  TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_PORT, true));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(6)));
   TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_TYPE, true));
   step_dirty(BUTTON_EVENT_ENTER, PAGE(3));
   TEST_ASSERT(edit_row_is(3, "Content Type", "Callsigns", MARK_TYPE, true, false));
   TEST_ASSERT(is_message_shown());
-  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(4) | PAGE(5)));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(4) | PAGE(5) | PAGE(6)));
+  TEST_ASSERT(menu_row_is(6, "Portable", "-", false));
   TEST_ASSERT(edit_row_is(3, "Content Type", "Random", MARK_TYPE, false, true));
   TEST_ASSERT(menu_row_is(4, "Length", "3", false));
   TEST_ASSERT(menu_row_is(5, "Vary Length", "On", false));
@@ -687,7 +719,7 @@ static void fresh_t89_end_enter(void) {
   run_to_phase(TRAINING_PHASE_END);
   TEST_ASSERT(ok_button());
   (void)settings_set(SETTINGS_ID_MAX_WORD_LEN, 4U);
-  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES_BUT_6);
+  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES);
   TEST_ASSERT(is_vary("RX", "Full", "Random", "6", "On", F_START, false));
   TEST_ASSERT(has_no_iap_write());
 }
@@ -749,18 +781,19 @@ static void test_v238_v239_content_type(void) {
   step_dirty(BUTTON_EVENT_ENTER, PAGE(3));
   TEST_ASSERT(edit_row_is(3, "Content Type", "Random", MARK_TYPE, false, true));
   step_dirty(BUTTON_EVENT_PREV, 0U);
-  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(3) | PAGE(4) | PAGE(5)));
+  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(3) | PAGE(4) | PAGE(5) | PAGE(6)));
   TEST_ASSERT(edit_row_is(3, "Content Type", "Callsigns", MARK_TYPE, true, false));
   TEST_ASSERT(menu_row_is(4, "Length", "-", false));
   TEST_ASSERT(menu_row_is(5, "Vary Length", "-", false));
+  TEST_ASSERT(menu_row_is(6, "Portable", "Off", false));
   step_dirty(BUTTON_EVENT_NEXT, 0U);
   step_dirty(BUTTON_EVENT_ENTER, PAGE(3));
   TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_TYPE, false));
-  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(3) | PAGE(7)));
-  TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_START, false));
-  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(7)));
+  step_dirty(BUTTON_EVENT_NEXT, (uint8_t)(PAGE(3) | PAGE(6)));
+  TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_PORT, false));
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(6)));
   TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_TYPE, false));
-  /* V-239: four places, and a repeat never reaches rows 4 and 5. */
+  /* V-239 of 9.13 (the Callsigns part of V-273): five places, and a repeat never reaches rows 4 and 5. */
   steps(BUTTON_EVENT_PREV, 3U);
   TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_START, false));
   harness_pins_for(BUTTON_BIT_NEXT, 1000U);
@@ -770,7 +803,11 @@ static void test_v238_v239_content_type(void) {
   harness_pins_for(0U, 100U);
   TEST_ASSERT(is_vary("RX", "Learned L1", "Callsigns", "-", "-", F_MODE, false));
   step(BUTTON_EVENT_PREV);
-  set_value(F_TYPE, 0U);
+  steps(BUTTON_EVENT_NEXT, 3U);
+  step(BUTTON_EVENT_ENTER);
+  step_dirty(BUTTON_EVENT_PREV, (uint8_t)(PAGE(3) | PAGE(4) | PAGE(5) | PAGE(6)));
+  step(BUTTON_EVENT_ENTER);
+  steps(BUTTON_EVENT_PREV, 3U);
   TEST_ASSERT(is_vary("RX", "Learned L1", "Random", "3", "On", F_START, false));
 }
 
@@ -1030,7 +1067,7 @@ static void test_v250_v251_length_8(void) {
   TEST_ASSERT(has_no_iap_write());
   step_dirty(BUTTON_EVENT_PREV, 0U);
   step_dirty(BUTTON_EVENT_NEXT, 0U);
-  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES_BUT_6);
+  step_dirty(BUTTON_EVENT_ENTER, ALL_PAGES);
   TEST_ASSERT(is_vary("RX", "Full", "Random", "8", "Off", F_START, false));
   TEST_ASSERT_EQUAL(TRAINING_PHASE_IDLE, training_phase());
 }
@@ -1087,11 +1124,13 @@ static void test_v253_after_vary(void) {
   step(LONG_EVENT(BUTTON_EVENT_MENU));
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
-  /* CHARS FULL of the Callsigns screen. */
+  /* CHARS FULL of the Callsigns screen (ui-ux.md 9.13). */
+  step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_PREV);
   step(BUTTON_EVENT_ENTER);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
+  step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_NEXT);
   step(BUTTON_EVENT_ENTER);
   TEST_ASSERT(hdr("RX 50/50 Callsigns   1/20"));

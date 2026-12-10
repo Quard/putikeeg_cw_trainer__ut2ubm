@@ -5100,3 +5100,442 @@ Open, not blocking:
   behavior.
 - `firmware/VERSION` stays 0.2.0 (D-T160).
 - W14 can start. The W14 brief of 27.6 stands.
+
+## 28. Free Training: portable callsigns
+
+User decisions (2026-11-16): callsigns of Free Training can get a portable form, a portable prefix (`DL/UT2UBM`), a
+portable suffix (`UT2UBM/P`), or both (`DL/UT2UBM/P`). A new configuration row turns the forms on and off. Items of
+9 or more characters use a smaller character pitch on the item line.
+
+Status: plan published on 2026-11-16 by `architector`. Gate G4 passed on 2026-11-16: the user answered Q-T6 to Q-T9
+(D-T178). D14 done: `ui-ux.md` section 5.23 (UX-106 to UX-111) and 9.13 (V-266 to V-281). Gate G5 passed on
+2026-11-16: `architector` accepted D14 and ruled on Q-19 and Q-20 (D-T179 to D-T183). T25 done on 2026-11-16, over
+the flash budget. Rulings D-T184 to D-T191 (28.12). T25b done. Q16 `approved`. Final review by `architector`
+`approved` on 2026-11-16 (28.13). W15 can start. The device is not checked (DC-T19 to DC-T21).
+
+This section adds to sections 23, 24 and 26. Where they differ, this section wins. For a Koch session, nothing
+changes. With `Portable` `Off`, nothing in a free session changes (D-T166).
+
+Terms. A **home callsign** is a callsign of section 23.3. A **portable prefix** is a prefix of the prefix list
+before the home callsign, with a `/` after it. A **portable suffix** is one of `P`, `M`, `MM`, `AM`, `QRP` after the
+home callsign, with a `/` before it. A **portable callsign** is a home callsign with a portable prefix, a portable
+suffix, or both. A **portable form** is one of the three shapes: prefix, suffix, both.
+
+### 28.1 Decisions
+
+| ID | Decision | Reason |
+| --- | --- | --- |
+| D-T161 | User decisions (2026-11-16). (1) Display: items of 1 to 8 characters keep the 16 px pitch and the x of `ui-ux.md` 5.11.2. Longer items use a smaller pitch p(n), so the line fits x 2 to 126 with the 8 x 16 font (D-T171). (2) Control: a configuration row (proposed label `Portable`, values `On` and `Off`) on the Callsigns screen, and on the Vary Speed screen for Content Type `Callsigns`. `Off` keeps the sessions of today byte for byte. RAM only, as the other rows of Free Training. (3) Forms: prefix only, suffix only, both. (4) Suffixes: `/P`, `/M`, `/MM`, `/AM`, `/QRP`. (5) Rate: about 1 in 4 callsigns gets a portable form when the row is `On`. | User decisions. They do not reopen any decision of sections 2 to 27. |
+| D-T162 | Portable prefix. It comes from the prefix list of 23.2 (no second table). The allowed rule of D-T79 applies: every character of the prefix is in the character set. The prefix is written as in the list, with no extra area digit (the user example `DL/UT2UBM`). A prefix with its own area digit keeps it (`KH6/UT2UBM`). The portable prefix is never the list entry of the home callsign (Q-T9, D-T179). | One table of 300 B already holds the real prefixes. A second table costs flash for no new training value. |
+| D-T163 | Length. A home callsign has 3 to 6 characters (D-T82). A portable prefix adds 2 to 4 (1 to 3 characters and `/`). A portable suffix adds 2 to 4. So a portable callsign has 5 to 14 characters. The longest: `KH6/KL7ABC/QRP`. `CALLSIGN_PORTABLE_LENGTH_MAX` = 14. The brief of 2026-11-16 named 15 with a 4-character prefix. The list has no prefix above 3 characters (D-T81), so the limit is 14. | `CALLSIGN_PREFIX_SIZE` (3) + 1 + `CALLSIGN_LENGTH_MAX` (6) + 1 + 3. |
+| D-T164 | RNG order (28.3) is binding. Tests can predict each item from a seed. The portable pick is `rng_fair_below(4)` with result 0, so the rate is exactly 1 in 4. Every pick uses `rng_fair_below()` (D-T132). The form pick is a pick of 4 for the shares 1:2:1 (prefix only, suffix only, both; Q-T7). The suffix pick gives each allowed suffix the same chance (Q-T8). | The fair pick gives exact shares, as for all other item picks. |
+| D-T165 | Allowed suffix. A suffix is allowed when each of its letters is in the character set, as for prefixes (D-T79). The list order is `P`, `M`, `MM`, `AM`, `QRP`. With `/` in the set (Koch index 23, so a count of 24 or more), `P` (6), `M` (1) and `A` (5) are in the set too, so the first four suffixes are always allowed. `QRP` needs `Q` (Koch index 24, a count of 25 or more). With `Chars` `Learned`, a count of 24 is the level index 33 (shown L34). There, `QRP` never comes. From index 34 (L35) and with `Full`, all five are allowed. | Every character of an item stays in the character set (D-T76, D-T86): the RX keyboard can enter every item. |
+| D-T166 | `Off` is byte for byte. With `Portable` `Off`, the engine calls the unchanged `callsign_make()`. No new RNG step, no new branch in the generator path. Items, RNG states, player inputs, keyer inputs and the session pixels equal the build at commit `c070856`. The default is `Off`: the C start-up value 0 of each new value byte gives `Off`. Configuration screen pixels change (the new row), by design. | User decision (2). A zero default needs no init code, and a power-on gives the 0.2.0 behavior. |
+| D-T167 | Item length limit. A new `TRAINING_ITEM_LEN_MAX` (14) in `modes/training.h` sizes `training_item` and `training_answer` (`TRAINING_TEXT_SIZE` = `TRAINING_ITEM_LEN_MAX` + 1). `PLAYER_TEXT_MAX` becomes 14. `KOCH_WORD_LEN_MAX` stays 8: it stays the maximum of `Max Word Length`, the Koch item length, the Vary Speed `Length` and the clamp of `training_make_random_word()`. `TRAINING_VARY_LENGTH_MASK` (4 bits) does not change. | Koch content and its settings do not change. Only the buffers that carry any item grow. |
+| D-T168 | Engine interface. `training_set_free(char_count)` takes the flag `TRAINING_FREE_PORTABLE` (0x80) in bit 7 of `char_count`. With the flag, each callsign item is `callsign_portable_make(count, item)`; without it, `callsign_make(count, item)` as before. `count` is `char_count` without the flag. `training_alphabet_count()` and the Random words of Vary Speed use `count`. `training_prepare()` clears the flag with the free state. `receiving_start_free()` and `sending_start_free()` keep their signatures and pass the byte as it is. | Bit 7 is free: a free count is at most `KOCH_WORD_ALPHABET_MAX` (40). No new parameter bytes, no change of the two mode entries, and the free state stays one call. The shape bits of D-T120 stay free for Vary Speed. |
+| D-T169 | Generator split. `callsign.c` has a user flash limit of 1024 B (23.3) and has 916 B at the baseline. The portable forms need about 150 B. So they go to a new module `callsign/callsign_portable.c`. `callsign.c` gets one new function, `callsign_make_other_prefix()`: a prefix pick with the home entry left out (D-T179). `callsign_make()` keeps its results and its RNG order. The user gave no answer to Q-T10, so the limit and the split stay by default (D-T182). | Keeps the user limit. The new module calls the public functions of `callsign.h`, so the prefix list stays private to `callsign.c`. |
+| D-T170 | `/` not in the set (Learned below L34). User answer Q-T6: option B. The rule depends only on `Portable` (ruling D-T180, `ui-ux.md` UX-109). `Off`: the check is `callsign_is_possible(count)` and the message is the "no digit" message, as today (D-T77). `On`: the check is `callsign_portable_is_possible(count)` and the message is `No slash learned yet` / `Use Full or reach L34`, also at L1 to L24. The digit message never shows with `On`. `callsign_portable_is_possible()` includes `callsign_is_possible()`, so one check per value is enough, and the screen and the generator cannot disagree. | User decision (Q-T6). With `On`, "reach L25" is false: L25 to L33 still block. |
+| D-T171 | Item line pitch (user decision (1)). Slot k (0-based) of an item of n characters, n >= 2: x = 64 - (p(n) (n - 1) + 8) / 2 + p(n) k. p(n) = 16 for n = 2 to 8, so x = 68 - 8n + 16k, as today. For n = 9 to 14: p = 14, 13, 11, 10, 9, 9 (28.5, `ui-ux.md` 5.23.1, ruling D-T181). Integer division. An item of 1 character keeps x = 64 - 4m. The block and the bar (7 px wide) stay under each slot at its x. Font, cell top y 24, the marks, the clear range and every other row do not change. | The largest p with p (n - 1) + 8 <= 125, so the cells use x 2 to 126 (user decision (1)). The text is centered. The formula gives the old x for p = 16, so n <= 8 is bit-identical. |
+| D-T172 | Configuration rows. Callsigns: row 3 `Portable`. Vary Speed: row 6 `Portable`. With Content Type `Random`, row 6 shows `-` and is not a focus place (as UX-94). With `Callsigns`, rows 4 and 5 show `-`, and the focus places are `Mode`, `Chars`, `Content Type`, `Portable`, `Start`. Each program has its own value byte (FT-13 pattern). A `Portable` step clears the message flag. An `enter` on the end screen and a leave keep the value. Values `Off`, `On` in this order (fw 3). The pixels, the focus orders and the dirty pages are those of `ui-ux.md` 5.23.2, 5.23.3 and 5.23.5 (UX-107, UX-108, UX-111). | Row 3 of Callsigns and row 6 of Vary Speed are blank today, so no row moves. Rows 4 and 5 stay free for the message (UX-87, UX-97). |
+| D-T173 | No change in `receiving.c` logic, `sending.c`, the keyboard, the keyer, the status row, the code row, the speed band and the header. RX: the keyboard holds `/` when the set holds it (D-T86). TX: a portable callsign is one word (D-T87). Only one compile-time check goes to `receiving.c`: `TRAINING_ITEM_LEN_MAX <= PLAYER_TEXT_MAX`. | The engine and the screen helpers carry the length. The mode code reads `training_item_length()`. |
+| D-T174 | ISR. No ISR file changes. `player_codes[PLAYER_TEXT_MAX]` grows by 6 B in xdata. `player_service.h` indexes it with the 8-bit `player_index`, so its code does not change. `check_asm.sh` R6 and R7 pass unchanged. | `llm.md` ISR rules. |
+| D-T175 | Memory. No new internal RAM: DSEG, OSEG, ISEG and bit bytes do not grow (budget 28.7). | User rule (AGENTS.md, `llm.md`). |
+| D-T176 | Version. This plan does not change `firmware/VERSION`. After the work, the coordinator asks the user (AGENTS.md). Proposal: stay at 0.2.0, which is not released and is open for Free Training (as D-T160). The 0.2.0 release notes then add the feature. | User picks version numbers. |
+| D-T177 | Test seams: as D-T98. The session seam and the menu seam, plus direct calls of `callsign_make()`, `callsign_make_other_prefix()` and `callsign_portable_make()` with the real RNG. | Existing tests already call `callsign_make()` directly. |
+| D-T178 | User answers at gate G4 (2026-11-16). Q-T6: option B, the start is blocked with a message. Q-T7: prefix only, suffix only and both at 1:2:1. Q-T8: equal shares for the five suffixes. Q-T9: exclude, the portable prefix never matches the home prefix. Q-T10: no answer (D-T182). | User decisions. |
+| D-T179 | Exclusion of Q-T9. The excluded prefix is the list entry that the home callsign of the same item used (23.3 step 1). `callsign.c` keeps that entry index in one xdata byte. The portable prefix is the k-th allowed entry other than it: n = the allowed count - 1, k = `rng_fair_below(n)`. So the home callsign comes first in the RNG order (28.3). Two entries that give the same text stay two entries (D-T104 (4)): `HB0/HB0ABC` can come when the home callsign is `HB` with the area digit `0`. With `Full` this is below 1 in 10 000 items. Accepted. | The entry is the only exact form of "the home prefix" that the generator has. A text compare costs flash for an effect of below 0.01 %. |
+| D-T180 | Ruling on `ui-ux.md` Q-19 (gate G5): accepted. The message rule of UX-109 replaces the "digit message first" clause of the proposed D-T170. F39 covers the counts 0 to 23. | The message names the level that removes the block. With `On`, that level is L34 for every set with no `/`. The flag stays one bit; the text follows from the `Portable` value at the draw (C-26). |
+| D-T181 | Ruling on `ui-ux.md` Q-20 (gate G5): accepted. The bound is p (n - 1) + 8 <= 125, the table of UX-106. At n = 10 and 14, x0 = 2 and the last cell ends at x 126. Glyph ink is in cell columns 0-6 (only `T` and `*` use column 7, `ui-ux.md` 3.3.1), so ink ends at x 125, and x 126 only for a last `T`. x 0, 1 and 127 stay off. The smallest pitch is 9, so two marks have at least 2 blank px. The 28.5 claim of a 1 px gap at p = 8 is withdrawn. | User decision (1) gives x 2 to 126 inclusive. A 1 px gap between two 2 px bars can vanish on the glass (R-T33). The formula of D-T171 does not change. |
+| D-T182 | Q-T10 default (not a user decision). The user did not answer. The user limit of 1024 B on `callsign.c` stays, and the split of D-T169 stays. | The limit is a user rule (23.3). Only the user can raise it. |
+| D-T183 | D14 accepted (gate G5). `architector` read `ui-ux.md` 5.23 and 9.13: UX-106 to UX-111, V-266 to V-281, D-69 to D-71, C-23 to C-28. (1) The vectors and the dirty pages of 9.13 are binding for T25 and Q16. (2) With `Off`, the session frames stay bit-identical. The session start from the Callsigns screen also dirties page 3 (row 3 held the row), and the Vary Speed TX session start also dirties page 6 (5.23.5). These are configuration-screen effects, accepted in AC-T93 and AC-T101. (3) The changed vectors V-217, V-218, V-219, V-222, V-224, V-229, V-235, V-238, V-239, V-245, V-251, V-262 and the macros `CFGV`, `VCFGV`, `NODIGIT`, `VNODIGIT`, `MODE TX`, `CHARS FULL`, `VTYPE CS`, `VTYPE RANDOM` follow 9.13. (4) On Vary Speed with `Callsigns`, the focus step `Content Type` - `Start` is gone: `Portable` is between them. (5) The message texts may share `MEM_CODE` parts; the pixels of the full texts are binding (C-26). Every value fits D-T161 to D-T182. | No interface of 28.4 changes, except the rename of D-T179. |
+
+### 28.2 Scope
+
+In scope: the portable forms in the Callsigns program and in Vary Speed with Content Type `Callsigns`; the
+`Portable` rows; the item limit of 14 in the engine and the player; the item line pitch for 9 to 14 characters;
+the `/` rule (D-T170); `ui-ux.md`; host tests; the user manual, the quick guide, the 0.2.0 release notes and
+`GLOSSARY.md`.
+
+Out of scope: Koch sessions and Koch content; `Max Word Length` and its range; `Length` 3 to 8 of Vary Speed; the
+prefix list content (gate G1); the EEPROM and the settings layout; the ISR files; `firmware/drivers/`; the LCD driver
+(`lcd.c`, `lcd_spi.c`, `lcd_fb.c`); `firmware/VERSION`.
+
+### 28.3 Generator: `callsign_portable_make()`
+
+Definitions of 23.3 apply ("in the set", "allowed", "the k-th allowed item"). `count` has no flag bit. Steps, with
+the RNG order binding:
+
+1. Portable pick: k = `rng_fair_below(4)`. If k is not 0, write the home callsign with `callsign_make(count, text)`
+   and return its length. No other RNG step.
+2. Form pick: f = `rng_fair_below(4)`. 0 = prefix only, 1 and 2 = suffix only, 3 = both. So the shares are 1:2:1
+   (Q-T7).
+3. Home callsign: `callsign_make(count, ...)` (23.3 steps 1 to 6). `callsign.c` keeps its prefix entry (D-T179).
+4. If f is 0 or 3: `callsign_make_other_prefix(count, ...)` gives the portable prefix: n = (the count of allowed
+   prefixes) minus 1, k = `rng_fair_below(n)`, the k-th allowed prefix with the home entry left out.
+5. If f is 1, 2 or 3: n = the count of allowed suffixes (D-T165). k = `rng_fair_below(n)`, the k-th allowed suffix.
+   Each allowed suffix has the same chance (Q-T8).
+6. The text is: the portable prefix and `/` (forms 0 and 3), the home callsign, `/` and the suffix (forms 1, 2 and
+   3), then the NUL. Return the length, 3 to 14 (3 to 6 when step 1 gives a home callsign).
+
+The order of the picks is binding; the order of the writes is free. One layout: write the home callsign at
+`text + CALLSIGN_PREFIX_SIZE + 1` and the suffix after it; write the prefix at `text[0]` (its NUL is at most at
+`text[3]`); then write `/` after the prefix and move the home callsign and the suffix left to follow it. Every step
+stays inside the 15 bytes of `CALLSIGN_PORTABLE_LENGTH_MAX` + 1.
+
+Example of one draw sequence: k = 0, f = 3, home callsign `UT2UBM` (entry `UT`), prefix `DL`, suffix `P`:
+`DL/UT2UBM/P`.
+
+`callsign_portable_is_possible(char_count)`: `callsign_is_possible(char_count)` is true and `/` is in the set (the
+capped count is above `koch_index_of('/')`, which is 23). With the prefix list, false for counts 0 to 23, true for
+24 to 255.
+
+Precondition and bounds. Call `callsign_portable_make()` only when `callsign_portable_is_possible(count)` is true.
+A call against it must still write at most `CALLSIGN_PORTABLE_LENGTH_MAX` + 1 bytes and a NUL-terminated text
+(compare Q-C4 of section 23). A call of `callsign_make_other_prefix()` with no other allowed entry writes only the
+NUL, inside `CALLSIGN_PREFIX_SIZE` + 1 bytes. An allowed count of 0 (prefix or suffix) writes no part and no `/` for
+it.
+
+### 28.4 Interface and changes per file
+
+```c
+/* inc/callsign/callsign.h: additions */
+/**
+ * Writes one allowed prefix of the first @p char_count Koch characters, other than the prefix entry of the last
+ * callsign_make() call, then a NUL, to @p text (at least CALLSIGN_PREFIX_SIZE + 1 bytes). Each such prefix has the
+ * same chance (section 28.3 step 4, D-T179). Returns its length, 1..CALLSIGN_PREFIX_SIZE. Call it after a
+ * callsign_make() with the same @p char_count, only when callsign_portable_is_possible(@p char_count) is true.
+ */
+uint8_t callsign_make_other_prefix(uint8_t char_count, char MEM_XDATA* MEM_XDATA text);
+
+/* inc/callsign/callsign_portable.h: new */
+#define CALLSIGN_PORTABLE_SUFFIX_MAX 3U /* "QRP" */
+#define CALLSIGN_PORTABLE_LENGTH_MAX \
+  (CALLSIGN_PREFIX_SIZE + 1U + CALLSIGN_LENGTH_MAX + 1U + CALLSIGN_PORTABLE_SUFFIX_MAX) /* 14, D-T163 */
+/** True when callsign_is_possible(@p char_count) is true and the set holds '/' (D-T170). Uses no RNG. */
+bool callsign_portable_is_possible(uint8_t char_count);
+/**
+ * Writes one callsign, a portable callsign in 1 of 4 calls, then a NUL, to @p text (at least
+ * CALLSIGN_PORTABLE_LENGTH_MAX + 1 bytes). Returns its length, CALLSIGN_LENGTH_MIN..CALLSIGN_PORTABLE_LENGTH_MAX.
+ * RNG order of section 28.3. Call it only when callsign_portable_is_possible(@p char_count) is true.
+ */
+uint8_t callsign_portable_make(uint8_t char_count, char MEM_XDATA* MEM_XDATA text);
+
+/* inc/modes/training.h: changes */
+#define TRAINING_ITEM_LEN_MAX 14U /* the longest item: a portable callsign (D-T167) */
+#define TRAINING_TEXT_SIZE (TRAINING_ITEM_LEN_MAX + 1U)
+#define TRAINING_FREE_PORTABLE 0x80U /* flag of training_set_free(): portable callsigns (D-T168) */
+/* training_set_free(): bits 0-6 the character count, bit 7 TRAINING_FREE_PORTABLE. */
+/* training_item_text(): NUL-terminated, 1..TRAINING_ITEM_LEN_MAX characters. */
+/* training_alphabet_count(): the count without the flag. */
+
+/* inc/cw/player.h: change */
+#define PLAYER_TEXT_MAX 14U /* equal to TRAINING_ITEM_LEN_MAX */
+```
+
+Names, comments and file headers follow the conventions of the files (SPDX lines on the new files). The constant
+and function names above are binding. Static helpers and work variables are free.
+
+| File | Change |
+| --- | --- |
+| `inc/callsign/callsign.h`, `src/callsign/callsign.c` | `callsign_make_other_prefix()` and the xdata byte of the home entry (D-T179). The scans may share static code. The output and RNG order of `callsign_make()` do not change (AC-T60 (4) stays the proof). The `_Static_assert` "a callsign must fit the item buffer and the player" moves to `training.c` in its new form. |
+| `inc/callsign/callsign_portable.h`, `src/callsign/callsign_portable.c` (new) | 28.3. The suffix list as a `MEM_CODE` table. Calls only `callsign.h`, `koch_index_of()`, `koch_char()` if needed, and `rng_fair_below()`. |
+| `inc/modes/training.h`, `src/modes/training.c` | D-T167, D-T168. The GAP to ITEM step: the flag selects `callsign_portable_make()` or `callsign_make()`. Static asserts: `CALLSIGN_PORTABLE_LENGTH_MAX <= TRAINING_ITEM_LEN_MAX`, `KOCH_WORD_LEN_MAX <= TRAINING_ITEM_LEN_MAX`, `TRAINING_FREE_PORTABLE > KOCH_WORD_ALPHABET_MAX`. |
+| `inc/cw/player.h` | `PLAYER_TEXT_MAX` 14. `player.c` does not change. |
+| `src/modes/receiving.c` | One `_Static_assert(TRAINING_ITEM_LEN_MAX <= PLAYER_TEXT_MAX, ...)`. No other change. |
+| `src/modes/training_screen.c` | `screen_slot_x()` per D-T171 and 28.5. |
+| `src/modes/free_training.c` | D-T172: the `Portable` rows, the value bytes, the focus places, the flag in the start count, and the message rule of D-T170. |
+| `CMakeLists.txt` (firmware), `Tests/CMakeLists.txt` | The new source file and the new tests. |
+| `firmware/build.sh`, `check_asm.sh`, the ISR files, `firmware/drivers/` | No change. |
+
+### 28.5 Item line pitch (contract numbers, `ui-ux.md` 5.23.1, D-T181)
+
+| n | p | x of slot 0 | x of the last slot | Ink and marks | Blank px between two marks |
+| ---: | ---: | ---: | ---: | --- | ---: |
+| 2 to 8 | 16 | 68 - 8n | 52 + 8n | as today | 9 |
+| 9 | 14 | 4 | 116 | x 4-122 (123 with a last `T`) | 7 |
+| 10 | 13 | 2 | 119 | x 2-125 (126 with a last `T`) | 6 |
+| 11 | 11 | 5 | 115 | x 5-121 (122 with a last `T`) | 4 |
+| 12 | 10 | 5 | 115 | x 5-121 (122 with a last `T`) | 3 |
+| 13 | 9 | 6 | 114 | x 6-120 (121 with a last `T`) | 2 |
+| 14 | 9 | 2 | 119 | x 2-125 (126 with a last `T`) | 2 |
+
+The x of every slot is x0 + p k. The block covers x to x + 6, y 26 to 39; the bar x to x + 6, y 38 to 39. x 0, 1
+and 127 stay off. Receiving draws the answer with the item length, so the answer slots stay on the item slots. A table
+of p, or of p and x0, per n is allowed. No library helper may link. The x lists of `ui-ux.md` 5.23.1 are binding.
+
+### 28.6 Configuration screens (contract for `free_training.c`, pixels in `ui-ux.md` 5.23)
+
+| Program | Rows | Focus places |
+| --- | --- | --- |
+| Callsigns | 1 `Mode`, 2 `Chars`, 3 `Portable`, 4-5 message, 7 `Start` | `Mode`, `Chars`, `Portable`, `Start` |
+| Vary Speed, `Random` | 1-5 as today, 6 `Portable` `-` | `Mode`, `Chars`, `Content Type`, `Length`, `Vary Length`, `Start` |
+| Vary Speed, `Callsigns` | 1-3, 4-5 `-` or the message, 6 `Portable` | `Mode`, `Chars`, `Content Type`, `Portable`, `Start` |
+
+Start action (FT-4, FT-17 extended, UX-109). Callsign content only; `Random` never blocks:
+
+| `Portable` | Check | False: no session, rows 4 and 5 show |
+| --- | --- | --- |
+| `Off` | `callsign_is_possible(count)` | `No digit learned yet` / `Use Full or reach L25` (as today) |
+| `On` | `callsign_portable_is_possible(count)` | `No slash learned yet` / `Use Full or reach L34` |
+
+With `On` and a session start, the count passed to the mode entry is `ft_char_count() | TRAINING_FREE_PORTABLE`.
+Random content never gets the flag. A `Mode`, `Chars`, `Content Type` or `Portable` step clears the message flag.
+The flag stays one bit; the draw takes the text from the `Portable` value of the program (C-26).
+
+### 28.7 Memory budget
+
+Baseline, measured by `architector` on 2026-11-16 with `firmware/build.sh` at commit `c070856`: flash 33 407 of
+61 440 B, xdata 1859 of 3072 B, `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.` Per file (CSEG
++ CONST, XSEG): `callsign.c` 616 + 300 B, 6 B; `training.c` 1730 B, 53 B; `training_screen.c` 2732 + 218 B, 55 B,
+OSEG 1 B; `free_training.c` 1792 + 220 B, 12 B; `player.c` 268 B, 21 B, BSEG 2 bits.
+
+| Resource | Baseline | Target | Hard limit (above it, `architector` decides) |
+| --- | --- | --- | --- |
+| Flash, whole change | 33 407 B | at most +450 B (amended by D-T184: at most +820 B) | +600 B (amended by D-T184: +850 B) |
+| Flash, `callsign.c` | 916 B | at most +60 B (amended by D-T184: at most +108 B) | below 1024 B (user limit, 23.3, D-T182) |
+| Flash, `callsign_portable.c` | - | at most 180 B (suffix table included; amended by D-T184: at most 360 B) | 240 B (amended by D-T184: 380 B) |
+| Flash, `training_screen.c` | 2950 B | at most +70 B | +100 B |
+| Flash, `free_training.c` | 2012 B | at most +160 B (with the message of D-T170) | +220 B (amended by D-T184: +260 B) |
+| Flash, `training.c` | 1730 B | at most +30 B | +50 B |
+| xdata, whole change | 1859 B | at most +26 B: item +6, answer +6, player +6, two `Portable` bytes +2, the home entry in `callsign.c` +1, `callsign_portable.c` at most 5 B (the text parameter included) | +30 B |
+| DSEG, OSEG, ISEG, bit bytes | as at the baseline | +0 B | +0 B (user rule) |
+| Stack | 188 B free | deepest main-loop chain unchanged (43 B, 27.7). The chain from `training_poll()` through the generator at most +6 B over the chain through `callsign_make()` today. | margin at least 64 B |
+| Timer 0 ISR | unchanged | no change in the ISR files | - |
+
+Estimate: flash +350 to +450 B, xdata +24 to +26 B. The brief of 2026-11-16 estimated +28 B and +150 to +300 B. The
+difference: the split of D-T169 and the message of D-T170.
+
+Time. A portable prefix needs a second prefix scan, so a portable callsign with `Full` needs about twice the time of
+23.3 (below 10 ms at 24 MHz by estimate). It runs once per item in the GAP to ITEM step. DC-T20 measures it.
+
+Rules: `MEM_CODE` for each fixed text and table. No `printf`-style formatter. No new library helper. A value that
+lives across a call goes to xdata or to pushed registers, never to DSEG or OSEG. No code disables interrupts. No
+interrupt handler writes the LCD pins or the framebuffer.
+
+### 28.8 Acceptance criteria
+
+| ID | Criterion |
+| --- | --- |
+| AC-T93 | `Off` byte for byte (D-T166). For both programs, both modes, `Learned` at index 33 and 60 and `Full`, and at least 50 seeds each: the 20 items, the RNG state after each item, the `player_start()` and `keyer_start()` inputs and the LCD frames of a session with `Portable` `Off` equal a reference of commit `c070856` (the 23.3 model and the existing session goldens, V-281). The dirty pages of each session step equal the baseline, except the session start: page 3 from the Callsigns screen, page 6 at the Vary Speed TX start (D-T183 (2)). Every existing session test passes unchanged except for that start step. |
+| AC-T94 | Generator order (28.3). For at least 1000 seeds per count 24, 25, 33 and 40, `callsign_portable_make()` equals an independent model of 28.3 and 23.3 in the test, character for character, and leaves the same RNG state. |
+| AC-T95 | Shares. Over at least 40 000 calls with `Full`: portable share 25 % (binomial 4-sigma bound); form shares 1/4 prefix only, 1/2 suffix only, 1/4 both; suffix shares 1/5 each; the portable prefix is never the home entry, and its shares are equal over the other 99 entries (the D-T104 (1) group method). With count 24: `QRP` never; four suffixes 1/4 each. |
+| AC-T96 | Content. Each item matches `[P/]H[/S]`: P an allowed prefix as in 23.2, H a home callsign of 23.3, S an allowed suffix. Every character is in the set. Length 3 to 14; 14 is reached (`KH6/KL7ABC/QRP` form). No item has the same list entry for its portable prefix and its home callsign. A call against the precondition (counts 0 to 23 with the flag path) writes at most 15 bytes and a NUL (ASan, exact-size buffer). |
+| AC-T97 | Engine (D-T167, D-T168). `training_set_free(c | TRAINING_FREE_PORTABLE)`: `training_alphabet_count()` gives c, `keyboard_reset()` gets c, `training_is_free()` true. `training_prepare()` clears the flag. A Random shape with the flag set still gives Random words of the count c. Items of 14 characters: the RX check (whole answer) and the TX check (each character, the word-space error, the skip) work at every position. `player_start()` accepts 14 characters and rejects 15. |
+| AC-T98 | Item line (D-T171, D-T181, 28.5). V-266 to V-269. For n = 1 to 14, the glyph x of every slot equals `ui-ux.md` 5.23.1; n = 1 to 8 bit-identical to 5.11.2. RX: the block and the bars under the free slots, the answer slots on the item slots. TX: the bar under the next character and under the failed character. x 0, 1 and 127 off in y 24 to 39. At n = 14, two neighbor bars have 2 blank px. |
+| AC-T99 | Configuration screens (D-T172, 28.6). V-270 to V-279 of `ui-ux.md` 9.13: rows, values, `-`, focus places, steps, markers, the default `Off` at the first opening, the value kept over a session, the end screen `enter`, a leave and a new entry, the separate value per program, the message rule of D-T170 and the dirty pages of 5.23.5. |
+| AC-T100 | V-280. Vary Speed with `Callsigns` and `Portable` `On`: items as AC-T94 at their item speeds; the speed band and the header as in section 26 for items of 9 to 14 characters. `Random` with a stored `Portable` `On`: no flag, Random words as before. |
+| AC-T101 | Regression and gates. `firmware/test.sh` passes in full. `firmware/build.sh` passes with no `check_asm.sh` violation. Memory inside 28.7 with the report of 28.9.2. `pre-commit run --files <changed files>` passes. An existing test changes only for these reasons: (a) Callsigns configuration frames (row 3), (b) Vary Speed configuration frames (row 6), (c) the focus order of the Callsigns screen and of Vary Speed with `Callsigns`, (d) a bound that encodes 8 as the item or player maximum, (e) the dirty pages of the session start of D-T183 (2), (f) a free count of 128 to 255 passed to `training_set_free()`, where bit 7 is now `TRAINING_FREE_PORTABLE` (D-T188). The changed vectors and macros of `ui-ux.md` 9.13 (D-T183 (3)) name the expected forms. Each changed test is listed with its reason. |
+| AC-T102 | Protected files. Production changes only in the files of 28.4. No change in `koch`, `progress`, `settings`, `eeprom`, `stats`, `menu`, `keyboard`, `keyer`, `player.c`, `player_service.h`, `player_shared.h`, `sending.c`, the ISR files, `firmware/drivers/`, `firmware/VERSION`, `Tests/fakes/` (except a size that follows `PLAYER_TEXT_MAX` by its macro). T25 does not change `test_qa_*` files or `Tests/qa/` (D-T43 (4)). |
+
+### 28.9 Tasks and order
+
+Order: D14 and gate G4 (both done). G5 (done, D-T178 to D-T183). Then T25. Then Q16. Then the final review by
+`architector`. Then W15.
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| D14 | `ui-ux-embedded-designer` | `ui-ux.md` 5.23 and 9.13: U-60 to U-65 below. Done, accepted (D-T183). | - |
+| G4 | user, through the coordinator | Answers Q-T6 to Q-T9. Done (D-T178). | - |
+| G5 | `architector` | Review of D14 and the G4 answers; rulings on Q-19 and Q-20; updates of this section. Done. | D14, G4 |
+| T25 | `c-embedded-developer` | 28.3 to 28.7 and `ui-ux.md` 5.23. Developer tests of 28.9.1. The report of 28.9.2. | G5 |
+| Q16 | `qa-embedded` | AC-T93 to AC-T102 with independent models (the generator of 28.3 and 23.3, the pitch formula of D-T171 with the table of D-T181, the frames of `ui-ux.md` 9.13). The cases of 28.9.3. QA updates the `test_qa_*` files of the AC-T101 reasons. Verdict `approved`, `changes_requested` or `blocked`. | T25 |
+| W15 | `technical-writer` | `docs/user_manual.md`, `docs/quick_guide.md`, the 0.2.0 release notes (after the version answer, D-T176), `GLOSSARY.md` (home callsign, portable prefix, portable suffix, portable callsign; the `Callsign` entry). | final review `approved` |
+
+UX items for D14 (closed by `ui-ux.md` 5.23, D-T183):
+
+| ID | Item | Source |
+| --- | --- | --- |
+| U-60 | Item line for 9 to 14 characters: confirm or change the pitch table of 28.5 (readability of the Spleen 8 x 16 font at p = 8 and 9, the tail of `Q` next to the bar, `/` next to a letter). Update 5.11.2. V-vectors: RX Item with the block and the bars, the RX answer state, TX Item with the bar, a TX `Wrong` result, for n = 9, 11 and 14. A change of the formula of D-T171 goes to `architector` first. | D-T161 (1), D-T171 |
+| U-61 | Callsigns row 3: label (proposed `Portable`), value texts and order (start-up value 0 must be `Off`), fit rule of 5.3, marker column, browse and edit frames, focus places, dirty pages. | D-T172 |
+| U-62 | Vary Speed row 6: the same row; `-` with `Random`; the frames for a `Content Type` step (rows 4, 5, 6 change), the focus places for both content types, and the message in rows 4 and 5 with row 6 shown. | D-T172 |
+| U-63 | After G4: the screen of the `/` rule (Q-T6). For option B: the message text (two rows of 25 cells), its place, its priority after the "no digit" message, the way out text (`Full` or the shown level L34), the V-vectors. | D-T170 |
+| U-64 | Session screens with portable items: confirm that the header, the status row, the RX keyboard (with `/`), the TX code rows, the speed band and the free end screen need no change. Record it. | D-T173 |
+| U-65 | Device checks: readability of 9 to 14 characters at 30 to 60 cm, contrast 32, backlight 8 and 0; a `/` item in RX and TX. | DC-T19 |
+
+#### 28.9.1 Scope of T25
+
+| Area | Files | Content |
+| --- | --- | --- |
+| Generator | `callsign.h/.c`, `callsign_portable.h/.c` | 28.3, 28.4. |
+| Engine and player | `training.h/.c`, `player.h`, `receiving.c` (assert only) | D-T167, D-T168. |
+| Screen | `training_screen.c` | D-T171, 28.5. |
+| Configuration | `free_training.c` | D-T170, D-T172, 28.6, `ui-ux.md` 5.23.2 to 5.23.5. |
+| Developer tests | a new `test_callsign_portable.c`; `test_training_free.c`, `test_menu_free_training.c`, `test_menu_vary_speed.c` and the screen tests as needed | AC-T94 (one exact model run), AC-T96, AC-T97, AC-T98 for n = 9, 10 and 14 (V-266, V-267), AC-T99 for V-270 to V-279, AC-T93 for one seed per program and mode. The developer test updates of the changed vectors of 9.13. |
+
+Exit rule. T25 hands over with `build.sh`, `check_asm.sh` and `pre-commit` passing. In `test.sh`, only `test_qa_*`
+tests of the AC-T101 reasons may fail. T25 lists them. Q16 updates them and ends with `test.sh` passing in full. If
+T25 must change a file of AC-T102 or an interface of 28.4, it stops and reports to `architector`.
+
+#### 28.9.2 T25 report
+
+The 28.7 table before and after; CSEG, CONST and XSEG per file of 28.4 from the `.sym` files, DSEG, OSEG, ISEG and
+BSEG as at the baseline; the `.mem` stack line; the "Libraries Linked" list of the `.map` file (no new helper); the
+deepest main-loop chain by name and the chain through the generator, with the summed-push bound of D-T104 (2);
+`check_asm.sh`, `pre-commit`, `test.sh`; the new tests per AC item; the changed or failing existing tests with the
+AC-T101 reason.
+
+#### 28.9.3 Q16 cases
+
+Fault cases:
+
+| ID | Case |
+| --- | --- |
+| F38 | Count 24 (`Learned` at index 33): `QRP` never; `Q` never in an item. |
+| F39 | Counts 0 to 23 with `Portable` `On`: no session, the slash message (never the digit message), nothing in the EEPROM (D-T170, V-275, V-277, V-278). |
+| F45 | Counts 0 to 17 with `Portable` `Off`: the digit message as before; counts 18 to 23 with `Off`: a session of home callsigns (V-276). |
+| F46 | A blocked start with `On`, then a `Portable` step to `Off`: the message goes; a new start with a count of 0 to 17 shows the digit message, not the slash text (C-26). |
+| F40 | Out-of-contract calls of `callsign_portable_make()` and `callsign_make_other_prefix()` (counts 0 to 23, and no `callsign_make()` before): in bounds, NUL-terminated. |
+| F41 | 14-character items end to end: `player_start()` true, the RX answer of 14 picks, TX keying of 14 characters with a word space after character 13, the skip at the last position, the item line pixels. |
+| F42 | `Portable` `On` stored, then Content Type `Random`: Random sessions with no flag. Back to `Callsigns`: the value is still `On`. |
+| F43 | The value survives a session, the end screen `enter`, a long `menu/back`, a leave and a new entry; the other program keeps its own value. |
+| F44 | `training_prepare()` after a portable session (a Koch session next): no flag, Koch items as before. |
+
+Mutation cases:
+
+| ID | Mutant |
+| --- | --- |
+| M60 | The portable pick is 1 in 2, or uses `rng_below()`. |
+| M61 | The flag-clear path makes one more RNG step (breaks AC-T93). |
+| M62 | The suffix allowed check is dropped (`QRP` at count 24). |
+| M63 | The portable prefix ignores the allowed rule. |
+| M64 | The form pick is a pick of 3 (1:1:1), or has no "both" form. |
+| M65 | The pitch table is shifted by one n. |
+| M66 | n <= 8 uses a rounded form that moves one slot by 1 px. |
+| M67 | `training_alphabet_count()` keeps the flag (the keyboard gets 0x80 + c). |
+| M68 | `PLAYER_TEXT_MAX` stays 8 (RX plays nothing for long items). |
+| M69 | One `Portable` value for both programs. |
+| M70 | A `Portable` step keeps the message flag. |
+| M71 | No exclusion: the portable prefix can be the home entry. |
+| M72 | The exclusion leaves out the wrong entry (for example the entry after the home entry), or picks from n in place of n - 1. |
+| M73 | With `On`, the digit message shows below L25 (the proposed D-T170 order). |
+| M74 | The suffix count of D-T185 is always 5, or tests a letter other than `Q`. |
+| M75 | `callsign_is_possible()` keeps the home entry of a call with another count, so a later count with one allowed prefix gives false (D-T186). |
+
+### 28.10 Device checks and risks
+
+| ID | Check |
+| --- | --- |
+| DC-T19 | Readability of items of 9 to 14 characters, RX and TX, with the marks (U-65). On demand of the user. |
+| DC-T20 | Optional. The time of the GAP to ITEM step with `Full` and a portable form (logic analyzer on a spare pin or the tick): below 10 ms, no audible delay before the RX playback. |
+| DC-T21 | A Vary Speed TX session with `Callsigns` and `Portable` `On` at 40 WPM: `/` keyed and checked right, no lost element. |
+
+| Risk | Mitigation |
+| --- | --- |
+| R-T33: at p = 9 the characters come close and slots are harder to count. | D-T181: p never below 9, so two marks have at least 2 blank px; D-69 and DC-T19 check it on the glass. |
+| R-T34: many configuration frame tests change. | AC-T101 limits the reasons; QA keeps goldens for the session frames, which do not change. |
+| R-T35: a portable item with a character out of the set. | D-T165, D-T170, AC-T96, F38, M62, M63. |
+| R-T36: the flag bit collides with a count. | `_Static_assert(TRAINING_FREE_PORTABLE > KOCH_WORD_ALPHABET_MAX)`, M67. |
+| R-T37: `callsign.c` has 1019 of 1024 B (user limit). | A later change of `callsign.c` goes to the user first (28.13). |
+
+### 28.11 User questions (gate G4, answered 2026-11-16)
+
+Answers: Q-T6 B, Q-T7 1:2:1, Q-T8 equal, Q-T9 exclude (D-T178). Q-T10: no answer, the default of D-T182 holds.
+
+| ID | Question | Options | Proposal |
+| --- | --- | --- | --- |
+| Q-T6 | `Chars` `Learned` below L34 has no `/` (and below L35 no `Q` for `/QRP`). What happens with `Portable` `On`? | A: sessions start, but every item is a plain callsign (the row has no effect there), no message. B: no session; a message as "No digit learned yet" (for example "No / learned yet" / "Use Full or reach L34"). C: the row shows `-` and cannot be changed while the set has no `/`. D: portable items use `/` anyway (rejected: the RX keyboard has no `/` key below L34, so RX cannot be answered). | B (D-T170): the same pattern as the digit rule. |
+| Q-T7 | Shares of the three forms (prefix, suffix, both). | Equal 1/3 each; or more suffix forms (for example 1:2:1). | Equal. |
+| Q-T8 | Shares of the five suffixes. | Equal 1/5 each; or more `/P` and `/M` (for example 3:3:1:1:1). | Equal. |
+| Q-T9 | May the portable prefix equal the home prefix (for example `UT/UT2UBM`, about 1 in 100 prefix forms with `Full`)? | Allowed; or excluded (a changed RNG order of 28.3, about +30 B flash). | Allowed. |
+| Q-T10 | Not blocking. `callsign.c` has a user flash limit of 1024 B. The plan keeps it with a second module (D-T169). | Keep the limit and the split; or raise the limit (for example to 1200 B) and keep all generator code in `callsign.c` (about 20 B flash and 3 B xdata less). | Keep the limit. |
+
+Not a question, for the record: the default is `Off` (D-T166), the value lives in RAM only (user decision (2)),
+and the portable prefix has no extra area digit (D-T162, from the user example).
+
+### 28.12 Rulings on T25 (2026-11-16)
+
+T25 report by `c-embedded-developer`, checked again by `architector` on the working tree: `firmware/build.sh` gives
+flash 34 331 B (+924), xdata 1886 B (+27), `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.` DSEG,
+OSEG, ISEG and BSEG as at the baseline. Per file (CSEG + CONST, XSEG), from the `.sym` files:
+
+| File | Baseline | T25 | Change | 28.7 target / hard limit |
+| --- | --- | --- | --- | --- |
+| `callsign.c` | 916 B, 6 B | 1019 B, 9 B | +103 B, +3 B | +60 B / below 1024 B |
+| `callsign_portable.c` | - | 473 B (448 + 25), 4 B | +473 B | 180 B / 240 B |
+| `free_training.c` | 2012 B, 12 B | 2265 B, 14 B | +253 B | +160 B / +220 B |
+| `training.c` | 1730 B, 53 B | 1768 B, 65 B | +38 B | +30 B / +50 B |
+| `training_screen.c` | 2950 B, 55 B | 3007 B, 55 B | +57 B | +70 B / +100 B |
+
+Functions of `callsign_portable.c` (from the `.rst` listing): `portable_join()` 128 B, `callsign_portable_make()`
+about 158 B, `portable_scan_suffixes()` 95 B, `portable_pick_suffix()` 39 B, `callsign_portable_is_possible()` 28 B,
+the suffix table 25 B.
+
+| ID | Ruling | Reason |
+| --- | --- | --- |
+| D-T184 | Flash. The 28.7 targets were estimates made before G4. G4 and G5 added the exclusion of Q-T9 (D-T179), the pick of 4 of Q-T7 and the message by the `Portable` value (D-T180). The image has 27 109 B of flash free. (1) Accepted as they are: `callsign.c` +103 B (it stays below the user limit of 1024 B), `free_training.c` +253 B (`ft_field()`, `ft_portable()` and the message follow from D-T172 and D-T180; two more full rows of 26 B would cost the same), `training.c` +38 B, `training_screen.c` +57 B. (2) Changes requested for `callsign_portable.c`, task T25b: reduction R1 (D-T185) is required, R2 is to try. (3) The 28.7 limits are amended: whole change target +820 B and hard limit +850 B; `callsign_portable.c` target 360 B and hard limit 380 B; `free_training.c` hard limit +260 B; `callsign.c` target +108 B, user limit unchanged. No behavior that the user decided changes, so the user is not asked. | The image is far below the device limit, and each accepted part comes from a user decision. `callsign_portable.c` is 2.6 times its target, and R1 removes code with no change of behavior. |
+| D-T185 | Reduction R1 (required). Replace the generic suffix scan (`portable_scan_suffixes()`, `portable_pick_suffix()`, 134 B) by the facts of D-T165: under the precondition of 28.3, the allowed suffixes are the first four rows, and the fifth (`/QRP`) only when `koch_index_of('Q') < count`. So n = 4 or 5, k = `rng_fair_below(n)`, the suffix is row k. Within the contract, the items and the RNG order do not change. Out of the contract (no `/` in the set), the output must stay in bounds; it may hold letters out of the set. A developer test proves the fact for every count 0 to 255: if `callsign_portable_is_possible(count)`, then `P`, `M`, `A` and `R` are in the set. Expected saving: about 100 B. Reduction R2 (to try): `portable_join()` uses the lengths that `callsign_make()` and `callsign_make_other_prefix()` return in place of the NUL scans, and appends the suffix before the one move of the text. Keep R2 only if it is smaller, has no new internal RAM, and costs at most +1 B xdata. | D-T165 states the facts, so R1 adds no new rule. The developer test guards the Koch order: a change of `koch_order[]` that breaks the fact fails the test. |
+| D-T186 | Accepted: the prefix scan leaves out `callsign_home`, and `callsign_make()` sets it to `CALLSIGN_SCAN_ALL` first. So `callsign_is_possible()` counts without the home entry of the last call. The result is the same: the digit check comes first, and a set with a digit has at least 36 allowed prefixes (23.2). The developer test of all counts proves it. Q16 proves it also after a `callsign_make()` with another count (M75). `callsign.c` has 5 B left below the user limit, so no reset is added. | A reset costs about 5 B for no change of any result. |
+| D-T187 | Accepted: (1) the suffix rows hold the `/` (one copy loop writes both). (2) `training_prepare()` stores 0 in the free count, so a Koch session never holds the flag (this is the clear of D-T168). (3) The Random word path calls `training_alphabet_count()` (the count without the flag, D-T168). | Each matches 28.3 and 28.4 and has no visible effect. |
+| D-T188 | New reason (f) of AC-T101: a test that passes a free count of 128 to 255 to `training_set_free()`. Bit 7 is the flag of D-T168, so such a count now means a portable session. The test keeps its intent (a count above 40 acts as 40) with 127, the largest count with no flag. Accepted for `test_training_free.c` (255 to 127) and for `test_qa_training_free.c` in Q16. `callsign_make()` itself has no flag: counts up to 255 still act as 40 there. | The flag is the contract of D-T168. |
+| D-T189 | xdata. Accepted: +27 B (hard limit +30 B). `callsign.c` has 9 B: 6 B, the home entry (+1 B) and the 2 B text parameter of `callsign_make_other_prefix()`, which 28.7 did not count (a plan error). The stack: `.mem` unchanged at 188 B free; the deepest main-loop chain 42 B; the generator chain 10 B to 14 B (+4 B, limit +6 B). | Inside the limits. |
+| D-T190 | Developer test gaps, moved to Q16: V-267 with `T` in the last slot at n = 14 (the generator cannot give it: a 14-character item always ends in a suffix, so the session seam sets the item), the answer state of V-268, the "pause too long" step of V-269, and V-273 as a whole. Accepted for T25: 28.9.1 does not ask for them. | 9.13 allows the session seam for an item of a given form. |
+| D-T191 | The 9 failing `test_qa_*` files go to Q16 with the AC-T101 reasons. `architector` ran `test_qa_menu_free_training`: its timeout comes from the old focus order (reason (c)). The old key sequences end in a session, and the test then waits for frames that do not come. Q16 confirms this for each failing file and must not take a failure for a reason outside (a) to (f). `git status` shows no `test_qa_*` and no `Tests/qa/` change by T25 (D-T43 (4)). | QA owns the QA files. A timeout can hide a hang, so each one needs a cause. |
+
+Tasks after T25:
+
+| Task | Owner | Content | Depends on |
+| --- | --- | --- | --- |
+| T25b | `c-embedded-developer` | R1 (required) and R2 (to try) of D-T185 in `callsign_portable.c` only. The developer test of D-T185. A report: the per-file table of 28.12 before and after, the `.mem` stack line, the generator chain, `build.sh`, `check_asm.sh`, `pre-commit`, `test.sh` (the same 9 `test_qa_*` failures at most). Stop and report if `callsign_portable.c` stays above 380 B, or the whole change stays above +850 B. | rulings D-T184 to D-T191 |
+| Q16 | `qa-embedded` | Starts now. The scope of 28.9 (AC-T93 to AC-T102, V-266 to V-281, F38 to F46, M60 to M75) and the updates of the 9 failing `test_qa_*` files with the AC-T101 reasons (a) to (f). The gaps of D-T190. The proofs of D-T186 (M75) and of the facts of D-T185 with an independent suffix model (the generic allowed rule, not the n = 4 or 5 rule). The cause of every timeout (D-T191). The QA verdict runs on the tree after T25b, with `test.sh` passing in full. | T25; the verdict also T25b |
+| final review | `architector` | After the Q16 verdict. | T25b, Q16 |
+
+### 28.13 Final review (2026-11-16)
+
+Verdict: `approved`.
+
+Evidence that `architector` checked again on the working tree (T25, T25b, Q16):
+
+| Check | Result |
+| --- | --- |
+| `firmware/build.sh` | Passes, with the `check_asm.sh` post-build step. Flash 34 216 B (+809; target +820, hard limit +850, D-T184). xdata 1887 B (+28; hard limit +30). `Stack starts at: 0x44 (sp set to 0x43) with 188 bytes available.`, as at the baseline. |
+| `.sym` per file (CSEG + CONST, XSEG) | `callsign.c` 1019 B, 9 B (below the user limit of 1024 B). `callsign_portable.c` 358 B (333 + 25), 5 B (target 360 B). `free_training.c` 2265 B (+253, hard limit +260). `training.c` 1768 B (+38). `training_screen.c` 3007 B (+57). DSEG, OSEG, ISEG and BSEG as at the baseline (OSEG 1 B in `training_screen.c` only). |
+| Stack | A summed-push estimate over the generated `.asm`: the chain from `training_poll()` through `callsign_portable_make()` is 14 B; the main-loop bound stays below the 42 B of the T25 report. Margin above 188 - (42 + 16) = 130 B. |
+| `firmware/test.sh` | 122 of 122 host tests pass. `check_asm.sh` self-test: 168 of 168. |
+| `pre-commit run --files` | `reuse lint-file` and `clang-format` pass on the 33 changed or new C, header and CMake files. |
+| Protected files (AC-T102) | No change in `firmware/drivers/`, `firmware/VERSION`, `src/cw/`, `src/koch/`, `src/sidetone/`, `sending.c`, `Tests/fakes/` or `Tests/qa/` except the new QA model `qa_portable_model.h`. Production changes only in the files of 28.4. |
+
+Code review against 28.3 to 28.6:
+
+- `callsign_portable_make()` follows the RNG order of 28.3: the portable pick of 4, the form pick of 4 (0 prefix,
+  1 and 2 suffix, 3 both), the home callsign, the other prefix (D-T179), the suffix pick of 4 or 5 (D-T185 R1). The
+  join uses the returned prefix length (R2, +1 B xdata, allowed). The writes stay inside 15 bytes: the home callsign
+  ends at most at `text[10]`, the joined text at most at `text[14]`.
+- With the flag clear, `training_poll()` calls `callsign_make(training_free_count, ...)` as before, and
+  `callsign_make()` keeps its output and RNG order (AC-T93; the QA golden at `c070856` is byte-identical over 600
+  `Off` sessions).
+- `screen_slot_x()` keeps the old formula for n <= 8 and gives the table of D-T181 for n = 9 to 14 with 8-bit
+  arithmetic and no library helper.
+- `free_training.c`: the `Portable` rows, the field remap, the focus places, the message by the `Portable` value
+  (C-26) and the flag in the start count match 28.6 and `ui-ux.md` 5.23.
+
+QA findings, all accepted with no action:
+
+| Severity | Finding | Outcome |
+| --- | --- | --- |
+| Low | Out of the contract, with counts below 18, `callsign_make()` can return a length above `strlen()`. | Behavior of section 23, out of the contract; the writes stay in bounds (Q-C4). No action. |
+| Low | `callsign_home` starts at 0, so before the first `callsign_make()`, `callsign_is_possible()` leaves out `UR`. | No result changes (D-T186, the exhaustive QA check). |
+| Info | The 16-bit RNG fails a 4-sigma bound over 80 000 calls from one seed with no mixing. | `util/rng.c` is out of scope. The share tests of AC-T95 use several seeds, as on the device, where button times mix the state. No action. |
+| Info | The literal M75 is an equivalent mutant with the real prefix list; the variant M75a is killed. | Accepted, as D-T104 (3). |
+
+Open, not blocking:
+
+- DC-T19, DC-T20 and DC-T21, and the LCD transfer time at the narrow pitch, are unverified until the user tests on
+  the device. The item line writes the same pages 3 and 4 as before, so the transfer size does not change.
+- `callsign.c` has 5 B left below the user limit of 1024 B (R-T37: a later change of `callsign.c` goes to the user
+  first).
+- `firmware/VERSION` stays 0.2.0 until the user decides (D-T176).
+- W15 can start. Its brief is 28.9, with the additions below.
+
+W15 additions to 28.9:
+
+- The user manual and the quick guide: the `Portable` row on the Callsigns screen (row 3) and on the Vary Speed
+  screen (row 6, `-` with `Random`); default `Off`, kept until a power-off; with `On`, about 1 in 4 callsigns get a
+  form, prefix only, suffix only and both at 1:2:1, the five suffixes equally often, the portable prefix never the
+  prefix of the home callsign; `/QRP` only from L35 with `Learned`; the message `No slash learned yet` /
+  `Use Full or reach L34` and its three ways out (`Full`, L34, `Portable` `Off`); items of 9 to 14 characters use a
+  narrower spacing; with `Off`, sessions are as before.
+- `GLOSSARY.md`: home callsign, portable prefix, portable suffix, portable callsign, portable form; the `Callsign`
+  entry names the portable forms.
+- The release notes wait for the version answer of the user (D-T176). With 0.2.0, the feature goes into the existing
+  0.2.0 text.
+- Describe the behavior only. Make no claim about device tests.

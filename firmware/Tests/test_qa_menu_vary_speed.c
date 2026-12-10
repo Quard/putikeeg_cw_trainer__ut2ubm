@@ -29,14 +29,17 @@
 #define RX_WPM 32U /* the default RX Speed */
 #define TX_WPM 20U /* the default TX Speed */
 #define F_START 7U
-#define OPEN_PAGES ((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(4) | PAGE(5) | PAGE(7)))
+/* ui-ux.md 5.23.3: row 6 holds the Portable row, '-' with Random. 0 is Off, 1 is On (C-25). */
+#define ROW_PORTABLE 6U
+/* V-235 of ui-ux.md 9.13: row 6 holds the Portable row on every opening. */
+#define OPEN_PAGES ((uint8_t)(PAGE(0) | PAGE(1) | PAGE(2) | PAGE(3) | PAGE(4) | PAGE(5) | PAGE(6) | PAGE(7)))
 #define LONG_HOLD_MS ((uint16_t)(BUTTONS_DEBOUNCE_MS + BUTTONS_LONG_PRESS_MS + 50U))
 
 /* ---------- Screen model ---------- */
 
 typedef struct {
-  uint8_t values[6]; /* by row: Mode, Chars, Content Type, Length (3..8), Vary Length (0 On, 1 Off) */
-  uint8_t focus;     /* a row 1..5, or F_START */
+  uint8_t values[7]; /* by row: Mode, Chars, Content Type, Length (3..8), Vary Length (0 On, 1 Off), Portable */
+  uint8_t focus;     /* a row 1..6, or F_START */
   bool is_edit;
   bool has_message;
   uint16_t levels[2]; /* RX at RX Speed, TX at TX Speed */
@@ -44,9 +47,9 @@ typedef struct {
 
 static screen_t model_screen;
 
-static const char* const row_labels[6] = {"", "Mode", "Chars", "Content Type", "Length", "Vary Length"};
-/* The marker field of each row: fw, and 8 for Content Type (UX-95, C-10). */
-static const int marker_fields[6] = {0, 2, 14, 8, 1, 3};
+static const char* const row_labels[7] = {"", "Mode", "Chars", "Content Type", "Length", "Vary Length", "Portable"};
+/* The marker field of each row: fw, and 8 for Content Type (UX-95, C-10). Portable has fw 3 (C-28). */
+static const int marker_fields[7] = {0, 2, 14, 8, 1, 3, 3};
 
 static bool is_callsign_content(const screen_t* screen) { return screen->values[QVN_ROW_TYPE] != 0U; }
 
@@ -120,9 +123,19 @@ static bool is_callsign_possible(uint8_t count) {
   return false;
 }
 
+/* D-T170, 28.6: with Portable On, the set also needs '/'. */
+static bool is_start_possible(const screen_t* screen, uint8_t count) {
+  if (screen->values[ROW_PORTABLE] == 0U) {
+    return is_callsign_possible(count);
+  }
+  return is_callsign_possible(count) && qvm_in_set('/', count);
+}
+
 static void value_text(const screen_t* screen, uint8_t row, char* text, size_t size) {
   const uint8_t value = screen->values[row];
-  if ((row >= QVN_ROW_LENGTH) && is_callsign_content(screen)) {
+  if (row == ROW_PORTABLE) {
+    (void)snprintf(text, size, "%s", !is_callsign_content(screen) ? "-" : ((value == 0U) ? "Off" : "On"));
+  } else if ((row >= QVN_ROW_LENGTH) && is_callsign_content(screen)) {
     (void)snprintf(text, size, "-");
   } else if (row == QVN_ROW_MODE) {
     (void)snprintf(text, size, "%s", (value == 0U) ? "RX" : "TX");
@@ -157,14 +170,14 @@ static void expect_edit_row(int r, const char* label, const char* value, int fie
   frame_fill(band_x, 8 * r, FRAME_WIDTH - band_x, 1, false);
 }
 
-/* VCFGV, DASH, VNODIGIT, CTEDIT, STARTBTN and STARTTXT of 9.10. */
+/* VCFGP, DASH, VNODIGIT, VNOSLASH, CTEDIT, STARTBTN and STARTTXT of 9.10 and 9.13. */
 static void expect_screen(const screen_t* screen) {
   uint8_t row;
   frame_clear();
   frame_title("Vary Speed");
-  for (row = QVN_ROW_MODE; row <= QVN_ROW_VARY; ++row) {
+  for (row = QVN_ROW_MODE; row <= ROW_PORTABLE; ++row) {
     char text[20];
-    if (screen->has_message && (row >= QVN_ROW_LENGTH)) {
+    if (screen->has_message && ((row == QVN_ROW_LENGTH) || (row == QVN_ROW_VARY))) {
       continue;
     }
     value_text(screen, row, text, sizeof(text));
@@ -175,9 +188,12 @@ static void expect_screen(const screen_t* screen) {
       frame_list_row(row, row_labels[row], text, false, screen->focus == row);
     }
   }
-  if (screen->has_message) {
+  if (screen->has_message && (screen->values[ROW_PORTABLE] == 0U)) {
     frame_text5(FRAME_CELL_X(2), 32, "No digit learned yet", false);
     frame_text5(FRAME_CELL_X(2), 40, "Use Full or reach L25", false);
+  } else if (screen->has_message) {
+    frame_text5(FRAME_CELL_X(2), 32, "No slash learned yet", false);
+    frame_text5(FRAME_CELL_X(2), 40, "Use Full or reach L34", false);
   }
   if (screen->focus == F_START) {
     frame_fill(47, 57, 35, 7, true);
@@ -221,14 +237,18 @@ static bool list_frame_is(uint8_t cursor) {
 
 /* ---------- Model transitions ---------- */
 
+/* UX-93, UX-108: Length and Vary Length with Random, Portable with Callsigns. */
 static bool is_focus_place(const screen_t* screen, uint8_t place) {
   if (place == F_START) {
     return true;
   }
+  if (place == ROW_PORTABLE) {
+    return is_callsign_content(screen);
+  }
   return (place <= QVN_ROW_TYPE) || !is_callsign_content(screen);
 }
 
-/* UX-93: a press wraps, a repeat stops at Mode or Start; the rows of a '-' are skipped. */
+/* UX-93, UX-108: a press wraps, a repeat stops at Mode or Start; the rows of a '-' are skipped. */
 static void model_focus(screen_t* screen, bool is_next, bool is_repeat) {
   uint8_t place = screen->focus;
   do {
@@ -239,7 +259,7 @@ static void model_focus(screen_t* screen, bool is_next, bool is_repeat) {
         }
         place = QVN_ROW_MODE;
       } else {
-        place = (place == QVN_ROW_VARY) ? F_START : (uint8_t)(place + 1U);
+        place = (place == ROW_PORTABLE) ? F_START : (uint8_t)(place + 1U);
       }
     } else if (place == QVN_ROW_MODE) {
       if (is_repeat) {
@@ -247,7 +267,7 @@ static void model_focus(screen_t* screen, bool is_next, bool is_repeat) {
       }
       place = F_START;
     } else {
-      place = (place == F_START) ? QVN_ROW_VARY : (uint8_t)(place - 1U);
+      place = (place == F_START) ? ROW_PORTABLE : (uint8_t)(place - 1U);
     }
   } while (!is_focus_place(screen, place));
   screen->focus = place;
@@ -307,10 +327,10 @@ static bool step_checked(button_event_t event, const char* what) {
   is_ok = TEST_ASSERT(dirty_matches_change()) && is_ok;
   is_ok = TEST_ASSERT(is_whole_draw_equal()) && is_ok;
   if (!is_ok) {
-    fprintf(stderr, "after %s (event 0x%02X): focus %u edit %d message %d values %u %u %u %u %u\n", what,
+    fprintf(stderr, "after %s (event 0x%02X): focus %u edit %d message %d values %u %u %u %u %u %u\n", what,
             (unsigned)event, model_screen.focus, (int)model_screen.is_edit, (int)model_screen.has_message,
             model_screen.values[1], model_screen.values[2], model_screen.values[3], model_screen.values[4],
-            model_screen.values[5]);
+            model_screen.values[5], model_screen.values[6]);
   }
   return is_ok;
 }
@@ -386,7 +406,8 @@ static void fresh_first_entry(void) {
   TEST_ASSERT(list_frame_is(1U));
   qvn_step(BUTTON_EVENT_PREV);
   qvn_step(BUTTON_EVENT_ENTER);
-  TEST_ASSERT(menu_row_is(1, "Mode", "RX", false) && menu_row_is(2, "Chars", "Learned L1", false) && body_off(3, 6));
+  TEST_ASSERT(menu_row_is(1, "Mode", "RX", false) && menu_row_is(2, "Chars", "Learned L1", false) &&
+              menu_row_is(3, "Portable", "Off", false) && body_off(4, 6));
   qvn_step(BUTTON_EVENT_MENU);
   TEST_ASSERT(list_frame_is(0U));
 }
@@ -1172,6 +1193,8 @@ static void test_random_walk(void) {
   unsigned blocked = 0U;
   unsigned leaves = 0U;
   unsigned mode_steps = 0U;
+  unsigned portable_starts = 0U;
+  unsigned slash_blocks = 0U;
 
   for (walk = 0U; walk < 60U; ++walk) {
     unsigned step;
@@ -1211,13 +1234,15 @@ static void test_random_walk(void) {
       }
       if (!model_screen.is_edit && (code == BUTTON_EVENT_ENTER) && (model_screen.focus == F_START)) {
         const uint8_t count = char_count(&model_screen);
-        if (is_callsign_content(&model_screen) && !is_callsign_possible(count)) {
+        if (is_callsign_content(&model_screen) && !is_start_possible(&model_screen, count)) {
           ++blocked;
+          slash_blocks += (model_screen.values[ROW_PORTABLE] != 0U) ? 1U : 0U;
           model_screen.has_message = true;
           TEST_ASSERT(step_checked(event, "blocked start"));
           continue;
         }
         ++starts;
+        portable_starts += (is_callsign_content(&model_screen) && (model_screen.values[ROW_PORTABLE] != 0U)) ? 1U : 0U;
         qvn_step(event);
         TEST_ASSERT_EQUAL(TRAINING_PHASE_GAP, training_phase());
         TEST_ASSERT(training_is_vary_speed());
@@ -1251,7 +1276,10 @@ static void test_random_walk(void) {
       }
     }
   }
-  printf("screen walk: %u starts, %u blocked, %u leaves, %u Mode steps\n", starts, blocked, leaves, mode_steps);
+  printf("screen walk: %u starts, %u blocked, %u leaves, %u Mode steps, %u Portable On starts, %u slash blocks\n",
+         starts, blocked, leaves, mode_steps, portable_starts, slash_blocks);
+  TEST_ASSERT(portable_starts >= 5U);
+  TEST_ASSERT(slash_blocks >= 5U);
   TEST_ASSERT(starts >= 20U);
   TEST_ASSERT(blocked >= 10U);
   TEST_ASSERT(leaves >= 50U);

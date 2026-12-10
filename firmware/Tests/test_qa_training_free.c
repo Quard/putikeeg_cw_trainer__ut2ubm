@@ -43,6 +43,9 @@
 #define CMD_PROGRAM 2U
 #define CMD_ERASE 3U
 #define WRONG_CHAR '?' /* in no callsign */
+/* The largest free count without the flag TRAINING_FREE_PORTABLE in bit 7 (D-T168, D-T188). */
+#define LARGEST_FREE_COUNT 127U
+_Static_assert(LARGEST_FREE_COUNT == (TRAINING_FREE_PORTABLE - 1U), "the largest count below the flag");
 
 /* ---------- Reference model, typed from training_spec.md 23.2 and 23.3 ---------- */
 
@@ -495,12 +498,13 @@ static void test_each_count(void) {
       }
     }
   }
-  for (count = FULL + 1U; count <= 255U; count = (count < KOCH_CHAR_COUNT + 1U) ? count + 1U : 255U) {
+  for (count = FULL + 1U; count <= LARGEST_FREE_COUNT;
+       count = (count < KOCH_CHAR_COUNT + 1U) ? count + 1U : LARGEST_FREE_COUNT) {
     memset(&stats, 0, sizeof(stats));
     run_and_compare(0x3333U, (uint8_t)count, 200U, &stats);
     TEST_ASSERT_EQUAL(0U, stats.mismatches);
     TEST_ASSERT_EQUAL(0U, stats.shape_errors);
-    if (count == 255U) {
+    if (count == LARGEST_FREE_COUNT) {
       break;
     }
   }

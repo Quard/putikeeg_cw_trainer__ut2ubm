@@ -32,5 +32,12 @@ bool callsign_is_possible(uint8_t char_count);
  * order of section 23.3. Call it only when callsign_is_possible(@p char_count) is true.
  */
 uint8_t callsign_make(uint8_t char_count, char MEM_XDATA* MEM_XDATA text);
+/**
+ * Writes one allowed prefix of the first @p char_count Koch characters, other than the prefix entry of the last
+ * callsign_make() call, then a NUL, to @p text (at least CALLSIGN_PREFIX_SIZE + 1 bytes). Each such prefix has the
+ * same chance (section 28.3 step 4, D-T179). Returns its length, 1..CALLSIGN_PREFIX_SIZE. Call it after a
+ * callsign_make() with the same @p char_count, only when callsign_portable_is_possible(@p char_count) is true.
+ */
+uint8_t callsign_make_other_prefix(uint8_t char_count, char MEM_XDATA* MEM_XDATA text);
 
 #endif /* CALLSIGN_CALLSIGN_H */

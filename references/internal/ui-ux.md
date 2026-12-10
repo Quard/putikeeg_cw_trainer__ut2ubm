@@ -38,6 +38,8 @@ Status of the content:
     Its configuration screen has the rows `Mode`, `Chars`, `Content Type`, `Length` and `Vary Length`.
   - The speed band of Vary Speed sessions (section 5.22.9, UX-101 to UX-105): the speed pair of the item under the
     item, in inverted video.
+  - Portable callsigns in Free Training (section 5.23, UX-106 to UX-111): the `Portable` row of the Callsigns and
+    the Vary Speed screens, the "no slash learned" message, and the item line for items of 9 to 14 characters.
 - Out of scope in this version: statistics other than the training levels, any sound other than the two previews,
   the keyer sidetone (Free Input and Sending) and the CW playback in Receiving. A level above the earned level
   cannot be selected (section 5.16).
@@ -73,6 +75,7 @@ Status of the content:
 | User feedback on the device for `TX Char Marker` (2026-11-04) | Verbatim: "At least for me not really clear when I can start my retry of wrong sending, moving the char indicator to the first char was totally clear for me. I suggest to always show the indicator for the first char." User decision: with `Off`, Sending shows the bar under the first character of a word item while the user has keyed no character of the attempt (Item, nothing accepted yet). This covers the start of every word item and every retry after a wrong result. After the first correct character, the bar goes off for the rest of the attempt. `On`, the result rules, character items and Receiving do not change (UX-82). |
 | User decisions of 2026-11-11 (grilling session, `training_spec.md` section 24, D-T105 to D-T125) | The Free Training program `Vary Speed`. Its place is under `Callsigns`. The decisions give the title, the rows, their values and defaults, and the `-` rows with Content Type `Callsigns`. They give the Length default and its reset at each Mode step. The "no digit learned" rule applies to Callsigns content only. The item speed is 5 WPM to the speed setting. The header shows `Vary Speed` and the item speed pair. The free end screen is that of Callsigns. `ui-ux-embedded-designer` chose the layout, the message place, the header columns and the `Content Type` pixels (UX-92 to UX-100). |
 | User decision of 2026-11-13 (`training_spec.md` section 27, D-T155 to D-T157) | The default `Length` of the Vary Speed screen at a character level. It comes from the last word level at or below the level: for index 3g or 3g + 1 with g >= 1, the word level 3g - 1. `Max Word Length` still clamps it, and it is never below 3. Index 0 and 1 give 3. Word levels and the final word phase do not change. So only the character levels with index 15 to 61 (L16 to L62) change. Each `Mode` step and the first opening after a power-on still set `Length` (D-T108, R-T27). Cause: a user report. At TX level L31, a `Mode` step from `RX` to `TX` changed `Length` from 6 to 3. No layout, text, control or redraw rule changes (U-59, section 5.22.2, V-243, V-265). |
+| User decisions of 2026-11-16 and the gate G4 answers of 2026-11-16 (`training_spec.md` section 28, D-T161 to D-T177) | Portable callsigns in Free Training: a portable prefix, a portable suffix or both, in about 1 in 4 callsigns. The forms come at 1:2:1 (Q-T7), and the five suffixes equally often (Q-T8). The portable prefix never equals the home prefix (Q-T9). A `Portable` row has the values `On` and `Off`, default `Off`, in RAM only. It is on the Callsigns screen, and on the Vary Speed screen for Content Type `Callsigns`. Items of 1 to 8 characters keep their pixels, longer items use a smaller pitch in x 2 to 126. With `On` and no `/` learned, the start is blocked with a message (Q-T6, option B). `ui-ux-embedded-designer` chose the pitch table, the row pixels, the message text and its rule (UX-106 to UX-111). |
 | `references/internal/training_spec.md` (owner `architector`) | Interface contract of the training modes: Koch tables, level model, item generation, player, progress record, session engine. This file gives the visible and audible behaviour. If the two differ, report it to `architector`. |
 | `firmware/inc/buttons/buttons.h` | Button events: press, repeat (`prev`, `next`), long (`menu/back`, `prev`, `next`, and `enter` in tap mode only, `training_spec.md` D-T28). There is no release event. In tap mode, the press event comes at the release. |
 | `firmware/inc/cw/keyer.h`, `firmware/inc/cw/morse.h` | Keyer events (DIT and DAH at the end of a mark, CHAR_GAP, WORD_GAP, OVERFLOW). Prosign codes and `morse_format()` texts. |
@@ -162,7 +165,8 @@ A glyph drawn with `gfx_draw_text()` at the cell top `y` uses these cell rows (`
   (rows 12-13) and `( ) / ,` (row 12).
 - Ink is in cell columns 0-6. Column 7 is blank, except for `*` and `T`.
 - A line of 16 cells fills the 128 px width with no margin. The training screens use at most 15 cells per line, so
-  the margin columns x 0, 1 and 127 stay off (section 5.11).
+  the margin columns x 0, 1 and 127 stay off (section 5.11). An item of 9 to 14 characters uses a pitch of 9 to
+  14 px (UX-106), never less than the font pitch 8.
 
 ## 4. Global display conventions
 
@@ -291,6 +295,8 @@ the value changes.
 | Vary Speed screen | `Content Type` | choice (UX-93, UX-95) | `Random`, `Callsigns` | 9 | `Random` (user) |
 | Vary Speed screen | `Length` | value (UX-93, UX-94) | `3` .. `8`, step 1. `-` with Content Type `Callsigns` | 1 | max(Koch word length of the length level, 3) of the Mode. At a character level, the length level is the last word level below it (user, `training_spec.md` D-T108, D-T155, section 5.22.2) |
 | Vary Speed screen | `Vary Length` | choice (UX-93, UX-94) | `On`, `Off`. `-` with Content Type `Callsigns` | 3 | `On` (user) |
+| Callsigns screen | `Portable` | choice (section 5.23.2, UX-107) | `Off`, `On` | 3 | `Off` (user, `training_spec.md` D-T166) |
+| Vary Speed screen | `Portable` | choice (section 5.23.3, UX-108). `-` with Content Type `Random` | `Off`, `On` | 3 | `Off` (user) |
 
 Order of the items in each list is the order in this table. Choice order (prev = towards the first entry, next =
 towards the last entry) is the order in the "Values shown" column.
@@ -303,7 +309,8 @@ list.
 
 The Vary Speed screen rows are rows of a mode screen, not a list (section 5.22.2). The Callsigns screen rows
 `Mode` and `Chars` are in section 5.21.2. Fit rule on the Vary Speed screen: `Mode` uses 4 of 18 allowed, `Chars` 5
-of 6, `Length` 6 of 19 and `Vary Length` 11 of 17. `Content Type` (12 characters, fw 9) does not pass: 11 are
+of 6, `Length` 6 of 19, `Vary Length` 11 of 17 and `Portable` 8 of 17. `Portable` uses 8 of 17 on the Callsigns
+screen too. `Content Type` (12 characters, fw 9) does not pass: 11 are
 allowed. This is the only exception in the device. UX-95 gives this row the marker place of fw 8, so the label
 keeps its blank column before `<` (12 of 12 allowed). The cost: in edit mode, `<` stands next to `Callsigns` with no
 blank column (section 5.22.3). The label is a user decision (`training_spec.md` D-T124, Q-T4).
@@ -899,6 +906,10 @@ Position of the text:
 | 6 | 20, 36, 52, 68, 84, 100 |
 | 7 | 12, 28, 44, 60, 76, 92, 108 |
 | 8 | 4, 20, 36, 52, 68, 84, 100, 116 |
+
+Word item of 9 to 14 characters (a portable callsign of Free Training only): slot `k` is at `x = x0 + p k`, with the
+pitch `p` and `x0` of section 5.23.1 (UX-106). `p` is 14, 13, 11, 10, 9 or 9 for n = 9 to 14. The block and the
+bar stay under each slot at its x. The items of 1 to 8 characters do not change.
 
 Marks (all on pixels, normal video):
 
@@ -2628,6 +2639,9 @@ applies.
 
 #### 5.21.2 Configuration screen (UX-84, UX-85, UX-86)
 
+Section 5.23.2 adds the `Portable` row in row 3 and a fourth focus place (UX-107). Where the two differ, section
+5.23.2 wins.
+
 The screen is the first state of the Callsigns mode screen. The engine phase is IDLE (FT-2). No session runs: no
 player, no keyer, no sound. Tap mode is off. The tip of the paddle socket is `enter` (FT-9).
 
@@ -2740,6 +2754,9 @@ Start action (UX-85):
   session. The press that starts a session gives no event at its release (FT-9).
 
 #### 5.21.3 "No digit learned" message (UX-87)
+
+With `Portable` `On`, the message of section 5.23.4 shows in place of this message (UX-109). With `Off`, this
+section holds with no change.
 
 A start with Learned and no digit in the learned characters shows two lines in rows 4 and 5. Mode TX, TX level L1:
 
@@ -2860,6 +2877,8 @@ press:
   and opens the screen before the session. `menu/back` means "leave" and opens the list that holds the program.
 
 #### 5.21.6 Redraw budget (UX-91)
+
+Section 5.23.5 replaces the rows of this table that the `Portable` row changes (UX-111).
 
 An opening of the configuration screen draws the whole screen. A step inside the screen draws only the parts that
 it changes. The frame after a step must be equal to a whole-screen draw of the new state. No screen code marks a page
@@ -2996,6 +3015,9 @@ A cursor move changes the pixels of rows 1 and 2 only. The list code (`menu_rend
 The vectors do not check its dirty pages, except for a press with no effect (no dirty page).
 
 #### 5.22.2 Configuration screen (UX-93, UX-94, UX-96)
+
+Section 5.23.3 adds the `Portable` row in row 6 and, with Content Type `Callsigns`, a focus place (UX-108). Where
+the two differ, section 5.23.3 wins.
 
 The screen is the first state of the Vary Speed mode screen. The engine phase is IDLE. No session runs: no player,
 no keyer, no sound. Tap mode is off. The tip of the paddle socket is `enter`.
@@ -3181,6 +3203,9 @@ Decision: the row uses the marker place and the band of fw 8. The value text kee
 
 #### 5.22.4 "No digit learned" message (UX-97)
 
+With `Portable` `On`, the message of section 5.23.4 shows in place of this message (UX-109). Row 6 then shows the
+`Portable` row under the message.
+
 The message can show only with Content Type `Callsigns`, because Random never blocks. With `Callsigns`, rows 4 and 5
 show only `-`. So the message uses rows 4 and 5, in place of the `Length` and `Vary Length` rows. The text, the rows
 and the columns are those of Callsigns (section 5.21.3). Mode TX, TX level L1, Content Type `Callsigns`:
@@ -3289,6 +3314,8 @@ The free end screen of Callsigns (section 5.21.5, UX-89) with the header of the 
 | Ring (P5.5) | Nothing. |
 
 #### 5.22.7 Redraw budget (UX-99)
+
+Section 5.23.5 replaces the rows of this table that the `Portable` row changes (UX-111).
 
 An opening draws the whole screen. A step draws only the parts that it changes. The frame after a step must be equal
 to a whole-screen draw of the new state. A page that a step changes stays dirty. A later write of the same step
@@ -3710,6 +3737,452 @@ Contract facts that this subsection assumes. Source: `training_spec.md` section 
   screen code. The END step and the leave to the Free Training list change the band page (section 5.22.9.5). D-T148
   allows it.
 
+### 5.23 Free Training: portable callsigns (decision UX-106 to UX-111)
+
+Purpose: the callsigns of Free Training can get a portable form. The forms are a portable prefix (`DL/UT2UBM`), a
+portable suffix (`UT2UBM/P`), or both (`DL/UT2UBM/P`). A `Portable` row turns the forms on and off. Source: the user
+decisions of 2026-11-16, the gate G4 answers of 2026-11-16 and `training_spec.md` section 28 (D-T161 to D-T177, owner
+`architector`). This section is task D14. It closes U-60 to U-65 of `training_spec.md` 28.9. The terms home
+callsign, portable prefix, portable suffix, portable callsign and portable form are those of `training_spec.md`
+section 28.
+
+The user decisions that this section takes as fixed:
+
+- Items of 1 to 8 characters keep the pixels of section 5.11.2. Longer items use a smaller pitch, so that the line
+  fits x 2 to 126 with the 8 x 16 font (D-T161 (1)).
+- A `Portable` row with the values `On` and `Off`, default `Off`. It is on the Callsigns screen, and on the Vary Speed
+  screen for Content Type `Callsigns`. The value stays in RAM until a power-off. With `Off`, the sessions do not
+  change (D-T161 (2), D-T166).
+- With `On`, about 1 in 4 callsigns get a portable form. The forms prefix only, suffix only and both come at 1:2:1
+  (Q-T7). The suffixes `/P`, `/M`, `/MM`, `/AM` and `/QRP` come equally often (Q-T8). The portable prefix never
+  equals the prefix of the home callsign (Q-T9). These are rules of the generator (`training_spec.md` 28.3). No
+  screen shows them.
+- With `Portable` `On`, `Chars` `Learned` and no `/` in the character set, the start is blocked with a message, as
+  in the "no digit learned" rule (Q-T6, option B).
+
+With `On`, an item has 3 to 14 characters (D-T163). Only a portable callsign has 9 or more characters.
+
+#### 5.23.1 Item line for 9 to 14 characters (UX-106, U-60)
+
+Rule. Slot k (0-based) of an item of n characters, n >= 2: x = x0 + p k, with x0 = 64 - (p (n - 1) + 8) / 2
+(integer division). This is the formula of D-T171.
+
+- n = 2 to 8: p = 16. So x = 68 - 8n + 16k, the x of section 5.11.2, bit for bit.
+- n = 9 to 14: p comes from the table below. p is the largest pitch with p (n - 1) + 8 <= 125.
+- n = 1 (a character item): x = 64 - 4m, as in section 5.11.2.
+
+| n | p | x0 | x of the last slot | Ink of glyphs and marks | Blank px between two marks (p - 7) |
+| ---: | ---: | ---: | ---: | --- | ---: |
+| 9 | 14 | 4 | 116 | x 4-122 (123 with a last `T`) | 7 |
+| 10 | 13 | 2 | 119 | x 2-125 (126 with a last `T`) | 6 |
+| 11 | 11 | 5 | 115 | x 5-121 (122 with a last `T`) | 4 |
+| 12 | 10 | 5 | 115 | x 5-121 (122 with a last `T`) | 3 |
+| 13 | 9 | 6 | 114 | x 6-120 (121 with a last `T`) | 2 |
+| 14 | 9 | 2 | 119 | x 2-125 (126 with a last `T`) | 2 |
+
+| n | x of the slots |
+| ---: | --- |
+| 9 | 4, 18, 32, 46, 60, 74, 88, 102, 116 |
+| 10 | 2, 15, 28, 41, 54, 67, 80, 93, 106, 119 |
+| 11 | 5, 16, 27, 38, 49, 60, 71, 82, 93, 104, 115 |
+| 12 | 5, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115 |
+| 13 | 6, 15, 24, 33, 42, 51, 60, 69, 78, 87, 96, 105, 114 |
+| 14 | 2, 11, 20, 29, 38, 47, 56, 65, 74, 83, 92, 101, 110, 119 |
+
+These do not change:
+
+- The font and the cell top y 24.
+- The block (x to x + 6, y 26-39) and the bar (x to x + 6, y 38-39). Each mark stays under its slot, at the slot x.
+- The clear of the item line (rows 3 and 4, x 0-127) and the pages 3 and 4.
+- Every other row.
+
+A glyph has ink in cell columns 0-6. Only `T` also has ink in column 7 (section 3.3.1).
+
+Receiving, item of 14 characters, after four picks (`KH6/`). The block is on slot 4, the bars are on slots 5 to 13.
+Pixels from the decoded font, illustrative until D-69:
+
+```text
+y 24 ................................................................................................................................
+y 25 ..................................##............................................................................................
+y 26 ..##...##..##...##...#####........##..#######...................................................................................
+y 27 ..##...##..##...##..##...##......##...#######...................................................................................
+y 28 ..##...##..##...##..##...........##...#######...................................................................................
+y 29 ..##..##...##...##..##..........##....#######...................................................................................
+y 30 ..#####....#######..######......##....#######...................................................................................
+y 31 ..##..##...##...##..##...##....##.....#######...................................................................................
+y 32 ..##...##..##...##..##...##....##.....#######...................................................................................
+y 33 ..##...##..##...##..##...##...##......#######...................................................................................
+y 34 ..##...##..##...##..##...##...##......#######...................................................................................
+y 35 ..##...##..##...##...#####...##.......#######...................................................................................
+y 36 .............................##.......#######...................................................................................
+y 37 ......................................#######...................................................................................
+y 38 ......................................#######..#######..#######..#######..#######..#######..#######..#######..#######..#######..
+y 39 ......................................#######..#######..#######..#######..#######..#######..#######..#######..#######..#######..
+```
+
+Why this table. It changed the first table of `training_spec.md` 28.5 at n = 10 (12 to 13) and n = 14 (8 to 9):
+
+- In Receiving, the marks are the only count of the slots. A bar is 7 px wide and 2 px high. At p = 8, two bars have
+  1 blank px between them. On the glass, a 1 px gap in a line of 2 px can disappear, and 13 bars then read as one
+  line (R-T33). The user cannot count the slots. At p = 9, two bars have 2 blank px.
+- D-T161 (1) gives the line x 2 to 126. This is also the text rule of the training screens: pixels x 0, 1 and 127 stay
+  off, and the key bars use x 2 to 126 (section 5.11). The first bound of 28.5 (p (n - 1) + 8 <= 124) kept x 126 blank.
+  The bound 125 uses x 126 too. Only n = 10 and n = 14 change. There x0 is 2 and the last cell ends at x 126. Glyph ink
+  and marks end at x 125. Only a `T` at the last slot has ink at x 126.
+- The formula of D-T171 does not change, and n = 1 to 8 does not change. The rule for p and the table change.
+  `architector` accepted this at gate G5 (Q-20, D-T181).
+- The ink center stays at x 63 to 64, as for items of 2 to 8 characters.
+
+Readability. These are facts of the decoded font (section 3.3.1). D-69 checks them on the glass:
+
+- Two glyphs have p - 7 blank px between them, and 1 px less after a `T`. The font pitch is 8 (1 px between two
+  glyphs). So the smallest pitch, 9, still puts more space between letters than plain text of this font has.
+- `/` uses cell columns 0-6 and rows 1-12. Its top end is in column 6, its bottom end in column 0. At p = 9, 2 blank px
+  separate it from the glyph before and the glyph after. It touches no letter. The top bar of `T` is in row 2 and the
+  bottom end of `/` in rows 11-12, so `T/` does not touch either.
+- The tail of `Q` (rows 12-13, y 36-37) is next to the bar (y 38-39) as today (D-26). The pitch does not move it.
+- The block of the next slot is 7 x 14 px. It has p - 7 blank px to the picked glyph before it: 2 px at p = 9.
+
+Rejected:
+
+- p = 8 at n = 14 (the first table of 28.5): 1 blank px between the marks.
+- The 5 x 8 font for long items: a callsign in small text is hard to read at 30-60 cm, and the item size jumps between
+  items.
+- Two item lines: they need more pages and move the rows of section 5.11.
+- p = 9 for every n from 9 to 14: the marks of items of 9 to 12 characters come closer for no gain.
+
+#### 5.23.2 Callsigns screen: the `Portable` row (UX-107, U-61)
+
+First entry after a power-on. The RX level is L12. The focus is on `Start`:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Callsigns                | title bar, inverted
+1  |Mode                 RX  |
+2  |Chars       Learned L12  |
+3  |Portable            Off  | 'Portable' in columns 0-7 (x 2-41), 'Off' in columns 20-22 (x 102-116)
+4  |                         | blank: message line 1 (section 5.23.4)
+5  |                         | blank: message line 2
+6  |                         | blank
+7  |          Start          | band x 47-81, y 57-63
+```
+
+The focus on `Portable`, value `On`:
+
+```
+    0         1         2
+    0123456789012345678901234
+3  |Portable             On  | selected: highlight x 0-127, y 25-31. 'On' in columns 21-22 (x 107-116)
+7  |          Start          | normal video, no band
+```
+
+Edit mode of `Portable` (fw 3: `<` in column 18, value in columns 20-22, `>` in column 24, band x 91-127, y 25-31,
+gap line y 24 off for x 91-127). The label stays in normal video:
+
+```
+    0         1         2
+    0123456789012345678901234
+3  |Portable            Off >|   Off, the first value: only '>'
+3  |Portable          <  On  |   On, the last value: only '<'
+```
+
+| Row | Pixels | Content | Rule |
+| --- | --- | --- | --- |
+| 0 | y 0-7 | `Callsigns` | No change (section 5.21.2). |
+| 1 | y 8-15 | `Mode` | No change. |
+| 2 | y 16-23 | `Chars` | No change. |
+| 3 | y 24-31 | `Portable` and `Off` or `On` | Choice row, fw 3. The value ends in column 22 (section 4.3). |
+| 4-5 | y 32-47 | A message, or blank | The "no digit learned" message (UX-87) or the "no slash learned" message (section 5.23.4). |
+| 6 | y 48-55 | Blank | No change. |
+| 7 | y 56-63 | `Start` | No change. |
+
+Value texts:
+
+| Row | Label | Values in order | fw | Default |
+| --- | --- | --- | --- | --- |
+| 3 | `Portable` | `Off`, `On` | 3 | `Off` (user, D-T166) |
+
+- `Off` comes first. The default is the first value, as for `RX Attempts`, `TX Attempts`, `TX Char Marker` and
+  `Vary Length` (UX-79). The value byte 0 at the C start-up gives the first value, so a power-on gives `Off` with no
+  init code (D-T166). The order is that of `Show CW Code` (`Off`, `On`).
+- Fit rule (section 5.3): `Portable` uses 8 of 17 allowed.
+- `Portable` is the word of the user decision (D-T161 (2)). It names what the row adds: the portable forms. The
+  row is under `Chars` because it changes the content, as `Chars` does. Row 3 was blank, so no row moves (D-T172).
+
+Focus:
+
+- Four places: `Mode`, `Chars`, `Portable`, `Start`. There is exactly one highlight band (UX-2).
+- On `Portable`, the band covers the whole row (x 0-127, y 25-31).
+- `next` moves the focus down: `Mode`, `Chars`, `Portable`, `Start`, then back to `Mode`. `prev` moves it up. A press
+  wraps. A repeat stops at `Mode` or `Start` and does not wrap (UX-13).
+- Each opening puts the focus on `Start`, with edit mode off and no message (UX-84).
+
+Value controls: the controls of UX-85. `enter` on `Portable` starts edit mode. `prev` gives `Off`, `next` gives `On`.
+A step stops at the first and the last value, with no wrap. The new value is in RAM at once. `enter` or `menu/back`
+ends edit mode and keeps the value. A `Portable` step clears the message (section 5.23.4).
+
+Life of the value (D-T172):
+
+- The Callsigns screen has its own value. The Vary Speed screen has another one (section 5.23.3).
+- The value stays over a session, the `enter` on the free end screen, a `menu/back`, a long `menu/back` and a new
+  entry. A power-off sets `Off` again (D-70).
+- The value changes nothing on the screen except row 3, and the message rule at the start action (section 5.23.4).
+
+Start action (UX-85, extended): the rule of section 5.23.4 decides between a session start and a message. With `On`
+and a session start, the items follow `training_spec.md` 28.3.
+
+#### 5.23.3 Vary Speed screen: the `Portable` row (UX-108, U-62)
+
+The row is row 6, under `Vary Length`. It has the label, the values, the field and the edit mode of the Callsigns
+row (section 5.23.2). The band of its edit mode is x 91-127, y 49-55, and the gap line y 48 is off for x 91-127.
+
+Content Type `Random` (the first entry after a power-on). The row shows `-` and is not a focus place:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Vary Speed               |
+1  |Mode                 RX  |
+2  |Chars        Learned L1  |
+3  |Content Type     Random  |
+4  |Length                3  |
+5  |Vary Length          On  |
+6  |Portable              -  | '-' in column 22: ink x 112-115, y 52. Normal video
+7  |          Start          | band x 47-81, y 57-63
+```
+
+Content Type `Callsigns`. Rows 4 and 5 show `-`. Row 6 shows the value and is a focus place. The focus is on
+`Portable`:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Vary Speed               |
+1  |Mode                 TX  |
+2  |Chars              Full  |
+3  |Content Type  Callsigns  |
+4  |Length                -  |
+5  |Vary Length           -  |
+6  |Portable             On  | selected: highlight x 0-127, y 49-55
+7  |          Start          | normal video, no band
+```
+
+| Row | Content Type `Random` | Content Type `Callsigns` |
+| --- | --- | --- |
+| 4 | `Length` and its value, a focus place | `Length` and `-` (UX-94) |
+| 5 | `Vary Length` and its value, a focus place | `Vary Length` and `-` (UX-94) |
+| 6 | `Portable` and `-`, not a focus place | `Portable` and `Off` or `On`, a focus place |
+
+- The `-` of row 6 follows UX-94: the label in normal video, `-` in column 22 (x 112-116, ink x 112-115 in y 52), no
+  band. The stored value does not change. A step back to `Callsigns` shows it again.
+- The row is under the rows that `Random` uses, because row 6 was the only blank row (D-T172). So no row moves. Each
+  content type uses its own rows, and the other rows show `-`.
+
+Focus places:
+
+| Content Type | Places, in the order of `next` |
+| --- | --- |
+| `Random` | `Mode`, `Chars`, `Content Type`, `Length`, `Vary Length`, `Start` (UX-93, no change) |
+| `Callsigns` | `Mode`, `Chars`, `Content Type`, `Portable`, `Start` |
+
+- A press wraps. A repeat stops at `Mode` or `Start` (UX-13).
+- With `Callsigns`, `next` on `Content Type` goes to `Portable`, and `prev` on `Start` goes to `Portable`.
+
+Steps:
+
+- A `Content Type` step redraws rows 4, 5 and 6 in the same frame. Rows 4 and 5 change between their values and `-`.
+  Row 6 changes between `-` and the value.
+- A `Mode` or a `Chars` step does not change row 6.
+- A `Portable` step changes row 6 and clears the message (section 5.23.4).
+- `Random` never gets the flag `TRAINING_FREE_PORTABLE`, also with a stored `On` (`training_spec.md` 28.6).
+
+Life of the value: as on the Callsigns screen (section 5.23.2). The Vary Speed screen has its own value. A power-off
+sets `Off` again (D-70).
+
+#### 5.23.4 "No slash learned" message (UX-109, U-63)
+
+Rule of the start action, on the Callsigns screen and on the Vary Speed screen with Content Type `Callsigns`:
+
+| `Portable` | Check at the start action | If the check is false: no session, and this message in rows 4 and 5 |
+| --- | --- | --- |
+| `Off` | `callsign_is_possible(count)` | `No digit learned yet` / `Use Full or reach L25` (UX-87, UX-97, no change) |
+| `On` | `callsign_portable_is_possible(count)` | `No slash learned yet` / `Use Full or reach L34` |
+
+`Random` never blocks (UX-97). So with `On`, only the slash message can show. It also shows at L1 to L24, where the
+set has no digit and no `/`.
+
+Callsigns screen, Mode RX, RX level L25, `Portable` `On`, after `enter` on `Start`:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Callsigns                |
+1  |Mode                 RX  |
+2  |Chars       Learned L25  |
+3  |Portable             On  |
+4  |  No slash learned yet   | 20 cells, column 2 (x 12-111)
+5  |  Use Full or reach L34  | 21 cells, column 2 (x 12-116)
+6  |                         |
+7  |          Start          | the focus stays on Start: band x 47-81
+```
+
+Vary Speed screen, Content Type `Callsigns`, `Portable` `On`, the same level:
+
+```
+    0         1         2
+    0123456789012345678901234
+0  |Vary Speed               |
+1  |Mode                 RX  |
+2  |Chars       Learned L25  |
+3  |Content Type  Callsigns  |
+4  |  No slash learned yet   | in place of the 'Length' row
+5  |  Use Full or reach L34  | in place of the 'Vary Length' row
+6  |Portable             On  | the row stays: the reason of the message is in view
+7  |          Start          |
+```
+
+| Item | Value |
+| --- | --- |
+| Text | Row 4: `No slash learned yet`. Row 5: `Use Full or reach L34`. Normal video, centered: start column floor((25 - length) / 2) = 2. ASCII 0x20-0x7E only. |
+| When it shows | An `enter` press or a tip closure on `Start` with callsign content, `Portable` `On` and `callsign_portable_is_possible()` false. Only `Learned` can give this result. |
+| How long | No time limit (section 6.1). |
+| What clears it | A value step of `Mode`, `Chars` or `Portable`, and on Vary Speed also of `Content Type` (D-T172), or any exit from the screen. A focus step and the start or end of edit mode keep it. A second blocked start keeps it and redraws nothing. |
+| State | The message flag of the screen (FT-1, FT-15). The text follows from the `Portable` value at the draw (C-26). |
+| Sound | None. The two lines are the only feedback. |
+
+Facts of the level in the text:
+
+- `/` has Koch index 23. So the set holds `/` from a count of 24. `koch_learned_count()` gives 23 at index 32 (L33)
+  and 24 at index 33 (L34). So L34 is the first shown level that starts a session with `On`. V-278 proves it.
+- The digits come from index 24 (L25, Koch index 17 of `0`). So L34 also holds a digit, and the slash message is true
+  at every level below L34.
+- `Q` comes at index 34 (L35). At L34, the suffix `/QRP` never comes (D-T165). This is not a block: the other four
+  suffixes come. The screen shows nothing for it.
+- `L34` is fixed text, as `L25` (UX-87). A change of the Koch order or of `callsign_portable_is_possible()` must
+  update it.
+
+Why the slash message wins over the digit message with `On`:
+
+- UX-87 names the level that removes the block. With `On`, L25 does not remove it: at L25 to L33 the start stays
+  blocked. The digit message at L1 sends the user to L25, and there a second message sends the user to L34. The
+  slash message names L34 at once, and L34 removes both reasons.
+- One rule per value: `Off` checks the digit rule, `On` checks the slash rule. `callsign_portable_is_possible()`
+  includes `callsign_is_possible()` (`training_spec.md` 28.3), so one check is enough.
+- The flag stays one bit. A `Portable` step clears the flag, so the value at the draw is the value at the blocked
+  start. The text needs no second bit and no new count.
+
+Why this text:
+
+- It has the pattern of the digit message, which the user knows (Q-T6: "like the no digit rule"). Both lines start in
+  column 2. Line 1 has 20 cells in both messages, line 2 has 21. The two messages differ in one word of 5 letters
+  (`digit`, `slash`) and in the level (`L25`, `L34`).
+- `slash` is a word. A single `/` between two spaces reads as a separator: `No / learned yet` reads as "no or
+  learned". The RX keyboard and the items show the glyph `/`, so the user links the word to the glyph.
+- The text names two ways out, as UX-87: `Full` and the level. The third way out, `Portable` `Off`, is on the same
+  screen: row 3, right above the message, or row 6, right under it. On Vary Speed, `Random` is a fourth way. The row
+  shows `On` next to the message, so the user sees the reason.
+
+The code can build the two lines of each message from shared parts (for example `No `, `digit` or `slash`,
+` learned yet`). The pixels of the full texts are binding (C-26).
+
+Rejected:
+
+- If both reasons apply, the digit message first (`training_spec.md` D-T170 as proposed). It names L25, and L25
+  does not start a session with `On` (Q-19, rejected by D-T180).
+- Both messages at once: four rows. The Vary Speed screen has only rows 4 and 5 for a message.
+- `No / learned yet`: 16 cells from column 4, so the two lines do not start in the same column, and the lone `/`
+  reads as a separator.
+- `Portable needs a slash`: a new pattern, 22 cells. The user asked for the pattern of the digit rule.
+- `Portable` `Off` in the text: no room in 25 cells next to `Full` and the level.
+- Plain callsigns with no message (option A), a row that cannot change (option C), `/` items without `/` on the RX
+  keyboard (option D): the user chose option B.
+
+#### 5.23.5 Redraw budget (UX-111)
+
+The rules of UX-91 and UX-99 hold with no change. A step draws only the parts that it changes, and the frame after a
+step equals a whole-screen draw of the new state. A row without the focus is written as a full row of 25 cells with
+its final pixels, with no clear first. Rows 4 and 5 are always written as full rows. These tables replace the tables
+of sections 5.21.6 and 5.22.7 for the steps that they name. The other steps keep their rows there.
+
+Callsigns screen:
+
+| Step | Dirty pages after the step |
+| --- | --- |
+| Open from the Free Training list | 0, 1, 2, 3 and 7 |
+| Open from the free end screen (`enter`) | 0, 1, 2, 3 and 7. Pages 4-6 are blank on both screens. |
+| Focus step `Mode` - `Chars` | 1 and 2 |
+| Focus step `Chars` - `Portable` | 2 and 3 |
+| Focus step `Portable` - `Start` | 3 and 7 |
+| Focus step `Start` - `Mode` (a wrap) | 1 and 7 |
+| Start or end of edit mode | The page of the row: 1, 2 or 3 |
+| `Mode` step | 1. If `Chars` is Learned and the two levels differ, also 2. If a message shows, also 4 and 5. |
+| `Chars` step | 2. If a message shows, also 4 and 5. |
+| `Portable` step | 3. If a message shows, also 4 and 5. |
+| Blocked start, no message yet | 4 and 5 |
+| Blocked start, the message already shown | None |
+| Step at a limit, a repeat at `Mode` or `Start`, or a press with no effect | None |
+| Session start | The pages whose bytes change, at most 0-7. Page 3 changes now (row 3 to the blank start pause). |
+
+Vary Speed screen. Only the rows that change are in this table:
+
+| Step | Dirty pages after the step |
+| --- | --- |
+| Open from the Free Training list or from the free end screen | 0-7. Row 6 holds the `Portable` row on every opening. |
+| Focus step `Content Type` - `Portable` (`Callsigns`) | 3 and 6 |
+| Focus step `Portable` - `Start` (`Callsigns`) | 6 and 7 |
+| Start or end of edit mode | The page of the row: 1, 2, 3, 4, 5 or 6 |
+| `Content Type` step | 3, 4, 5 and 6 |
+| `Portable` step | 6. If a message shows, also 4 and 5. |
+| `Mode` step, `Chars` step | As section 5.22.7. Page 6 never changes. |
+
+- The focus step `Content Type` - `Start` of section 5.22.7 (the skip with `Callsigns`) is gone: `Portable` is between
+  them now.
+- A step changes at most 4 pages. The largest steps:
+  - A `Mode` step with Learned and the message: 1, 2, 4 and 5.
+  - A `Content Type` step: 3, 4, 5 and 6.
+  - A `Portable` step with the message: 3, 4 and 5 on Callsigns, 4, 5 and 6 on Vary Speed.
+- A focus step changes 2 pages. So a step stays short in the 80 ms repeat (UX-16). D-58 and D-63 measure it.
+- Session start of Vary Speed TX: the baseline of section 5.22.9.5 is now 0-7, because row 6 of the screen holds the
+  `Portable` row. With the band, it is 0-7 as before. RX does not change (0-7).
+
+#### 5.23.6 Session screens with portable items (UX-110, U-64)
+
+From the start action to the end screen, the screens are those of a Callsigns or a Vary Speed session (sections
+5.21.4, 5.22.5 and 5.22.9). Only the item line changes, and only for items of 9 to 14 characters (section 5.23.1).
+The user decision gives no new element (D-T173). This list records the check of each element:
+
+| Element | Change | Reason |
+| --- | --- | --- |
+| Header (row 0) | None | The program name and `<i>/20` do not depend on the item. No portable mark: the item itself shows the form. A mark such as `Callsigns/P` needs 11 cells, and the header has 25 of 25 cells at `RX 50/50 Callsigns  20/20` with 2 blank cells only. |
+| Status row (row 1) | None | Every text is centered and has at most 23 cells. `Wrong: /` is the text of a wrong `/` in TX. |
+| RX keyboard (rows 6 and 7) | None | The set holds `/` from a count of 24 (D-T86). The fit check of section 5.12.1 covered every word set of 2 to 40 characters, with `/`. With 24 to 40 characters, `/` is in the `enter` run. |
+| RX picks | None | A pick fills the slot of the block at its new x. A 14-character item needs 14 picks, at most 42 presses. The undo, the replay, the answer state and the skip act as before. |
+| TX bar and checks | None | The bar is under the slot of the next character at its new x. A portable callsign is one word (D-T87): the pause limit of UX-52 applies between every two characters, also next to `/`. This is the CW practice for `DL/UT2UBM`. |
+| TX answer code (row 5) and keyed code (row 7) | None | One character at a time. `/` is `-..-.`: 5 marks, 30 px. |
+| Speed band (Vary Speed) | None | It is in row 5 (RX) or row 6 (TX), under the item line pages (UX-101). The item length does not change it. |
+| Free end screen | None | `Score <c>/20` (UX-89, UX-100). |
+| Koch start screen, Koch sessions | None | Koch items have at most 8 characters (`KOCH_WORD_LEN_MAX`, D-T167). |
+
+#### 5.23.7 Contract facts that this section assumes
+
+Source: `training_spec.md` section 28 (owner `architector`), read on 2026-11-16, with the G4 answers.
+
+- C-23. `screen_slot_x()` in `training_screen.c` gives the x of UX-106. n = 1 to 8 gives the x of today. The item
+  line clear (`training_screen_clear_rows()` on rows 3 and 4) covers x 0-127, so it covers x 2 and 126. No other
+  screen code limits an item to 8 characters.
+- C-24. The block, the bars, the RX answer and the TX bar use the slot x of the item length
+  (`training_item_length()`, 1 to 14). Receiving draws the answer with the item length (28.5).
+- C-25. `free_training.c` keeps one `Portable` byte per program in xdata. 0 is `Off`. The start count gets
+  `TRAINING_FREE_PORTABLE` only for callsign content with `On` (28.6).
+- C-26. The message flag stays one bit per screen state. The draw picks the text from the `Portable` value of the
+  program: `On` gives the slash text, `Off` the digit text. Each `Portable` step clears the flag, so the two never
+  disagree. The pixels of the full texts are binding. Shared text parts in `MEM_CODE` are allowed.
+- C-27. The start action checks `callsign_portable_is_possible(count)` with `On` and `callsign_is_possible(count)`
+  with `Off` (UX-109). With the prefix list, the first is false for counts 0 to 23 and true from 24.
+- C-28. The `Portable` row uses the row helper of D-T102 with fw 3: `<` in column 18, the band from x 91 (standard
+  field, no exception of the fit rule). The `-` of row 6 uses the `-` row of UX-94.
+
 ## 6. Control mapping
 
 ### 6.1 Per state (decision plan + UX-9, UX-23, UX-24, UX-59, UX-62, UX-64, UX-69, UX-84, UX-85, UX-90, UX-93, UX-96, UX-100)
@@ -3733,10 +4206,10 @@ Short presses and repeats:
 | Sending: all states but the end screen | nothing | nothing | nothing | No event. The keyer owns P3.2 (section 5.13.4). | nothing |
 | Training start screen (both modes, section 5.16.4) | Selected level down by one. Stops at L1. | Selected level up by one. Stops at the earned level. | Same as press, stops at the limit (no wrap) | Start a session at the selected level, at the press. The paddle tip does the same. | Main menu, cursor on the mode item, at the press. |
 | Session end screen (both modes, section 5.15, UX-69) | nothing | nothing | nothing | Open the start screen at the preselected level, at the press. No session starts. The paddle tip does the same. | Main menu, cursor on the mode item, at the press. |
-| Callsigns configuration screen, browse (section 5.21.2, UX-84, UX-85) | Focus up: `Start`, `Chars`, `Mode`, then a wrap to `Start`. | Focus down: `Mode`, `Chars`, `Start`, then a wrap to `Mode`. | Same as press, but stops at `Mode` or `Start` (no wrap) | At the press. On `Mode` or `Chars`: edit mode. On `Start`: a session starts, or the message of section 5.21.3 shows. The paddle tip does the same. | The Free Training list, cursor on `Callsigns`, at the press. |
+| Callsigns configuration screen, browse (section 5.21.2, UX-84, UX-85, UX-107) | Focus up: `Start`, `Portable`, `Chars`, `Mode`, then a wrap to `Start`. | Focus down: `Mode`, `Chars`, `Portable`, `Start`, then a wrap to `Mode`. | Same as press, but stops at `Mode` or `Start` (no wrap) | At the press. On `Mode`, `Chars` or `Portable`: edit mode. On `Start`: a session starts, or the message of section 5.21.3 or 5.23.4 shows. The paddle tip does the same. | The Free Training list, cursor on `Callsigns`, at the press. |
 | Callsigns configuration screen, edit | The previous value. Stops at the first value. Applies at once. | The next value. Stops at the last value. Applies at once. | Same as press, stops at the limit | End edit mode, keep the value. The focus stays on the row. | End edit mode, keep the value (same as `enter`). The screen stays. |
 | Callsigns session (RX or TX), all states but the end screen (section 5.21.4) | As Receiving or Sending in the same state. | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending |
-| Vary Speed configuration screen, browse (section 5.22.2, UX-93, UX-97) | Focus up: `Start`, `Vary Length`, `Length`, `Content Type`, `Chars`, `Mode`, then a wrap to `Start`. With Content Type `Callsigns`: `Start`, `Content Type`, `Chars`, `Mode`, then a wrap. | Focus down in the opposite order, then a wrap to `Mode`. | Same as press, but stops at `Mode` or `Start` (no wrap) | At the press. On a row: edit mode. On `Start`: a session starts. With Content Type `Callsigns` only, the message of section 5.22.4 can show in its place. The paddle tip does the same. | The Free Training list, cursor on `Vary Speed`, at the press. |
+| Vary Speed configuration screen, browse (section 5.22.2, UX-93, UX-97) | Focus up: `Start`, `Vary Length`, `Length`, `Content Type`, `Chars`, `Mode`, then a wrap to `Start`. With Content Type `Callsigns`: `Start`, `Portable`, `Content Type`, `Chars`, `Mode`, then a wrap (UX-108). | Focus down in the opposite order, then a wrap to `Mode`. | Same as press, but stops at `Mode` or `Start` (no wrap) | At the press. On a row: edit mode. On `Start`: a session starts. With Content Type `Callsigns` only, the message of section 5.22.4 or 5.23.4 can show in its place. The paddle tip does the same. | The Free Training list, cursor on `Vary Speed`, at the press. |
 | Vary Speed configuration screen, edit (UX-96) | The previous value. `Length`: minus 1. Stops at the first value (`Length` 3). Applies at once. | The next value. `Length`: plus 1. Stops at the last value (`Length` 8). Applies at once. | Same as press, stops at the limit | End edit mode, keep the value. The focus stays on the row. | End edit mode, keep the value (same as `enter`). The screen stays. |
 | Vary Speed session (RX or TX), all states but the end screen (section 5.22.5) | As Receiving or Sending in the same state. | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending | As Receiving or Sending |
 | Free end screen (sections 5.21.5 and 5.22.6, UX-90, UX-100) | nothing | nothing | nothing | The configuration screen of the same program with the same values, focus on `Start`, at the press. No session starts. The paddle tip does the same. | The Free Training list, cursor on the program item (`Callsigns` or `Vary Speed`), at the press. |
@@ -4253,6 +4726,7 @@ with the `+/- 2 ms` tolerance of section 6.2. A visible change can lag by one ma
 | `TRAINING_ITEM_Y` | 24 | Cell top of the item line, `FONTS_ID_8X16`. |
 | Character item x | `64 - 4m` | `m` = cells of the text, 1 to 6. |
 | Word item x | `68 - 8n + 16k` | `n` = 2 to 8 characters, `k` = 0 to `n - 1`. |
+| Long item x | `x0 + p k`, `x0 = 64 - (p (n - 1) + 8) / 2` | `n` = 9 to 14 characters: `p` = 14, 13, 11, 10, 9, 9 and `x0` = 4, 2, 5, 5, 6, 2 (section 5.23.1, UX-106). |
 | Block | x to x + 6, y 26-39 | Receiving, next slot. |
 | Bar | x to x + 6, y 38-39 | Receiving empty slot, Sending next character of a word. |
 | Answer code row | 5 | Sending, centered marks. |
@@ -4274,8 +4748,9 @@ with the `+/- 2 ms` tolerance of section 6.2. A visible change can lag by one ma
 | Main menu level | `L<n>` right-aligned to column 22 on the `Receiving` and `Sending` rows | Section 5.16.6. |
 | `TRAINING_FREE_ITEMS` | 20 | Items of a free session (`training_spec.md` D-T84). Header item field `<i>/20`. |
 | Free header | `Callsigns` in columns 9-17 in place of the level. Item `<i>/20` right-aligned to column 24 | Section 5.21.4, UX-88. |
-| Configuration screen | Row 0: title `Callsigns`. Row 1: `Mode` (fw 2). Row 2: `Chars` (fw 14). Rows 3 and 6: blank. Rows 4-5: message or blank. Row 7: `Start`, band x 47-81 with the focus, plain text without it | Section 5.21.2, UX-84. |
+| Configuration screen | Row 0: title `Callsigns`. Row 1: `Mode` (fw 2). Row 2: `Chars` (fw 14). Row 3: `Portable` (fw 3, UX-107). Row 6: blank. Rows 4-5: message or blank. Row 7: `Start`, band x 47-81 with the focus, plain text without it | Section 5.21.2, UX-84. |
 | Blocked start message | `No digit learned yet` (row 4, column 2). `Use Full or reach L25` (row 5, column 2) | Section 5.21.3, UX-87. |
+| Slash message | `No slash learned yet` (row 4, column 2). `Use Full or reach L34` (row 5, column 2). Only with `Portable` `On` | Section 5.23.4, UX-109. |
 | Free end screen | Row 0: header with `20/20`. Row 2: `Score <c>/20`, column 7. Row 7: `OK`. Rows 1 and 3-6: blank | Section 5.21.5, UX-89. |
 | Speed band | Vary Speed sessions only. `<w>/<e> WPM`, 5 x 8, from column c = floor((25 - n) / 2). Band cells c - 1 to c + n, inverted. Receiving: row 5, band y 41-47, gap line y 40. Sending: row 6, band y 49-55, gap line y 48 | Section 5.22.9, UX-101, UX-102. |
 
@@ -5042,6 +5517,76 @@ and at no character level from index 15 to 61. V-246 opens index 24, a character
 | --- | --- | --- |
 | V-265 | The user report (`training_spec.md` AC-T89 (1) and (2)). `Max Word Length` 8. Each run starts in a new test process. Run 1: `EARN(RX, 29)`, TX index 30 at `TX Speed`. `VCFG`. `next` (focus `Mode`), `enter`, `next`, `prev`, `enter`, `prev`. Run 2: `EARN(RX, 0)`, TX index 30 at `TX Speed`. The same steps. | Run 1. Opening: `VCFGV("RX","Learned L30","Random","6","On",START)`. Mode `next`: `TEXT(1,21,"TX",inv)`, `CROW(2,"Chars","Learned L31",false)` and `CROW(4,"Length","6",false)` in the same frame, `DIRTY(1,2)`. Index 30 is a character level. Its length level is 29, with word length 6. Row 4 keeps its bytes, so page 4 stays clean. `prev`: `TEXT(1,21,"RX",inv)`, `Learned L30` and `Length` `6`, `DIRTY(1,2)`. `enter`: `DIRTY(1)`. Run 2. Opening: `VCFGV("RX","Learned L1","Random","3","On",START)`. Mode `next`: `TX`, `Learned L31` and `Length` `6` in the same frame, `DIRTY(1,2,4)`. `prev`: `RX`, `Learned L1` and `Length` `3`, `DIRTY(1,2,4)`. `enter`: `DIRTY(1)`. The D-T108 rule gives `3` at index 30, so a firmware with that rule fails both runs. (UX-96, D-T155, D-T156, `training_spec.md` AC-T89) |
 
+### 9.13 Portable callsign tests (section 5.23)
+
+These tests use the probes and the notation of sections 9, 9.4, 9.9, 9.10 and 9.11, and the seams of
+`training_spec.md` D-T177. Items come from the real generator. A test that needs an item of a given length or form
+picks a seed with the reference model of `training_spec.md` 28.3. It can also set the item through the session seam. The
+vectors and the dirty pages are binding for T25 and Q16 (`training_spec.md` 28.9).
+
+Notation:
+
+- `SLOTX(n, k)`: the x of slot k of an item of n characters (section 5.23.1, UX-106). n = 1 to 8: section 5.11.2.
+- `LINE(s)`: for each character k of the item `s` of n characters: `BIG(SLOTX(n, k), s[k])`.
+- `CFGP(m, c, p, f)`: `TITLE`, `TEXT(0,0,"Callsigns",inv)`, and the cells (0,9) to (0,24) are blank inside the title
+  bar. `CROW(1,"Mode",m, f = MODE)`, `CROW(2,"Chars",c, f = CHARS)`, `CROW(3,"Portable",p, f = PORT)`,
+  `BODYOFF(4,6)`. If `f` = `START`: `STARTBTN`. Else `STARTTXT`. With `NODIGIT` or `NOSLASH`, `CFGP` checks
+  `BODYOFF(6,6)` in place of `BODYOFF(4,6)`.
+- `CFGV(m, c, f)` of section 9.9 is now `CFGP(m, c, "Off", f)`.
+- `VCFGP(m, c, t, l, v, p, f)`: `VCFGV` of section 9.10, with `CROW(6,"Portable",p, f = PORT)` in place of
+  `BODYOFF(6,6)`. With `t` = `"Random"`, `p` is `"-"` and `DASH(6)` holds. `VCFGV(m, c, t, l, v, f)` of section 9.10
+  is now `VCFGP` with `p` = `"-"` for `"Random"` and `p` = `"Off"` for `"Callsigns"`. With `VNODIGIT` or `VNOSLASH`,
+  `VCFGP` checks rows 0-3, 6 and 7 only.
+- `NOSLASH`: `TEXT(4,2,"No slash learned yet")` and `TEXT(5,2,"Use Full or reach L34")`, normal video. Every other
+  cell of rows 4 and 5 is blank. `VNOSLASH`: `NOSLASH` on the Vary Speed screen.
+- `PORT ON` on the Callsigns screen, from the focus on `Start`: `prev`, `enter`, `next`, `enter`, `next`. The focus is
+  on `Start` again. `PORT OFF`: `prev`, `enter`, `prev`, `enter`, `next`. `VPORT ON` and `VPORT OFF`: the same keys on
+  the Vary Speed screen with Content Type `Callsigns`.
+- Changed macros (the `Portable` place):
+  - `MODE TX`: `next`, `enter`, `next`, `enter`, `prev`.
+  - `CHARS FULL`: `prev`, `prev`, `enter`, `next`, `enter`, `next`, `next`.
+  - `VTYPE CS` (from `Random`): `prev`, `prev`, `prev`, `enter`, `next`, `enter`, `next`, `next`.
+  - `VTYPE RANDOM` (from `Callsigns`): `prev`, `prev`, `enter`, `prev`, `enter`, `next`, `next`, `next`.
+  - Each starts and ends with the focus on `Start`, as before.
+- `PRX(n)` and `PTX(n)`: `CFG`, `CHARS FULL`, `PORT ON` (and `MODE TX` for `PTX`), then `enter` on `Start` at t = 0,
+  with a seed that gives an item of n characters to item 1.
+
+| ID | Setup / action | Expected result |
+| --- | --- | --- |
+| V-266 | Item line x for every length. Render two states for items of n = 1 to 14 characters: the RX Item state with no pick, and the TX Item state with the bar under the first character. Use the session seam. The items are `K`, `KM` and so on up to 8 characters, then portable callsigns of 9 to 14 characters. | n = 1 to 8: the frames are bit-identical to the baseline goldens of commit `c070856` (section 5.11.2). n = 9 to 14: `LINE(s)`, and in RX `BLOCK(SLOTX(n,0))` and `BAR(SLOTX(n,k))` for k = 1 to n - 1, `ITEMLINE()`. The x lists of section 5.23.1. In TX `BAR(SLOTX(n,0))` only. For every n: the pixels x 0, 1 and 127 are off in y 24-39. (UX-106, D-T171, `training_spec.md` AC-T98, M65, M66) |
+| V-267 | Marks and edge glyphs. n = 10 and n = 14: an item with `T` as its last character, and an item with `/` next to `T`. RX before the first pick, and the RX answer state of the same item. | n = 14: two neighbor bars have 2 blank px between them. So for each slot k below 13, the pixels (SLOTX(14,k) + 7, y) and (SLOTX(14,k) + 8, y) are off for y 38-39. The `T` at the last slot has ink at x 126, and no pixel at x 127 is on. The answer state: `LINE(s)` at the item slots, no block, no bar, `STATUS("Wrong. The answer is:")`, `KEYS("","","","Next")`. n = 10: the same with SLOTX(10,k), 6 blank px between two bars. (UX-106) |
+| V-268 | `PRX(9)`, `PRX(11)`, `PRX(14)`, each a new run, `RX Attempts` 3. Pick the first 4 characters right. Then answer the rest wrong. Retry. Answer wrong twice more. | After 4 picks: `LINE` of the 4 characters, `BLOCK(SLOTX(n,4))`, `BAR` at slots 5 to n - 1, `DIRTY(3,4,7)` per pick (as today). The check: `STATUS("Wrong")`, `DIRTY(1,3,4,7)`. The retry: `STATUS("Try 2 of 3")`, the block on slot 0, bars on slots 1 to n - 1. The answer state: `LINE(item)` at the item slots, `KEYS("","","","Next")`. Each `player_start()` gets the whole item of n characters. (UX-106, C-24) |
+| V-269 | `PTX(9)`, `PTX(11)`, `PTX(14)`, each a new run, `TX Attempts` 3, `TX Char Marker` `On`. Key 3 characters right, then a wrong character. Retry: key 5 characters right, then a pause too long. New runs with `TX Char Marker` `Off`. | `On`: `BAR(SLOTX(n,0))` at the item start, then `BAR(SLOTX(n,3))` after 3 right characters. The wrong character: `STATUS("Wrong: <text>")`, `BAR(SLOTX(n,3))`, `DIRTY(1,3,4)`. The retry: `BAR(SLOTX(n,0))`. The pause: `STATUS("Wrong: pause too long")`, `BAR(SLOTX(n,5))`. `Off`: the bar under slot 0 until the first right character, then no bar, then `BAR(SLOTX(n,3))` at the wrong result (UX-82). (UX-106, UX-110) |
+| V-270 | `CFG`, as the first entry of the test process. Then `next` 4 times, then `prev` 4 times. | Opening: `CFGP("RX","Learned L1","Off",START)`, `DIRTY(0,1,2,3,7)`. `next`: `MODE`, `DIRTY(1,7)`. `CHARS`, `DIRTY(1,2)`. `PORT`, `DIRTY(2,3)`. `START`, `DIRTY(3,7)`. `prev`: `PORT`, `DIRTY(3,7)`. `CHARS`, `DIRTY(2,3)`. `MODE`, `DIRTY(1,2)`. `START` (a wrap), `DIRTY(1,7)`. (UX-107, UX-111, D-T166) |
+| V-271 | `CFG`. `prev` (focus `Portable`). `enter`. `prev`. `next`. `next`. `prev`. `next`. `menu/back`. Then `enter`, `prev`, `enter`. | After `enter`: `EDIT(3,3)`. The band is x 91-127, y 25-31, and the pixels with y = 24 are off for x 91-127. `TEXT(3,0,"Portable")` in normal video, `TEXT(3,20,"Off",inv)`, the cell (3,18) blank inside the band, `TEXT(3,24,">",inv)`, `DIRTY(3)`. `prev`: `DIRTY()`. `next`: `TEXT(3,21,"On",inv)`, `TEXT(3,18,"<",inv)`, the cell (3,24) blank inside the band, `DIRTY(3)`. Second `next`: `DIRTY()`. `prev`: `Off`. `next`: `On`. `menu/back`: `CROW(3,"Portable","On",true)`, `DIRTY(3)`, the screen stays. `enter`, `prev`, `enter`: `CROW(3,"Portable","Off",true)`. Rows 1, 2 and 4-7 never change. No EEPROM access. (UX-107) |
+| V-272 | `CFG`. `PORT ON`, `CHARS FULL`. `enter` on `Start`: a session. Answer the 20 items. `enter` on the end screen. `menu/back`. `next`, `enter` (Vary Speed), `VTYPE CS`. `menu/back`, `prev`, `enter`. `LONG(menu/back)`, `enter`. | After `enter` on the end screen: `CFGP("RX","Full","On",START)`, `DIRTY(0,1,2,3,7)`. The Vary Speed screen: `VCFGP("RX","Learned L1","Callsigns","-","-","Off",START)`: its own value. Back on Callsigns, and after the long `menu/back` and `enter`: `CFGP("RX","Full","On",START)`. No EEPROM erase or write. D-70 checks the power-off. (UX-107, D-T172, `training_spec.md` F43, M69) |
+| V-273 | `VCFG`, as the first entry of the test process. `next` 6 times. Then `VTYPE CS`, `next` 5 times, `prev` 5 times. Hold `next` from t = 0 for 1000 ms. Release. Hold `prev` from t = 2000 for 1000 ms. | Opening: `VCFGP("RX","Learned L1","Random","3","On","-",START)`, `DASH(6)`, `DIRTY(0,1,2,3,4,5,6,7)`. The 6 `next`: as V-236, the focus never on row 6, no `SEL(6)`. After `VTYPE CS`: `VCFGP(...,"Callsigns","-","-","Off",START)`. `next`: `MODE` (1,7), `CHARS` (1,2), `TYPE` (2,3), `PORT` (3,6), `START` (6,7). `prev`: `PORT` (6,7), `TYPE` (3,6), `CHARS` (2,3), `MODE` (1,2), `START` (1,7). Hold `next`: at 0 `MODE`, at 400 `CHARS`, at 480 `TYPE`, at 560 `PORT`, at 640 `START`, later no change. Hold `prev`: at 2000 `PORT`, at 2400 `TYPE`, at 2480 `CHARS`, at 2560 `MODE`, later no change. (UX-108, UX-111) |
+| V-274 | `VCFG`. `VTYPE CS`, `VPORT ON`. Then `prev`, `prev` (focus `Content Type`), `enter`, `prev`, `next`, `enter`. Then `next` (focus `Portable`), `enter`, `prev`, `enter`. | After `VPORT ON`: `CROW(6,"Portable","On",false)`. The `Content Type` step to `Random`: `CTEDIT("Random")`, `CROW(4,"Length","3",false)`, `CROW(5,"Vary Length","On",false)`, `CROW(6,"Portable","-",false)`, `DASH(6)` in the same frame, `DIRTY(3,4,5,6)`. Back to `Callsigns`: `CROW(6,"Portable","On",false)`, rows 4 and 5 show `-`, `DIRTY(3,4,5,6)`. The `Portable` edit: `EDIT(6,3)` (band x 91-127, y 49-55, the pixels with y = 48 off for x 91-127), `TEXT(6,21,"On",inv)`, `TEXT(6,18,"<",inv)`. `prev`: `TEXT(6,20,"Off",inv)`, `DIRTY(6)`. A `Random` session with the stored `On` gets no flag (`training_spec.md` F42). (UX-108, UX-94) |
+| V-275 | Callsigns screen, each line a new run, `Portable` `On` by `PORT ON`: `EARN(RX, 24)`. `EARN(RX, 0)`. `EARN(RX, 32)`. `EARN(RX, 33)`. `CHARS FULL` at index 0. Then `enter` on `Start`. In the run of index 24: `enter` again, `next` (focus `Mode`), `prev` (focus `Start`), then `PORT OFF`, then `enter` on `Start`. | Index 24: `CFGP("RX","Learned L25","On",START)` with `NOSLASH`, `DIRTY(4,5)`. Engine phase IDLE, no player call, no keyer start, tap mode off, `NOIAP`. Second `enter`: `DIRTY()`. Focus steps: `NOSLASH` stays. The value step of `PORT OFF` gives `BODYOFF(4,5)` and `DIRTY(3,4,5)`. After `PORT OFF`: `CROW(3,"Portable","Off",false)`. `enter` on `Start`: a session starts, `HDR("RX 32/32 Callsigns   1/20")`. Index 0: `NOSLASH`, not `NODIGIT`. Index 32: `Learned L33`, `NOSLASH`. Index 33: `Learned L34`, a session starts. Full: a session starts. (UX-109, D-T170, C-27) |
+| V-276 | The same as V-275 with `Portable` `Off` (no `PORT ON`). | Index 0: `NODIGIT` (UX-87). Index 24, 32 and 33: a session starts, every item a home callsign of 3 to 6 characters. (UX-109, D-T166) |
+| V-277 | Vary Speed screen, Content Type `Callsigns`, `VPORT ON`, each line a new run: `EARN(RX, 24)`, `EARN(RX, 0)`, `EARN(RX, 33)`. `enter` on `Start`. In the run of index 24: `prev` (focus `Portable`), `enter`, `prev`, `enter`, `next`, then `enter` on `Start`. New run: index 24 with `VTYPE RANDOM` after `VPORT ON`, `enter` on `Start`. | Index 24: rows 0-3 as `VCFGP("RX","Learned L25","Callsigns","-","-","On",START)`, `VNOSLASH`, `CROW(6,"Portable","On",false)`, `STARTBTN`, `DIRTY(4,5)`. The `Portable` step to `Off`: rows 4 and 5 show `-` again, `DIRTY(4,5,6)`. Then `enter` on `Start`: a session starts. Index 0: `VNOSLASH`. Index 33: a session starts. `Random` with the stored `On`: a session starts with Random words (`Random` never blocks). (UX-109, UX-97) |
+| V-278 | The proof of `L34`. For each mode `m` (RX, TX) and each program (Callsigns, Vary Speed with `Callsigns`), with `Portable` `On`: `EARN(m, 32)` and `EARN(m, 33)` in two runs, then `enter` on `Start`. New run: RX index 33 and TX index 32, Mode TX. | Index 32: `Learned L33`, `NOSLASH` or `VNOSLASH`. Index 33: `Learned L34`, a session starts. The mixed run blocks in TX. So `L34` in `NOSLASH` is the shown level of the first index that starts with `On`. (UX-109, D-T165) |
+| V-279 | Render the screens of section 5.23 with the longest texts: `EARN(RX, 65534)` (`Learned L65535`) with `Portable` `On` in browse mode, the `Portable` edit of both screens, `NOSLASH` and `VNOSLASH`. | `TEXT(3,0,"Portable")` uses cells 0-7 (x 2-41). In the edit of row 3 and of row 6, the pixels x 42-90 of the row are off. `TEXT(2,9,"Learned L65535")`. No string reaches past column 24. Only ASCII 0x20-0x7E. (V-32, UX-107, UX-108) |
+| V-280 | Runs: `PRX(14)`, `PTX(14)`, and Vary Speed with `Callsigns` and `VPORT ON` in `VRX(40,40)` and `VTX(40,10)`. The Vary Speed runs use the setup of V-255 and V-258. Each run has a seed that gives a 14-character item to item 1. Cover one wrong result, the RX answer state or the TX failed result, a skip, the blank moment and the end screen. | Callsigns: `HDR("RX 32/32 Callsigns   1/20")` and `HDR("TX 20/20 Callsigns   1/20")`, `KEYS` of the whole set of 40 characters, the status texts of section 5.14. TX: the code of the expected character in row 5. Vary Speed: `VHDR`, `VBAND` and `BANDSAME` as in V-255 and V-258. The dirty pages of each step equal those of a 3-character item, except the item line content of pages 3 and 4. The free end screen equals that of V-228 or V-250 bit for bit. (UX-110, D-T173, AC-T100) |
+| V-281 | `Off` keeps the sessions (`training_spec.md` AC-T93). Callsigns and Vary Speed with `Callsigns`, RX and TX, `Portable` `Off`, `Learned` at index 33 and 60, and `Full`. | Every frame of the session, from the start pause to the end screen, is bit-identical to the baseline goldens of commit `c070856`. The dirty pages of each session step equal the baseline. The one exception is the session start of Callsigns: it also has page 3, because row 3 of the screen before it holds the `Portable` row (UX-111). (UX-111, D-T166) |
+
+Changed vectors of sections 9.9 to 9.11. They change only for the reasons (a) to (c) of `training_spec.md` AC-T101:
+
+| Vector | Change |
+| --- | --- |
+| All vectors with `CFGV`, `VCFGV`, `NODIGIT`, `VNODIGIT`, `MODE TX`, `CHARS FULL`, `VTYPE CS` or `VTYPE RANDOM` | The new definitions above. Row 3 of the Callsigns screen and row 6 of the Vary Speed screen hold the `Portable` row. |
+| V-217 | `DIRTY(0,1,2,3,7)` in place of `DIRTY(0,1,2,7)`. |
+| V-218 | Replaced by V-270 (four focus places). |
+| V-219 | At 0: `CHARS`. At 400: `PORT`. At 480: `START`. The repeats from 560 and the long event at 800: no change, `DIRTY()`. At 2000: `PORT`. At 2400: `CHARS`. At 2480: `MODE`. Later: no change, no wrap. |
+| V-222 | `prev`, `prev` (focus `Chars`) in place of `prev`. |
+| V-224 | `next`, `next`, `next` (focus `Start`) in place of `next`, `next`. |
+| V-229 | `DIRTY(0,1,2,3,7)` in place of `DIRTY(0,1,2,7)`. |
+| V-235, V-251 | `DIRTY(0,1,2,3,4,5,6,7)` in place of `DIRTY(0,1,2,3,4,5,7)`. |
+| V-238 | The `Content Type` step to `Callsigns`: also `CROW(6,"Portable","Off",false)`, `DIRTY(3,4,5,6)`. Then `next`: focus `PORT`, `DIRTY(3,6)`. `prev`: `TYPE`, `DIRTY(3,6)`. |
+| V-239 | Replaced by the `Callsigns` part of V-273 (five focus places). Its `VTYPE RANDOM` step gives `DIRTY(3,4,5,6)`. |
+| V-245 | Run 1: `prev`, `prev` in place of `prev`: the first gives `PORT`, `DIRTY(6,7)`, the second `TYPE`, `DIRTY(3,6)`. The step to `Random`: also `CROW(6,"Portable","-",false)`, `DIRTY(3,4,5,6)`. Runs 2 and 3: no change. |
+| V-262 | The Vary Speed configuration screen is no longer bit-identical to the baseline: row 6 holds the `Portable` row. The session frames and the free end screen stay bit-identical. |
+
 ## 10. Durable decisions
 
 | ID | Decision | Reason | Rejected alternatives |
@@ -5145,6 +5690,12 @@ and at no character level from index 15 to 61. V-246 opens index 24, a character
 | UX-103 | Visibility of the speed band (U-54, section 5.22.9.3). Shown from the session start to the end of the last result, in every state of RX and TX. No setting changes it: not the attempts, `Show CW Code`, `TX Char Marker` or the content values. It always shows the header pair. The pair changes only at the start of a pause, in the same redraw as the header. Not on the free end screen, which does not change (UX-100). Koch and Callsigns sessions show no band. | The user sees the new speed for the whole pause, before the item. The user can link each result to its speed. The end screen has no next item, and its only highlight is `OK`. | Hide the band in the results (the user loses the speed of a failure). The band on the free end screen (a second inverted band next to the focus `OK`). |
 | UX-104 | Sending answer-state rule (U-55, D-T141, section 5.22.9.4). In a Vary Speed Sending session, the band is in row 6 in every state. Row 5 keeps the answer code at the place of section 5.13.3 in the failed result and the skip result. This holds in every case: the third wrong attempt by a wrong character or a pause, and a skip in Item or in a `Wrong` result. It holds for each value of `Show CW Code`, `TX Char Marker` and `TX Attempts`. Nothing moves and nothing hides. These steps do not write row 6. | Two fixed places for the whole session. The code stays at its Koch and Callsigns place, right under its character. The speed stays visible during a failure. No page transfer added. | The band in row 5 that hides in the answer state. The band in row 5 that moves to row 6. The code moves to row 6 in Vary Speed only. The band in row 6 in both modes. The band above the item. |
 | UX-105 | Redraw budget and transfer of the speed band (U-56, U-57, sections 5.22.9.5, 5.22.9.6). The band is drawn only at the session start, at the GAP step and in a whole-screen render. No other step writes the band row. The band adds its page only at the session start (Sending only: page 6), at the GAP step (page 5 or 6) and at END (page 5 or 6). At the GAP step the band page is dirty also with the same pair as before. The steps of UX-104 add no page. The table of 5.22.9.5 is binding. D-66 measures the GAP step against the 100 ms limit. | Only the pair change needs the band redraw. A same-pair check needs a stored copy, and the xdata target is +0 B. One more page in a pause of 300 ms or 500 ms. The draw ends before the flush, so the glass shows no change. END must remove the band because the end screen does not change. | A stored copy of the old pair to keep the page clean (1 B xdata and more flash for no visible gain). A band redraw at every step (a page at each step, against D-T144). |
+| UX-106 | Item line for 9 to 14 characters (U-60, D-T171, section 5.23.1). Slot k of an item of n characters: x = x0 + p k, x0 = 64 - (p (n - 1) + 8) / 2. n = 2 to 8: p = 16, the x of section 5.11.2 bit for bit. n = 9 to 14: p = 14, 13, 11, 10, 9, 9, the largest p with p (n - 1) + 8 <= 125. x0 = 4, 2, 5, 5, 6, 2. The marks keep their size and stay under each slot. The ink stays in x 2-126. | In Receiving, the marks are the slot count. p = 9 keeps 2 blank px between two bars, so 14 slots stay countable. The bound 125 uses the whole range x 2-126 of D-T161 (1) and of the training screens. The smallest pitch 9 is still wider than the font pitch 8. | The table of `training_spec.md` 28.5 (p = 12 at n = 10, p = 8 at n = 14: 1 blank px between two bars). The 5 x 8 font for long items. Two item lines. p = 9 for all long items. |
+| UX-107 | `Portable` row of the Callsigns screen (U-61, D-T172, section 5.23.2). Row 3, label `Portable`, values `Off`, `On` in this order, fw 3, default `Off`. Value byte 0 is `Off`. Edit band x 91-127, `<` in column 18. Four focus places: `Mode`, `Chars`, `Portable`, `Start`. A `Portable` step clears the message. Own value, RAM only. | The default is the first value, as in every choice of the device that has its default first (UX-79). Row 3 was blank, so no row moves. The label is the word of the user decision and fits with 9 cells to spare. | `On` first (the default is then the last value). A row under the message (row 6: far from `Chars`, and the message then stands between the two rows that it names). |
+| UX-108 | `Portable` row of the Vary Speed screen (U-62, D-T172, section 5.23.3). Row 6, the same row as UX-107. With `Random`: `-` in column 22, not a focus place. With `Callsigns`: the value, a focus place. Places with `Callsigns`: `Mode`, `Chars`, `Content Type`, `Portable`, `Start`. A `Content Type` step redraws rows 4, 5 and 6 in one frame. Own value. | Row 6 was the only blank row, so no row moves. The `-` rule of UX-94 gives one look for every row that the content type does not use. The rows 4 and 5 stay free for the message. | Row 4 for `Portable` and rows 5-6 for `Length` and `Vary Length` (rows move, and the message covers `Portable`). A hidden row 6 with `Random` (a blank row looks like a draw fault, UX-94). |
+| UX-109 | "No slash learned" message (U-63, Q-T6 option B, section 5.23.4). With `Portable` `On`, the start action checks `callsign_portable_is_possible()`. If false: no session, rows 4 and 5 show `No slash learned yet` and `Use Full or reach L34`, column 2, normal video. With `Off`, the digit rule of UX-87 holds with no change. So with `On`, the slash message also shows at L1 to L24. It clears as the digit message, and also at a `Portable` step. The text follows from the `Portable` value at the draw. | The message names the level that removes the block, as UX-87. With `On`, L25 does not remove it, and L34 removes both reasons. The text has the pattern and the columns of the digit message. `slash` reads better than a lone `/`. One flag bit is enough. | The digit message first (`training_spec.md` D-T170 as proposed, Q-19). Both messages (four rows). `No / learned yet`. `Portable needs a slash`. `Off` in the text. Options A, C and D of Q-T6. |
+| UX-110 | Session screens with portable items (U-64, D-T173, section 5.23.6). These do not change: the header, the status row, the RX keyboard and its labels, and the TX code rows. The speed band, the free end screen and the Koch screens do not change either. Only the item line changes for 9 to 14 characters (UX-106). | The item is the only element with a new length. Every other element shows one character, a fixed text or a number. The fit check of section 5.12.1 already covers every word set with `/`. | A portable mark in the header (no room, and the item shows the form). |
+| UX-111 | Redraw budget with the `Portable` rows (U-61, U-62, section 5.23.5). The rules of UX-91 and UX-99. Callsigns: an opening changes pages 0-3 and 7, a focus step 2 pages, a `Portable` step page 3 (and 4, 5 with the message). Vary Speed: an opening changes pages 0-7, a `Content Type` step pages 3-6, a `Portable` step page 6 (and 4, 5 with the message). A step changes at most 4 pages. | The byte rule gives the pages with no page list in the code. A step stays short in the 80 ms repeat. | A full redraw at each step. Pages marked by hand. |
 
 ## 11. Device checks (unverified until the user tests on the device)
 
@@ -5218,6 +5769,9 @@ and at no character level from index 15 to 61. V-246 opens index 24, a character
 | D-66 | Pause redraw time with the band (UX-105, U-57, `training_spec.md` DC-T17). Logic analyzer on P2.0 (CS1), P2.2 (A0), P2.3 (SCLK) and P2.4 (SDA). Decode the page address of each transfer. RX and TX Vary Speed sessions at 40/40 and 40/10. Answer an item right. The `Correct` burst marks the check. The pause starts 600 ms (`TRAINING_CORRECT_MS`) after it. Measure two times from the start of the pause: to the last byte of page 0, and to the last byte of the band page (5 in RX, 6 in TX). Both pages are in the GAP burst. Measure 10 pauses in each mode, also pauses with the same pair as the item before. Also measure the session start (8 pages) and the time of one page transfer. TX: key each item at once after it shows. | The header and the band show the new pair within 100 ms of the start of the pause in every measured pause. Record the page transfer time (it gives the missing value of O-1) and the gap between two pages. TX: no item that the user keyed right gives `Wrong` (no lost element). A pause over 100 ms goes to `architector` (AGENTS.md: split the transfer). |
 | D-67 | The speed band in use (UX-101, UX-103, `training_spec.md` R-T28). The user practises one RX and one TX Vary Speed session of 20 items. Then the user answers three questions. (1) Does the band help to track the speed of each item? (2) Does the band look like a button or a selected item? (3) Is `WPM` useful, or is it noise? | (1) yes and (2) no. Record the answer to (3). A "no" to (1) or a "yes" to (2) goes to `architector` and the user. |
 | D-68 | Sending answer state with the band (UX-104). Contrast 32, backlight 8 and 0, 30-60 cm. TX Vary Speed session, `TX Attempts` 3, then `Unlimited`. A third wrong attempt by a wrong character and by a pause. A skip in Item and in a `Wrong` result. Each with `Show CW Code` `On` and `Off` and `TX Char Marker` `On` and `Off`. | The user reads the code in row 5 and the speed in row 6 at once. Nothing moves. The code looks the same as in a Callsigns session. |
+| D-69 | Readability of long items (UX-106, U-65, `training_spec.md` DC-T19). Contrast 32, backlight 8 and 0, 30-60 cm, straight and at an angle. Callsigns sessions with `Full` and `Portable` `On`, RX and TX. Look at items of 9 to 14 characters. Include items with `/` next to a letter, a digit and `T` (`DL/T...`, `.../QRP`, `KH6/...`). RX: count the empty slots of a 14-character item before the first pick and after a few picks. TX: follow the bar through a 14-character item. | The user reads the item at a glance at every length. The user counts 14 slots with no error: the bars of p = 9 read as separate marks. `/` reads as a slash and never as a part of a letter. `Q` stays readable above the bar. Record whether p = 9 (13 and 14 characters) is harder to read than p = 11 or 14. If the bars join, record it for `architector`. |
+| D-70 | `Portable` rows and the slash message on the glass (UX-107 to UX-109). Contrast 32, backlight 8 and 0, 30-60 cm. Callsigns and Vary Speed: move the focus through all places, edit `Portable`, step `Content Type` with `Portable` `On`. Start with `Learned` at L25 and at L1 with `On`, then step `Portable` to `Off`. Then switch the device off and on, and open both screens. | The user reads `Portable` and its value, and `-` on Vary Speed with `Random` reads as "not used". The two message lines are readable. The user understands `No slash learned yet` and `reach L34` with no manual. Record whether the user finds `Portable` `Off` as a way out with no help. After the power-off, both screens show `Off` (host tests cannot show it, V-272). |
+| D-71 | Portable callsigns in use (UX-110, U-65, `training_spec.md` DC-T21). One RX and one TX Callsigns session of 20 items with `Full` and `Portable` `On`, `TX Speed` 20 and then 40. In RX, pick `/` on the keyboard. In TX, key `/` (`-..-.`) inside a callsign with the normal character space. | RX: the user finds `/` in the labels (the `enter` run) with no help. TX: a callsign keyed with normal spaces gives no `Wrong: pause too long` at `/`. Record whether the user wants a longer pause next to `/` (a user decision, then `architector`). |
 
 ## 12. Open questions
 
@@ -5409,3 +5963,5 @@ when the version has more than 17 characters, and a compile-time check in `menu_
 | Q-10 | `Show CW Code` has no effect on Free Input. Does the user want the dots and dashes of each character there later? | A second line per character halves the text area. Not in this plan. | user |
 | Q-T4 | `training_spec.md` 24.12: the label `Content Type` breaks the fit rule of section 5.3 for fw 9. Keep it with the layout of UX-95, or use a label of 11 characters or fewer? | Until the user answers, UX-95 holds. A shorter label removes the exception and uses the standard field of fw 9. D-60 gives the user the evidence. | user (through `architector`) |
 | Q-18 | `training_spec.md` D-T144 lets the speed band add a page only at the session start and the GAP step. The END step opens the free end screen, and a long `menu/back` opens the Free Training list. Both must remove the band, so both change the band page (section 5.22.9.5, C-22). | One more page transfer at END and at the leave. Both are screen changes with 7 or 8 pages already. The end screen does not change (UX-100). | Answered by `architector` at gate G3: `training_spec.md` D-T148 allows the band page at END and at the leave. |
+| Q-19 | If both reasons apply, `training_spec.md` D-T170 (provisional) shows the "no digit" message first. UX-109 shows only the slash message with `Portable` `On`, at every level below L34. | With D-T170, `On` at L1 to L24 shows `reach L25`, and at L25 a second message shows `reach L34`. UX-109 names L34 at once and needs one flag bit only. The check at the start action changes (28.6, C-27). F39 then also covers counts 0 to 17. | Answered by `architector` at gate G5: `training_spec.md` D-T180 accepts the message rule of UX-109. F39 covers the counts 0 to 23. |
+| Q-20 | `training_spec.md` 28.5 has the bound p (n - 1) + 8 <= 124. It gives p = 12 at n = 10 and p = 8 at n = 14. UX-106 gives p = 13 and p = 9, with the bound 125. The formula of D-T171 does not change. | At p = 8, two bars have 1 blank px, so the slots of a 14-character item can read as one line (R-T33). The bound 125 uses x 126, which D-T161 (1) allows. AC-T98 and M65 use the table. | Answered by `architector` at gate G5: `training_spec.md` D-T181 accepts the bound 125 and the table of UX-106. |
